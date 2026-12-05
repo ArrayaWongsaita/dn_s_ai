@@ -17,9 +17,4 @@ Slides live in `src/parts/part-NN.tsx` (with `part-NN.data.ts` for code listings
 
 ## Deploy
 
-The `gh-pages` branch holds the built `dist/`. To publish a new build:
-
-```bash
-pnpm run build
-npx gh-pages -d dist --dotfiles   # or copy dist/ to the gh-pages branch by hand
-```
+Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). Check a run under the repo's Actions tab.
