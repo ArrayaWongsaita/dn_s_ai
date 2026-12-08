@@ -1095,8 +1095,41 @@ a {
 
 /* A stage title above its cards on the home page: a quiet heading, not a banner. */
 .rs-stage-title {
-  margin: 1.4em 0 0.6em;
-  font-size: 1rem;
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 600;
+  color: var(--rs-ink);
+}
+
+.rs-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 48px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--rs-ink);
+}
+
+.rs-stage-head a {
+  font-size: 0.9rem;
   color: var(--rs-muted);
+}
+
+.rs-stage-head + .rs-cards {
+  margin-top: 20px;
+}
+
+/* The lesson list at the top of the home page: one link per stage. */
+.rs-toc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px 24px;
+  margin-top: 32px;
+}
+
+.rs-toc a {
+  color: var(--rs-ink);
+  padding: 4px 0;
 }

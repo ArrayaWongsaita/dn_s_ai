@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { Progress } from '../progress';
 import { iconUrl } from '../icon';
 import { formatRoute } from '../router';
@@ -25,6 +26,12 @@ function groupsOf(parts: PartMeta[], stages: Stage[]): Group[] {
 
 export function Home({ course, parts, progress, stages = courseStages }: Props) {
   const language = parts[0]?.language ?? 'en';
+  const groups = groupsOf(parts, stages);
+  const contents = language === 'th' ? 'สารบัญ' : 'Contents';
+  // A link to one lesson (`#lesson-3`) opened directly: the section exists only after this render.
+  useEffect(() => {
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+  }, []);
   return (
     <main className="rs-home">
       <header>
@@ -32,9 +39,19 @@ export function Home({ course, parts, progress, stages = courseStages }: Props) 
         <h1>{course.title}</h1>
         <p className="rs-muted">{t(language, 'homeSubtitle')}</p>
       </header>
-      {groupsOf(parts, stages).map((group, index) => (
-        <section key={index}>
-          {group.title ? <h2 className="rs-stage-title">{group.title}</h2> : null}
+      {groups.some((group) => group.title) ? (
+        <nav id="contents" className="rs-toc" aria-label={contents}>
+          {groups.map((group, index) => (group.title ? <a key={index} href={`#lesson-${index}`}>{group.title}</a> : null))}
+        </nav>
+      ) : null}
+      {groups.map((group, index) => (
+        <section key={index} id={`lesson-${index}`}>
+          {group.title ? (
+            <div className="rs-stage-head">
+              <h2 className="rs-stage-title">{group.title}</h2>
+              <a href="#contents">↑ {contents}</a>
+            </div>
+          ) : null}
         <ul className="rs-cards">
           {group.parts.map((part) => {
           const furthest = progress[part.part]?.furthest;
