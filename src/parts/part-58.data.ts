@@ -8,13 +8,13 @@ export const meta: PartMeta = {
   "slug": "sqlite-vec-metadata",
   "title": "ค้นให้แคบลงด้วย metadata",
   "language": "th",
-  "slideCount": 33
+  "slideCount": 28
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'filter', section: 'กรองใน KNN query', title: 'กรองใน KNN query', components: ['ป้าย metadata', 'เงื่อนไข WHERE', 'k เป็นเพดาน'] },
-    { id: 'columns', section: 'column สามแบบใน vec0', title: 'column สามแบบใน vec0', components: ['metadata', 'ข้อความแนบ +text', 'partition key'] },
+    { id: 'columns', section: 'คอลัมน์สามแบบใน vec0', title: 'คอลัมน์สามแบบใน vec0', components: ['metadata', 'ข้อความแนบ +text', 'partition key'] },
   ],
 };
 

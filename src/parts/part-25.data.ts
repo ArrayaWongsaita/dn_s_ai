@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "call-limit",
   "title": "เพดานการเรียกโมเดล",
   "language": "th",
-  "slideCount": 30
+  "slideCount": 25
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'call', section: 'หนึ่งการเรียกโมเดล', title: 'หนึ่งการเรียกโมเดล', tagline: 'ทุกเที่ยวที่ไปถามครัวคือหนึ่งครั้ง', components: ['model call', 'tool', '2 เที่ยว'] },
-    { id: 'run', section: 'runLimit: เพดานต่อหนึ่งครั้ง', title: 'runLimit: เพดานต่อหนึ่งครั้ง', tagline: 'ให้กี่เที่ยวต่อการเรียก agent หนึ่งครั้ง', components: ['runLimit', 'exitBehavior end', 'exitBehavior error'] },
+    { id: 'call', section: 'หนึ่งการเรียกโมเดล', title: 'หนึ่งการเรียกโมเดล', tagline: 'ทุกเที่ยวที่ไปถามครัวคือหนึ่งครั้ง', components: ['model call', 'tool', '2 การเรียก'] },
+    { id: 'run', section: 'runLimit: เพดานต่อหนึ่งครั้ง', title: 'runLimit: เพดานต่อหนึ่งครั้ง', tagline: 'ให้กี่เที่ยวต่อการเรียก agent หนึ่งครั้ง', components: ['runLimit', 'end', 'error'] },
     { id: 'thread', section: 'threadLimit: เพดานทั้งบทสนทนา', title: 'threadLimit: เพดานทั้งบทสนทนา', tagline: 'นับข้ามหลายคำถามในโต๊ะเดียว', components: ['threadLimit', 'checkpointer + thread_id'] },
   ],
 };

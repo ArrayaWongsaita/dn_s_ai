@@ -1,12 +1,25 @@
-import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { ChunkStack, LoadDesk } from '../visuals/part-70';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary, Topic } from '../components';
+import { Cut, List, Pile, Source } from '../visuals/part-70';
 import { listings, meta, outputs, topics } from './part-70.data';
 
 const LOAD = 'อ่านรายชื่อไฟล์ในโฟลเดอร์';
 const CHUNK = 'ตัดแต่ละไฟล์เป็น chunk';
 const IDS = 'นับ id ให้ทั้งกอง';
-const FAIL = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
+
+const POLICY_FILES = ['expense-policy.md', 'leave-policy.md', 'wfh-policy.md'];
+const OTHER_ENTRIES = ['.DS_Store', 'archive/', 'logo.png', 'policy.md'];
+const LONG = [
+  { source: 'benefit-policy.md', count: 3 },
+  { source: 'expense-policy.md', count: 1 },
+  { source: 'leave-policy.md', count: 1 },
+  { source: 'wfh-policy.md', count: 1 },
+];
+const SHORT = [
+  { source: 'expense-policy.md', count: 1 },
+  { source: 'leave-policy.md', count: 1 },
+  { source: 'wfh-policy.md', count: 1 },
+];
 
 export default function Part70() {
   return (
@@ -21,27 +34,34 @@ export default function Part70() {
       <Explain
         id="70-002"
         section="Opening"
-        title={<>นโยบาย 3 เรื่องยังอยู่ในโค้ด</>}
-        body={<>Part 59–61 ใช้ <C>policyTexts</C> เป็น array ในโค้ด; แก้หรือเพิ่มนโยบายต้องแก้โค้ดแล้วรันใหม่</>}
-        visual={<LoadDesk step="code" />}
+        title={<>นโยบาย 3 เรื่องอยู่ในโค้ด</>}
+        body={<>Part 59–61 เก็บนโยบายเป็น array ชื่อ <C>policyTexts</C>; เพิ่มหรือแก้นโยบายต้องแก้โค้ดแล้วรันใหม่</>}
+        visual={<Source step="code" />}
       />
       <Explain
         id="70-003"
         section="Opening"
-        title={<>แยกแต่ละนโยบายออกเป็นไฟล์</>}
-        body={<>มี 3 ไฟล์: <C>expense-policy.md</C>, <C>leave-policy.md</C>, <C>wfh-policy.md</C>; โค้ดอ่านเอง</>}
-        visual={<LoadDesk step="folder" />}
+        title={<>แยกแต่ละนโยบายออกมาเป็นไฟล์</>}
+        body={<>ทั้งสามกลายเป็นไฟล์ใน <C>data/docs</C>; เพิ่มนโยบาย = วางไฟล์ใหม่ ไม่ต้องแตะโค้ด</>}
+        visual={<Source step="files" />}
       />
 
-      {/* ---------------- Topic 1: load ---------------- */}
-      <Topic id="70-004" section={LOAD} topic="load" title={<>อ่านรายชื่อไฟล์ในโฟลเดอร์</>} body={<>loader = โค้ดที่พาไฟล์จากดิสก์เข้ามา</>} visual={<LoadDesk step="list" />} />
+      {/* ---------------- Topic 1: the names ---------------- */}
+      <Topic
+        id="70-004"
+        section={LOAD}
+        topic="load"
+        title={<>อ่านรายชื่อไฟล์ในโฟลเดอร์</>}
+        body={<>อ่านชื่อก่อน ยังไม่เปิดไฟล์</>}
+        visual={<List names={POLICY_FILES} />}
+      />
       <Explain
         id="70-005"
         section={LOAD}
         phase="know"
         title={<>readdirSync คืนรายชื่อ ไม่ใช่เนื้อหา</>}
-        body={<>อ่านทุก entry ใน <C>data/docs</C> ทั้งไฟล์และโฟลเดอร์; ยังไม่เปิดไฟล์ ต้องเปิดทีละชื่อ</>}
-        visual={<LoadDesk step="list" highlight="names" />}
+        body={<>อ่านทุก entry ในโฟลเดอร์ ทั้งไฟล์และโฟลเดอร์ย่อย; ได้ชื่อ ไม่ได้ข้อความข้างใน</>}
+        visual={<List names={POLICY_FILES} lit="names" />}
       />
       <Code
         id="70-006"
@@ -52,186 +72,161 @@ export default function Part70() {
         snippet="lesson"
         lines={[[15, 21]]}
       />
-      <Explain
+      <Example
         id="70-007"
         section={LOAD}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของขั้นโหลด</>}
-        body={<>อ่านชื่อ, คัดนามสกุล, แล้วเรียงลำดับ</>}
-        visual={<Flow steps={['readdirSync', 'filter', 'sort']} />}
+        title={<>filter เหลือเฉพาะ .md/.txt</>}
+        body={<>โฟลเดอร์ที่มี PDF ปน: <C>readdirSync</C> ให้ 5 entry, <C>filter</C> + <C>sort</C> เหลือ 4</>}
+        snippet="filter"
+        lines={[[7, 12]]}
+        notice={PROBE}
       />
       <Explain
         id="70-008"
         section={LOAD}
         phase="parts"
-        title={<>ชิ้นที่ 1: readdirSync อ่านชั้นเดียว</>}
-        body={<>คืนชื่อ entry เป็น string; path อ้างจากโฟลเดอร์ที่รัน; ไม่ลงโฟลเดอร์ย่อย</>}
-        visual={<LoadDesk step="list" highlight="readdir" />}
+        title={<>sort เรียงชื่อก่อนนับ</>}
+        body={<><C>readdirSync</C> ไม่รับประกันลำดับ; <C>sort()</C> เรียงตามตัวอักษร ลำดับจึงซ้ำเดิมทุกครั้งที่รัน</>}
+        visual={<List names={POLICY_FILES} numbered />}
       />
       <Example
         id="70-009"
         section={LOAD}
-        phase="parts"
-        title={<>ชิ้นที่ 2: filter เหลือแต่ .md/.txt</>}
-        body={<>ชื่อที่ท้ายไม่ใช่ md/txt ถูกข้าม; โฟลเดอร์ย่อยก็ไม่ผ่าน</>}
-        snippet="filter"
-        lines={[[7, 11]]}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · รวมบรรทัด array</>}
-      />
-      <Explain
-        id="70-010"
-        section={LOAD}
-        phase="parts"
-        title={<>ชิ้นที่ 3: sort เรียงชื่อก่อนนับ</>}
-        body={<><C>sort()</C> เรียงตามตัวอักษร ลำดับจึงซ้ำเดิมทุกครั้ง; id จะได้ไม่สลับ</>}
-        visual={<LoadDesk step="sort" highlight="sort" />}
-      />
-      <Example
-        id="70-011"
-        section={LOAD}
         phase="example"
-        title={<>ผลจริง: เจอ 3 ไฟล์</>}
-        body={<>ทั้งสามเป็น <C>.md</C>; ได้รายชื่อเรียงแล้วพร้อมนับต่อ</>}
+        title={<>ผลจริง: data/docs มี 3 ไฟล์</>}
+        body={<>ทั้งสามเป็น <C>.md</C>; รายชื่อเรียงแล้วพร้อมให้เปิดทีละไฟล์</>}
         snippet="files"
-        lines={[[7, 11]]}
+        lines={[[6, 11]]}
         notice={PROBE}
       />
-      <Explain
-        id="70-012"
-        section={LOAD}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาด</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={FAIL} />}
-      />
       <Error
-        id="70-013"
+        id="70-010"
         section={LOAD}
         phase="watchout"
         title={<>ไม่ filter: อ่านทุกอย่างในโฟลเดอร์</>}
         symptom={<>เจอ <C>.DS_Store</C>, <C>logo.png</C> และโฟลเดอร์ <C>archive/</C></>}
         cause={<><C>readdirSync</C> คืนทุก entry ไม่ใช่เฉพาะเอกสาร</>}
-        fix={<>ใส่ filter ให้เหลือเฉพาะ .md/.txt</>}
-        visual={<LoadDesk step="filter" danger="noFilter" />}
+        fix={<>ใส่ <C>filter</C> ให้เหลือ .md/.txt</>}
+        visual={<List names={OTHER_ENTRIES} />}
       />
       <Output
-        id="70-014"
+        id="70-011"
         section={LOAD}
         phase="watchout"
         title={<>ผลจริง: โฟลเดอร์ย่อยทำให้พัง</>}
-        body={<>ไฟล์ขยะถูกอ่านเป็นข้อความ; เจอโฟลเดอร์ย่อย → EISDIR (อ่านโฟลเดอร์เป็นไฟล์ไม่ได้)</>}
-        notice={PROBE}
+        body={<>ไฟล์ขยะถูกอ่านเป็นข้อความ; เจอโฟลเดอร์ย่อย → <C>EISDIR</C> (อ่านโฟลเดอร์เป็นไฟล์ไม่ได้)</>}
         snippet="nofilter"
+        notice={PROBE}
       />
 
-      {/* ---------------- Topic 2: chunk ---------------- */}
-      <Topic id="70-015" section={CHUNK} topic="chunk" title={<>ตัดแต่ละไฟล์เป็น chunk</>} body={<>เปิดไฟล์แล้วแบ่งเป็นการ์ด</>} visual={<ChunkStack step="chunks" />} />
+      {/* ---------------- Topic 2: one file, its chunks ---------------- */}
+      <Topic
+        id="70-012"
+        section={CHUNK}
+        topic="chunk"
+        title={<>ตัดแต่ละไฟล์เป็น chunk</>}
+        body={<>ไฟล์เดียวยาว ๆ ได้หลายใบ</>}
+        visual={<Cut step="file" />}
+      />
+      <Explain
+        id="70-013"
+        section={CHUNK}
+        phase="know"
+        title={<>หนึ่งไฟล์ หลาย chunk</>}
+        body={<><C>chunkText</C> ตัดทีละไฟล์; ทุกใบเก็บ <C>source</C> เป็นชื่อไฟล์ที่มันมาจาก</>}
+        visual={<Cut step="cards" />}
+      />
+      <Code
+        id="70-014"
+        section={CHUNK}
+        phase="parts"
+        title={<>ชิ้นที่ 1: readFileSync เปิดไฟล์เป็นข้อความ</>}
+        body={<><C>path.join</C> ต่อโฟลเดอร์กับชื่อ; <C>utf8</C> แปลงไบต์เป็น string — ไม่ใส่จะได้ Buffer</>}
+        snippet="lesson"
+        lines={[[24, 28]]}
+        highlight={[[26, 26]]}
+      />
+      <Code
+        id="70-015"
+        section={CHUNK}
+        phase="parts"
+        title={<>ชิ้นที่ 2: chunkText รับผิดชอบการตัด</>}
+        body={<>ทวน Part 55: <C>size</C> 140 ตัวอักษร + overlap 1 บรรทัด; คืน <C>TextChunk[]</C></>}
+        snippet="service"
+        lines={[[11, 15]]}
+        highlight={[[14, 14]]}
+      />
       <Explain
         id="70-016"
         section={CHUNK}
-        phase="know"
-        title={<>แต่ละไฟล์ถูกเปิดแล้วตัดเป็นการ์ด</>}
-        body={<><C>chunkText</C> ทำงานทีละไฟล์; การ์ดทุกใบมี <C>source</C> บอกชื่อไฟล์</>}
-        visual={<ChunkStack step="chunks" highlight="chunk" />}
+        phase="parts"
+        title={<>ชิ้นที่ 3: flatMap รวมเป็นการ์ดกองเดียว</>}
+        body={<><C>map</C> ได้ array ซ้อน array; <C>flatMap</C> คลี่หนึ่งชั้น เหลือกองเดียวทุกไฟล์</>}
+        visual={<Pile groups={LONG} />}
       />
       <Example
         id="70-017"
         section={CHUNK}
-        phase="know"
-        title={<>ไฟล์ยาว 1 ไฟล์ → 3 การ์ด</>}
-        body={<><C>text</C> คือข้อความที่อ่านจากไฟล์; <C>chunkText</C> คืน id 1, 2, 3 ภายในไฟล์นี้</>}
+        phase="example"
+        title={<>ผลจริง: 1 ไฟล์ → 3 chunk</>}
+        body={<>ไฟล์ยาวไฟล์เดียวได้ 3 ใบ ยาว 113, 119 และ 108 ตัวอักษร</>}
         snippet="onefile"
-        lines={[[5, 5], [8, 9]]}
+        lines={[[5, 9]]}
         notice={PROBE}
       />
-      <Explain
+      <Example
         id="70-018"
         section={CHUNK}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของการตัด</>}
-        body={<>เปิดไฟล์, ตัดเป็นการ์ด, แล้วรวมกอง</>}
-        visual={<Flow steps={['readFileSync', 'chunkText', 'flatMap']} />}
-      />
-      <Explain
-        id="70-019"
-        section={CHUNK}
-        phase="parts"
-        title={<>ชิ้นที่ 1: readFileSync เปิดไฟล์เป็นข้อความ</>}
-        body={<><C>path.join</C> ต่อโฟลเดอร์กับชื่อ; <C>&quot;utf8&quot;</C> แปลงไบต์เป็น string ไม่ใส่จะได้ Buffer (ไบต์ดิบ)</>}
-        visual={<ChunkStack step="chunks" highlight="read" />}
-      />
-      <Code
-        id="70-020"
-        section={CHUNK}
-        phase="parts"
-        title={<>ชิ้นที่ 2: chunkText ตัดตามบรรทัด</>}
-        body={<>ทวน Part 55: <C>chunkText</C> size 140 + overlap 1 บรรทัด; id เริ่ม 1 ทุกครั้งที่เรียก</>}
-        snippet="service"
-        lines={[[37, 41]]}
-        highlight={[[38, 38]]}
-      />
-      <Explain
-        id="70-021"
-        section={CHUNK}
-        phase="parts"
-        title={<>ชิ้นที่ 3: flatMap คลี่หนึ่งชั้น</>}
-        body={<><C>map</C> ได้ array ซ้อน array; <C>flatMap</C> รวมการ์ดทุกไฟล์เป็นกองเดียว</>}
-        visual={<ChunkStack step="flat" highlight="flat" />}
-      />
-      <Example
-        id="70-022"
-        section={CHUNK}
         phase="example"
-        title={<>ผลจริง: 3 ไฟล์ → 3 chunks</>}
-        body={<>กองเดียว มีการ์ดจากทั้งสามไฟล์; ไฟล์สั้นจึงได้ไฟล์ละใบ</>}
+        title={<>ผลจริง: 3 ไฟล์ → 3 chunk</>}
+        body={<>ไฟล์สั้นจึงได้ไฟล์ละใบ; ทั้งสามอยู่ในกองเดียวกับที่ <C>flatMap</C> คืนมา</>}
         snippet="lesson"
         lines={[[24, 31]]}
-        notice={<>แสดงเฉพาะบรรทัดสรุป; ตัดรายการ chunk ที่พิมพ์ต่อท้าย (…)</>}
-      />
-      <Explain
-        id="70-023"
-        section={CHUNK}
-        phase="watchout"
-        title={<>ต่อไป: อีกจุดที่มักพลาด</>}
-        body={<>ตัวอย่างใช้ 4 ไฟล์ (เพิ่ม <C>benefit-policy</C> ยาว); อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={FAIL} />}
+        notice={<>ผลรันจริงของ lesson; ตัดรายการ chunk ที่พิมพ์ต่อท้าย (…)</>}
       />
       <Error
-        id="70-024"
+        id="70-019"
         section={CHUNK}
         phase="watchout"
         title={<>ใช้ map แทน flatMap: กองซ้อน</>}
-        symptom={<>ได้ 4 entry (ไฟล์) ไม่ใช่ 6 chunks; <C>.source</C> เป็น undefined</>}
+        symptom={<>ได้ 4 entry (ไฟล์) ไม่ใช่ 6 chunk; <C>.text</C> เป็น <C>undefined</C></>}
         cause={<><C>map</C> ไม่คลี่ array ของแต่ละไฟล์</>}
         fix={<>เปลี่ยนเป็น <C>flatMap</C></>}
-        visual={<ChunkStack step="flat" danger="nested" />}
+        visual={<Pile groups={LONG} mode="nested" />}
       />
       <Output
-        id="70-025"
+        id="70-020"
         section={CHUNK}
         phase="watchout"
-        title={<>ผลจริง: 6 chunks ซ่อนใน 4 array</>}
-        body={<>กองนอกมี 4 ใบ; ข้างในมี chunk จริง 6 ใบ แต่ <C>.text</C>/<C>.source</C> อ่านไม่ได้</>}
-        notice={PROBE}
+        title={<>ผลจริง: 6 chunk ซ่อนใน 4 array</>}
+        body={<>กองนอกมี 4 ใบ; ข้างในมี chunk จริง 6 ใบ แต่ <C>.text</C> และ <C>.source</C> อ่านไม่ได้</>}
         snippet="map"
+        notice={PROBE}
       />
 
-      {/* ---------------- Topic 3: ids ---------------- */}
-      <Topic id="70-026" section={IDS} topic="ids" title={<>นับ id ให้ทั้งกอง</>} body={<>หนึ่งกอง หนึ่งเลขวิ่ง</>} visual={<ChunkStack step="ids" />} />
+      {/* ---------------- Topic 3: one running id ---------------- */}
+      <Topic
+        id="70-021"
+        section={IDS}
+        topic="ids"
+        title={<>นับ id ให้ทั้งกอง</>}
+        body={<>กองเดียว หนึ่งเลขวิ่ง 1..N</>}
+        visual={<Pile groups={LONG} ids="pile" />}
+      />
       <Explain
-        id="70-027"
+        id="70-022"
         section={IDS}
         phase="know"
-        title={<>id ต้องไม่ซ้ำทั้งกอง</>}
-        body={<><C>chunkText</C> เริ่ม 1 ใหม่ทุกไฟล์; สามไฟล์สั้นจะได้ 1, 1, 1</>}
-        visual={<ChunkStack step="ids" highlight="id" />}
+        title={<>chunkText เริ่มนับ 1 ใหม่ทุกไฟล์</>}
+        body={<>id เกิดใน <C>chunkText</C> จึงนับแยกตามไฟล์; สามไฟล์สั้นได้ id 1, 1, 1</>}
+        visual={<Pile groups={SHORT} ids="same" />}
       />
       <Anatomy
-        id="70-028"
+        id="70-023"
         section={IDS}
-        phase="know"
-        title={<>บรรทัดที่นับใหม่ทั้งกอง</>}
-        body={<><C>index</C> คือลำดับการ์ดในกองรวม เริ่มที่ 0</>}
+        phase="parts"
+        title={<>บรรทัดที่นับ id ใหม่ทั้งกอง</>}
         pieces={[
           { text: '.map((' },
           { text: 'chunk', n: 1 },
@@ -243,99 +238,79 @@ export default function Part70() {
           { text: 'id: index + 1', n: 4 },
           { text: ' }))' },
         ]}
-        items={[<>การ์ดแต่ละใบ</>, <>ลำดับในกองรวม เริ่ม 0</>, <>คัดลอก text/source เดิม</>, <>id ใหม่ 1..N</>]}
+        items={[
+          <><C>chunk</C>: การ์ดแต่ละใบ</>,
+          <><C>index</C>: ลำดับในกองรวม เริ่ม 0</>,
+          <><C>...chunk</C>: เก็บ <C>text</C> กับ <C>source</C> เดิม</>,
+          <><C>id: index + 1</C>: id ใหม่ 1..N</>,
+        ]}
       />
       <Explain
-        id="70-029"
+        id="70-024"
         section={IDS}
         phase="parts"
-        title={<>ต่อไป: 2 ชิ้นที่ทำให้ id ใช้ได้</>}
-        body={<>เลขจากกองรวม และ id ที่ไม่ซ้ำตอนเก็บ</>}
-        visual={<Flow steps={['index', 'id ใหม่', 'rowid']} />}
-      />
-      <Explain
-        id="70-030"
-        section={IDS}
-        phase="parts"
-        title={<>ชิ้นที่ 1: index ของกองรวม</>}
-        body={<><C>map</C> วิ่งทั้ง array หลัง <C>flatMap</C>; index 0..N-1 → id 1..N</>}
-        visual={<ChunkStack step="ids" highlight="index" />}
-      />
-      <Explain
-        id="70-031"
-        section={IDS}
-        phase="parts"
-        title={<>ชิ้นที่ 2: id เดียวใช้เป็น rowid</>}
-        body={<>Part 57 เก็บ chunk ด้วย <C>rowid = id</C>; id ซ้ำจึงเก็บแถวที่สองไม่ได้</>}
-        visual={<ChunkStack step="ids" highlight="rowid" />}
+        title={<>id เดียวใช้เป็น rowid ตอนเก็บ</>}
+        body={<>Part 57 เก็บ chunk ด้วย <C>rowid = id</C>; id จึงต้องไม่ซ้ำทั้งกอง ไม่ใช่แค่ในไฟล์</>}
+        visual={<Pile groups={SHORT} ids="pile" lit />}
       />
       <Output
-        id="70-032"
+        id="70-025"
         section={IDS}
         phase="example"
-        title={<>ผลจริง: 4 ไฟล์ → 6 chunks</>}
+        title={<>ผลจริง: 4 ไฟล์ → 6 chunk</>}
         body={<><C>benefit-policy</C> ยาว 3 ใบ; id วิ่งต่อ 1–6 ไม่เริ่มใหม่ที่ไฟล์ถัดไป</>}
-        notice={PROBE}
         snippet="long"
-      />
-      <Explain
-        id="70-033"
-        section={IDS}
-        phase="watchout"
-        title={<>ต่อไป: id ที่ซ้ำ</>}
-        body={<>อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={FAIL} />}
+        notice={PROBE}
       />
       <Error
-        id="70-034"
+        id="70-026"
         section={IDS}
         phase="watchout"
-        title={<>ลืมนับใหม่: id ซ้ำ 1, 1, 1</>}
-        symptom={<>ทุกไฟล์เริ่มที่ 1, เก็บลง vec0 ไม่ได้</>}
-        cause={<><C>chunkText</C> นับแยกไฟล์</>}
-        fix={<><C>map</C> ทับด้วย <C>id: index + 1</C> หลัง <C>flatMap</C></>}
-        visual={<ChunkStack step="ids" danger="duplicate" />}
+        title={<>ลืมนับใหม่: id ซ้ำกันทั้งกอง</>}
+        symptom={<>ทุกไฟล์เริ่มที่ 1; เก็บลง vec0 ได้ใบเดียว</>}
+        cause={<><C>chunkText</C> นับแยกทีละไฟล์</>}
+        fix={<>ทับด้วย <C>id: index + 1</C> หลัง <C>flatMap</C></>}
+        visual={<Pile groups={SHORT} ids="same" />}
       />
       <Output
-        id="70-035"
+        id="70-027"
         section={IDS}
         phase="watchout"
         title={<>ผลจริง: UNIQUE constraint failed</>}
         body={<>rowid 1 เก็บได้ครั้งเดียว; ใบที่สองและสามถูกปฏิเสธ</>}
-        notice={PROBE}
         snippet="dupes"
+        notice={PROBE}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="70-036"
+        id="70-028"
         section="Closing"
-        title={<>3 ไฟล์สั้น vs 1 ไฟล์ยาว</>}
-        left={<><B>3 ไฟล์สั้น</B> → 3 chunks; id 1–3</>}
-        right={<><B>เพิ่มไฟล์ยาว 1 ไฟล์</B> → 3 chunks; id 1–3 เฉพาะในไฟล์</>}
-        takeaway={<>รวม 4 ไฟล์: จำนวน chunk ≠ จำนวนไฟล์; id ต้องวิ่งทั้งกอง</>}
+        title={<>จำนวน chunk ไม่เท่ากับจำนวนไฟล์</>}
+        left={<><B>3 ไฟล์สั้น</B> → 3 chunk; id 1–3</>}
+        right={<><B>เพิ่มไฟล์ยาว 1 ไฟล์</B> → 6 chunk; id 1–6</>}
+        takeaway={<>กองเดียว นับต่อเนื่องทั้งกอง ไม่เริ่มใหม่ที่ไฟล์ถัดไป</>}
       />
       <Explain
-        id="70-037"
+        id="70-029"
         section="Closing"
-        title={<>จุดที่ชั้นแฟ้มเทียบไม่ได้</>}
-        body={<>พนักงานเปิด PDF และกล่องซ้อนได้; โค้ดอ่านชั้นเดียว เฉพาะ .md/.txt และเรียงตามชื่อ ไม่รู้ว่าอะไรสำคัญ</>}
-        visual={<LoadDesk step="filter" danger="realWorld" />}
+        title={<>loader นี้ยังทำอะไรไม่ได้</>}
+        body={<>อ่านชั้นเดียว เฉพาะ <C>.md</C>/<C>.txt</C> เรียงตามชื่อ ไม่รู้ว่าอะไรสำคัญ; PDF ต้องเพิ่ม loader เอง</>}
       />
       <Summary
-        id="70-038"
+        id="70-030"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <><C>readdirSync</C> → <C>filter</C> → <C>sort</C></>,
           <><C>readFileSync(..., &quot;utf8&quot;)</C></>,
-          <><C>chunkText</C> + <C>flatMap</C></>,
-          <>id 1..N + <C>source</C></>,
+          <><C>chunkText</C> ทีละไฟล์ + <C>flatMap</C></>,
+          <><C>id: index + 1</C> ทั้งกอง + <C>source</C></>,
           <>ต่อไป Part 71: hybrid search</>,
         ]}
       />
       <Sources
-        id="70-039"
+        id="70-031"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -1,10 +1,16 @@
-// Part 52's drawings: one station that can retry its own failed work, and the drawer
-// whose write timing is the durability option.
+// Part 52's drawings: the station that keeps failing until its retry rule lets it through, the gate
+// that decides which errors get another try, and the three durability modes as rows of checkpoints.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
+
+const ACCENT = roleColour('accent');
+const DANGER = roleColour('danger');
+const OK = roleColour('success');
+const PRIMARY = roleColour('primary');
+const NEUTRAL = roleColour('neutral');
 
 function T(props: {
   x: number;
@@ -33,17 +39,22 @@ function T(props: {
   );
 }
 
-export type FaultStep = 'stop' | 'retry' | 'swallow' | 'side-effect';
-export type FaultMark = 'retry' | 'count' | 'timeline' | 'gate';
-
-const ACCENT = roleColour('accent');
-const DANGER = roleColour('danger');
-const OK = roleColour('success');
-const SECONDARY = roleColour('secondary');
-
-function Station({ bad, lit }: { bad: boolean; lit: boolean }) {
+/** START → flaky → END, in the same place in every drawing of the Part. */
+function Graph({
+  station,
+  note,
+  broken = false,
+}: {
+  station: { stroke: string; fill?: string; text: string };
+  note?: ReactNode;
+  broken?: boolean;
+}) {
   return (
     <g>
+      <T x={12} y={32} anchor="start" size={16} mono fill={MUTED}>
+        START
+      </T>
+      <SketchArrow seedKey="fl/in" x1={64} y1={32} x2={90} y2={32} stroke={MUTED} strokeWidth={1.6} />
       <SketchRect
         seedKey="fl/station"
         x={96}
@@ -51,333 +62,391 @@ function Station({ bad, lit }: { bad: boolean; lit: boolean }) {
         w={180}
         h={48}
         rounded
-        stroke={bad ? DANGER : lit ? ACCENT : INK}
-        strokeWidth={bad ? 2.8 : 1.8}
-        fill={bad ? DANGER : lit ? ACCENT : undefined}
-        fillOpacity={bad ? 0.1 : undefined}
+        stroke={station.stroke}
+        strokeWidth={2}
+        fill={station.fill}
+        fillOpacity={0.12}
       />
-      <T x={186} y={32} size={18} mono weight={600} fill={bad ? DANGER : INK}>
-        flaky
+      <T x={186} y={32} size={18} mono weight={600} fill={station.stroke === DANGER ? DANGER : INK}>
+        {station.text}
       </T>
-    </g>
-  );
-}
-
-function Graph({ bad, lit }: { bad: boolean; lit: boolean }) {
-  return (
-    <g>
-      <T x={10} y={32} size={16} mono fill={MUTED} anchor="start">
-        START
-      </T>
-      <SketchArrow seedKey="fl/in" x1={64} y1={32} x2={90} y2={32} stroke={MUTED} strokeWidth={1.6} />
-      <Station bad={bad} lit={lit} />
-      <SketchArrow seedKey="fl/out" x1={280} y1={32} x2={312} y2={32} stroke={MUTED} strokeWidth={1.6} />
-      <T x={328} y={32} size={16} mono fill={MUTED}>
+      <SketchArrow
+        seedKey="fl/out"
+        x1={280}
+        y1={32}
+        x2={310}
+        y2={32}
+        stroke={broken ? DANGER : MUTED}
+        strokeWidth={broken ? 2 : 1.6}
+        dashed={broken}
+      />
+      <T x={334} y={32} anchor="start" size={16} mono fill={MUTED}>
         END
       </T>
-    </g>
-  );
-}
-
-function Policy({ gate, maxAttempts }: { gate?: boolean; maxAttempts: number }) {
-  return (
-    <g>
-      <SketchRect
-        seedKey="fl/policy"
-        x={96}
-        y={72}
-        w={300}
-        h={58}
-        rounded
-        stroke={gate ? ACCENT : INK}
-        strokeWidth={gate ? 2.4 : 1.4}
-        fill={gate ? ACCENT : undefined}
-        fillOpacity={gate ? 0.1 : undefined}
-      />
-      <T x={110} y={90} anchor="start" size={16} weight={600}>
-        retryPolicy
-      </T>
-      <T x={110} y={116} anchor="start" size={16} mono fill={gate ? ACCENT : INK}>
-        {gate ? 'retryOn' : `maxAttempts ${maxAttempts} · 20 → 40 ms`}
-      </T>
-    </g>
-  );
-}
-
-/** START → flaky → END, the policy under the station, and only the attempts the slide needs. */
-export function FaultLine({
-  step = 'retry',
-  highlight,
-  danger = false,
-  count = 3,
-}: {
-  step?: FaultStep;
-  highlight?: FaultMark;
-  danger?: boolean;
-  /** How many attempts the picture shows (the maxAttempts slide shows two). */
-  count?: number;
-}) {
-  const bad = danger || step === 'stop' || step === 'swallow';
-  const lit = highlight === 'retry';
-  const allAttempts = [
-    { n: 1, mark: '✗', text: 'พังชั่วคราว #1', tail: '20 ms', bad: true },
-    { n: 2, mark: '✗', text: 'พังชั่วคราว #2', tail: '40 ms', bad: true },
-    { n: 3, mark: '✓', text: 'value 42', tail: '', bad: false },
-  ];
-  const attempts =
-    step === 'stop'
-      ? []
-      : step === 'swallow'
-        ? [{ n: 1, mark: '✗', text: 'error ถูกกลืน', tail: 'value -1', bad: true }]
-        : allAttempts.slice(0, count);
-
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 300" role="img" aria-label="กราฟ START ไปสถานี flaky แล้วไป END พร้อมกฎ retryPolicy และจำนวนครั้งที่ลอง" fontFamily="var(--rs-font)">
-      <Graph bad={bad} lit={lit} />
-
-      {step === 'retry' ? <Policy gate={highlight === 'gate'} maxAttempts={count} /> : null}
-      {step === 'side-effect' ? (
-        <T x={186} y={80} size={16} fill={MUTED}>
-          retryPolicy
+      {broken ? (
+        <T x={298} y={32} size={18} weight={700} fill={DANGER}>
+          ✗
         </T>
       ) : null}
+      {note}
+    </g>
+  );
+}
 
-      {step === 'stop' ? (
+type Attempt = { label: string; mark: string; text: string; ok: boolean };
+
+const ATTEMPTS: Attempt[] = [
+  { label: 'ครั้ง 1', mark: '✗', text: 'temporary failure #1', ok: false },
+  { label: 'ครั้ง 2', mark: '✗', text: 'temporary failure #2', ok: false },
+  { label: 'ครั้ง 3', mark: '✓', text: 'value 42', ok: true },
+];
+
+/** The same three attempts, named by what they are: the first try and the two retries. */
+const COUNTED: Attempt[] = [
+  { label: 'ครั้งแรก', mark: '✗', text: 'temporary failure #1', ok: false },
+  { label: 'ลองใหม่ 1', mark: '✗', text: 'temporary failure #2', ok: false },
+  { label: 'ลองใหม่ 2', mark: '✓', text: 'value 42', ok: true },
+];
+
+export type RetryScene = 'fail' | 'retry' | 'counting' | 'swallow' | 'emails';
+
+/** The station, the rule tag hung on it, and the attempts the slide needs. */
+export function RetryLine({ scene = 'retry' }: { scene?: RetryScene }) {
+  const failed = scene === 'fail';
+  const tag = scene === 'counting' ? 'maxAttempts: 3' : 'retryPolicy';
+  const station =
+    scene === 'swallow'
+      ? { stroke: OK, fill: OK, text: 'flaky' }
+      : { stroke: failed ? DANGER : INK, fill: failed ? DANGER : undefined, text: 'flaky' };
+
+  return (
+    <svg
+      className="rs-figure"
+      viewBox={failed ? '0 0 460 210' : '0 0 460 310'}
+      role="img"
+      aria-label="กราฟ START ไปสถานี flaky แล้วไป END พร้อมกฎ retryPolicy และจำนวนครั้งที่ลอง"
+      fontFamily="var(--rs-font)"
+    >
+      <Graph
+        station={station}
+        broken={failed}
+        note={
+          failed ? null : (
+            <>
+              <SketchLineToTag />
+              <SketchRect
+                seedKey="fl/tag"
+                x={101}
+                y={70}
+                w={170}
+                h={30}
+                rounded
+                stroke={ACCENT}
+                strokeWidth={2}
+                fill={ACCENT}
+                fillOpacity={0.1}
+              />
+              <T x={186} y={85} size={16} mono fill={ACCENT} weight={600}>
+                {tag}
+              </T>
+            </>
+          )
+        }
+      />
+
+      {failed ? (
         <g>
-          <T x={96} y={92} anchor="start" size={18} fill={DANGER} weight={700}>
-            invoke หยุด
-          </T>
-          <SketchRect seedKey="fl/drawer" x={286} y={82} w={150} h={112} rounded stroke={MUTED} strokeWidth={1.6} />
-          <T x={300} y={110} anchor="start" size={16} fill={MUTED}>
-            ลิ้นชัก
-          </T>
-          <SketchRect seedKey="fl/card" x={302} y={128} w={118} h={40} rounded stroke={MUTED} strokeWidth={1.4} dashed />
-          <T x={361} y={148} size={16} mono fill={MUTED}>
-            ใบเริ่ม
+          <Row attempt={ATTEMPTS[0]} y={116} />
+          <T x={56} y={186} anchor="start" size={16} fill={DANGER} weight={600}>
+            ไม่มีครั้งที่ 2 — invoke จบด้วย error
           </T>
         </g>
       ) : null}
 
-      {attempts.map((row, index) => {
-        const y = 140 + index * 38;
-        const last = index === attempts.length - 1;
-        const rowLit = highlight === 'retry' && last && step === 'retry';
-        const countLit = highlight === 'count' && index === 0;
-        return (
-          <g key={row.n}>
-            <SketchRect
-              seedKey={`fl/row/${row.n}`}
-              x={54}
-              y={y}
-              w={352}
-              h={34}
-              rounded
-              stroke={rowLit ? ACCENT : row.mark === '✓' ? OK : bad ? DANGER : INK}
-              strokeWidth={rowLit || countLit ? 2.2 : 1.3}
-              fill={rowLit ? ACCENT : undefined}
-              fillOpacity={rowLit ? 0.12 : undefined}
-            />
-            <T x={70} y={y + 17} anchor="start" size={16} mono weight={countLit ? 700 : 500} fill={countLit ? ACCENT : INK}>
-              ครั้ง {row.n}
-            </T>
-            <T x={142} y={y + 17} anchor="start" size={18} fill={row.bad ? DANGER : OK} weight={700}>
-              {row.mark}
-            </T>
-            <T x={166} y={y + 17} anchor="start" size={16} mono fill={row.bad ? INK : OK}>
-              {row.text}
-            </T>
-            {row.tail ? (
-              <T x={392} y={y + 17} anchor="end" size={16} mono fill={highlight === 'timeline' ? ACCENT : MUTED}>
-                {row.tail}
-              </T>
-            ) : null}
-          </g>
-        );
-      })}
-
-      {step === 'side-effect' ? (
+      {scene === 'swallow' ? (
         <g>
-          <T x={54} y={278} anchor="start" size={16} fill={DANGER} weight={600}>
-            งานข้างเคียงซ้ำ:
+          <Row attempt={{ label: 'ครั้ง 1', mark: '✓', text: 'คืน value -1', ok: true }} y={116} />
+          <T x={56} y={192} anchor="start" size={16} fill={DANGER} weight={600}>
+            error ถูกกลืน ไม่มีครั้งที่ 2
+          </T>
+        </g>
+      ) : null}
+
+      {scene === 'retry' || scene === 'counting' || scene === 'emails'
+        ? (scene === 'counting' ? COUNTED : ATTEMPTS).map((attempt, index) => (
+            <Row key={attempt.label} attempt={attempt} y={116 + index * 42} />
+          ))
+        : null}
+
+      {scene === 'emails' ? (
+        <g>
+          <T x={54} y={252} anchor="start" size={16} fill={DANGER} weight={600}>
+            งานข้างเคียงเกิดซ้ำ:
           </T>
           {[1, 2, 3].map((n) => (
             <g key={n}>
-              <SketchRect seedKey={`fl/mail/${n}`} x={196 + (n - 1) * 86} y={262} w={78} h={30} rounded stroke={DANGER} strokeWidth={1.6} fill={DANGER} fillOpacity={0.08} />
-              <T x={235 + (n - 1) * 86} y={277} size={16} fill={DANGER} weight={600}>
+              <SketchRect
+                seedKey={`fl/mail/${n}`}
+                x={48 + (n - 1) * 86}
+                y={268}
+                w={78}
+                h={30}
+                rounded
+                stroke={DANGER}
+                strokeWidth={1.6}
+                fill={DANGER}
+                fillOpacity={0.08}
+              />
+              <T x={87 + (n - 1) * 86} y={283} size={16} fill={DANGER} weight={600}>
                 อีเมล {n}
               </T>
             </g>
           ))}
         </g>
       ) : null}
-
     </svg>
   );
 }
 
-export type DurabilityStep = 'three' | 'exit' | 'async' | 'sync' | 'none';
-export type DurabilityMark = 'option' | 'end' | 'write' | 'wait';
+/** The short line that hangs the rule tag off the station. */
+function SketchLineToTag() {
+  return <SketchLine seedKey="fl/hang" x1={186} y1={56} x2={186} y2={70} stroke={ACCENT} strokeWidth={1.6} />;
+}
 
-const SLOT_Y = [156, 196, 236];
-const SLOT_LABEL = ['ใบเริ่ม', 'ก่อนสถานี', 'ใบจบ'];
+function Row({ attempt, y }: { attempt: Attempt; y: number }) {
+  return (
+    <g>
+      <SketchRect
+        seedKey={`fl/row/${attempt.label}`}
+        x={40}
+        y={y}
+        w={380}
+        h={34}
+        rounded
+        stroke={attempt.ok ? OK : INK}
+        strokeWidth={attempt.ok ? 2 : 1.4}
+      />
+      <T x={56} y={y + 17} anchor="start" size={16} mono>
+        {attempt.label}
+      </T>
+      <T x={190} y={y + 17} anchor="start" size={18} weight={700} fill={attempt.ok ? OK : DANGER}>
+        {attempt.mark}
+      </T>
+      <T x={214} y={y + 17} anchor="start" size={16} mono fill={attempt.ok ? OK : INK}>
+        {attempt.text}
+      </T>
+    </g>
+  );
+}
 
-/** The graph's drawer: which checkpoint copies are written, and when, for each durability mode. */
-export function DurabilityDesk({
-  step = 'three',
-  highlight,
-  danger = false,
-}: {
-  step?: DurabilityStep;
-  highlight?: DurabilityMark;
-  danger?: boolean;
-}) {
-  const bad = danger || step === 'none';
-  const count = step === 'exit' ? 1 : step === 'none' ? 0 : 3;
-  const filled = (index: number) => (step === 'exit' ? index === 2 : step === 'none' ? false : true);
-  const modeText: Record<'exit' | 'async' | 'sync', [string, string]> = {
-    exit: ['exit', 'จดครั้งเดียวตอนจบ'],
-    async: ['async', 'จดระหว่างก้าว (ค่าเริ่มต้น)'],
-    sync: ['sync', 'รอจดก่อนจบ run'],
-  };
+/** Two errors reach the same gate; the one it accepts is tried again, the other stops. */
+export function ErrorGate() {
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 220"
+      role="img"
+      aria-label="error 503 ผ่านประตู retryOn แล้วได้ลองใหม่ ส่วน error 401 ถูกกันไว้ให้หยุด"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="gate/a" x={12} y={26} w={118} h={34} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={71} y={43} size={16} mono>
+        error 503
+      </T>
+      <SketchRect seedKey="gate/b" x={12} y={110} w={118} h={34} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={71} y={127} size={16} mono>
+        error 401
+      </T>
+
+      <SketchArrow seedKey="gate/in-a" x1={134} y1={43} x2={184} y2={43} stroke={MUTED} strokeWidth={1.6} />
+      <SketchArrow seedKey="gate/in-b" x1={134} y1={127} x2={184} y2={127} stroke={MUTED} strokeWidth={1.6} />
+
+      <SketchRect seedKey="gate/box" x={190} y={20} w={92} h={122} rounded stroke={ACCENT} strokeWidth={2.2} fill={ACCENT} fillOpacity={0.1} />
+      <T x={236} y={81} size={16} mono fill={ACCENT} weight={600}>
+        retryOn
+      </T>
+
+      <SketchArrow seedKey="gate/out-a" x1={286} y1={43} x2={336} y2={43} stroke={OK} strokeWidth={2} />
+      <T x={390} y={43} anchor="middle" size={16} fill={OK} weight={600}>
+        ลองใหม่
+      </T>
+
+      <SketchArrow seedKey="gate/out-b" x1={286} y1={127} x2={316} y2={127} stroke={DANGER} strokeWidth={2} />
+      <T x={330} y={127} anchor="start" size={18} fill={DANGER} weight={700}>
+        ✗
+      </T>
+      <T x={390} y={127} anchor="middle" size={16} fill={DANGER} weight={600}>
+        หยุดทันที
+      </T>
+    </svg>
+  );
+}
+
+/** The three durability modes as rows: how many of a run's three checkpoints each one leaves. */
+export function ModeRows({ highlight }: { highlight?: 'exit' | 'async' | 'sync' }) {
+  const rows: { mode: string; written: number; when: string; key: 'exit' | 'async' | 'sync' }[] = [
+    { mode: 'exit', written: 1, when: 'เขียนครั้งเดียวตอนจบ', key: 'exit' },
+    { mode: 'async', written: 3, when: 'เขียนระหว่างรัน ไม่รอ', key: 'async' },
+    { mode: 'sync', written: 3, when: 'เขียนระหว่างรัน รอให้ครบตอนจบ', key: 'sync' },
+  ];
 
   return (
-    <svg className="rs-figure" viewBox="0 0 460 300" role="img" aria-label="กราฟและลิ้นชักที่จด checkpoint ตามจังหวะของ durability" fontFamily="var(--rs-font)">
-      <T x={10} y={30} size={16} mono fill={MUTED} anchor="start">
-        START
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 296"
+      role="img"
+      aria-label="checkpoint ที่เขียนของแต่ละโหมด durability: exit หนึ่งใบ async และ sync สามใบ"
+      fontFamily="var(--rs-font)"
+    >
+      <T x={24} y={12} anchor="start" size={16} fill={MUTED}>
+        checkpoint ที่เขียน
       </T>
-      <SketchArrow seedKey="dd/in" x1={64} y1={30} x2={92} y2={30} stroke={MUTED} strokeWidth={1.6} />
-      <SketchRect
-        seedKey="dd/step"
-        x={96}
-        y={6}
-        w={126}
-        h={48}
-        rounded
-        stroke={bad ? DANGER : INK}
-        strokeWidth={bad ? 2.6 : 1.6}
-        fill={bad ? DANGER : undefined}
-        fillOpacity={bad ? 0.09 : undefined}
-      />
-      <T x={159} y={30} size={18} mono weight={600}>
-        step
-      </T>
-      <SketchArrow seedKey="dd/out" x1={224} y1={30} x2={244} y2={30} stroke={MUTED} strokeWidth={1.6} />
-      <T x={286} y={30} size={16} mono fill={MUTED} anchor="end">
-        END
-      </T>
-
-      {highlight === 'option' ? (
-        <g>
-          <SketchRect seedKey="dd/opt" x={300} y={64} w={140} h={36} rounded stroke={ACCENT} strokeWidth={2.2} fill={ACCENT} fillOpacity={0.1} />
-          <T x={370} y={82} size={16} mono fill={ACCENT} weight={600}>
-            durability
-          </T>
-        </g>
-      ) : null}
-
-      {step !== 'none' ? (
-        <g>
-          <SketchRect seedKey="dd/drawer" x={18} y={112} w={200} h={170} rounded stroke={bad ? DANGER : INK} strokeWidth={bad ? 2.4 : 1.8} />
-          <T x={32} y={132} anchor="start" size={16} weight={600} fill={bad ? DANGER : INK}>
-            ลิ้นชัก
-          </T>
-          {SLOT_Y.map((y, index) => {
-            const on = filled(index);
-            const slotLit =
-              (highlight === 'end' && index === 2) ||
-              (highlight === 'write' && index === 0) ||
-              (highlight === 'wait' && index === 2);
-            return (
-              <g key={y}>
+      {rows.map((row, index) => {
+        const y = 46 + index * 84;
+        const lit = highlight === row.key;
+        return (
+          <g key={row.key}>
+            {lit ? <SketchRect seedKey={`mode/frame/${row.key}`} x={12} y={y - 12} w={436} h={78} rounded stroke={ACCENT} strokeWidth={2.2} /> : null}
+            <T x={24} y={y + 16} anchor="start" size={18} mono weight={600}>
+              {row.mode}
+            </T>
+            {[0, 1, 2].map((slot) => {
+              const on = slot >= 3 - row.written;
+              return (
                 <SketchRect
-                  seedKey={`dd/slot/${index}`}
-                  x={32}
+                  key={slot}
+                  seedKey={`mode/card/${row.key}/${slot}`}
+                  x={112 + slot * 60}
                   y={y}
-                  w={172}
+                  w={52}
                   h={32}
                   rounded
-                  stroke={on ? (slotLit ? ACCENT : INK) : MUTED}
-                  strokeWidth={slotLit ? 2.4 : 1.4}
-                  fill={slotLit ? ACCENT : on ? OK : undefined}
-                  fillOpacity={slotLit ? 0.12 : on ? 0.08 : undefined}
+                  stroke={on ? PRIMARY : NEUTRAL}
+                  strokeWidth={on ? 1.8 : 1.4}
+                  fill={on ? PRIMARY : undefined}
+                  fillOpacity={0.14}
                   dashed={!on}
                 />
-                <T x={46} y={y + 16} anchor="start" size={16} fill={on ? (slotLit ? ACCENT : INK) : MUTED} weight={slotLit ? 600 : undefined}>
-                  {SLOT_LABEL[index]}
-                </T>
-              </g>
-            );
-          })}
-        </g>
-      ) : (
-        <g>
-          <SketchRect seedKey="dd/no-drawer" x={60} y={112} w={340} h={154} rounded stroke={DANGER} strokeWidth={2.4} dashed />
-          <T x={230} y={172} size={18} fill={DANGER} weight={600}>
-            ไม่มีลิ้นชัก
-          </T>
-          <T x={230} y={202} size={16} fill={DANGER}>
-            durability ไม่มีที่เขียน
-          </T>
-        </g>
-      )}
+              );
+            })}
+            <T x={300} y={y + 16} anchor="start" size={18} fill={lit ? ACCENT : INK} weight={600}>
+              {row.written} ใบ
+            </T>
+            <T x={24} y={y + 50} anchor="start" size={16} fill={MUTED}>
+              {row.when}
+            </T>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
-      {step === 'three' ? (
-        <g>
-          <SketchRect seedKey="dd/modes" x={236} y={112} w={206} h={170} rounded stroke={INK} strokeWidth={1.4} />
-          <T x={250} y={132} anchor="start" size={16} weight={600}>
-            3 จังหวะจด
+/** The two waits of the lesson: each bar as long as its milliseconds, both from the policy's numbers. */
+export function WaitBars({ waits }: { waits: { label: string; ms: number }[] }) {
+  const MS = 6;
+  const width = (ms: number) => ms * MS;
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 150"
+      role="img"
+      aria-label={waits.map((wait) => `${wait.label} ${wait.ms} มิลลิวินาที`).join(', ')}
+      fontFamily="var(--rs-font)"
+    >
+      {waits.map((wait, index) => {
+        const y = 20 + index * 66;
+        return (
+          <g key={wait.label}>
+            <T x={12} y={y + 13} anchor="start" size={16} fill={INK}>
+              {wait.label}
+            </T>
+            <SketchRect
+              seedKey={`wait/bar/${index}`}
+              x={150}
+              y={y}
+              w={width(wait.ms)}
+              h={26}
+              stroke={ACCENT}
+              strokeWidth={1.8}
+              fill={ACCENT}
+              fillOpacity={0.16}
+            />
+            <T x={150 + width(wait.ms) + 12} y={y + 13} anchor="start" size={16} mono fill={MUTED}>
+              {wait.ms} ms
+            </T>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Two ways of counting to two: the retries of Part 24 against the attempts here. */
+export function CountRows() {
+  const rows = [
+    { field: 'maxRetries 2', boxes: 3, count: '3 ครั้ง', y: 34 },
+    { field: 'maxAttempts 2', boxes: 2, count: '2 ครั้ง', y: 104 },
+  ];
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 150"
+      role="img"
+      aria-label="maxRetries 2 นับได้ 3 ครั้ง ส่วน maxAttempts 2 นับได้ 2 ครั้ง"
+      fontFamily="var(--rs-font)"
+    >
+      {rows.map((row) => (
+        <g key={row.field}>
+          <T x={12} y={row.y + 13} anchor="start" size={16} mono>
+            {row.field}
           </T>
-          <T x={250} y={162} anchor="start" size={16} mono>
-            exit
-          </T>
-          <T x={428} y={162} anchor="end" size={16}>
-            ตอนจบ
-          </T>
-          <T x={250} y={196} anchor="start" size={16} mono>
-            async
-          </T>
-          <T x={428} y={196} anchor="end" size={16}>
-            ระหว่างก้าว
-          </T>
-          <T x={250} y={230} anchor="start" size={16} mono>
-            sync
-          </T>
-          <T x={428} y={230} anchor="end" size={16}>
-            รอก่อนจบ
-          </T>
-          <T x={339} y={262} size={16} fill={SECONDARY}>
-            ค่าเริ่มต้น: async
+          {Array.from({ length: row.boxes }, (_, index) => (
+            <SketchRect
+              key={index}
+              seedKey={`count/${row.field}/${index}`}
+              x={170 + index * 40}
+              y={row.y}
+              w={32}
+              h={26}
+              rounded
+              stroke={PRIMARY}
+              strokeWidth={1.6}
+              fill={PRIMARY}
+              fillOpacity={0.14}
+            />
+          ))}
+          <T x={306} y={row.y + 13} anchor="start" size={16} fill={MUTED}>
+            {row.count}
           </T>
         </g>
-      ) : null}
+      ))}
+    </svg>
+  );
+}
 
-      {step === 'exit' || step === 'async' || step === 'sync' ? (
-        <g>
-          <SketchRect seedKey="dd/mode" x={236} y={112} w={206} h={140} rounded stroke={bad ? DANGER : INK} strokeWidth={1.6} />
-          <T x={250} y={136} anchor="start" size={18} weight={600} fill={bad ? DANGER : INK}>
-            {modeText[step][0]}
-          </T>
-          <T x={250} y={166} anchor="start" size={16}>
-            {modeText[step][1]}
-          </T>
-          <T x={250} y={202} anchor="start" size={16} fill={SECONDARY}>
-            checkpoint ที่เหลือ
-          </T>
-          <T x={250} y={228} anchor="start" size={20} mono weight={700} fill={count === 1 ? ACCENT : OK}>
-            {count} ใบ
-          </T>
-        </g>
-      ) : null}
-
-      {step === 'exit' ? (
-        <SketchArrow seedKey="dd/exit-arrow" x1={232} y1={252} x2={204} y2={252} stroke={ACCENT} strokeWidth={2} />
-      ) : null}
-      {step === 'async' ? (
-        <SketchArrow seedKey="dd/async-arrow" x1={232} y1={60} x2={204} y2={156} stroke={ACCENT} strokeWidth={2} />
-      ) : null}
-      {step === 'sync' ? (
-        <SketchArrow seedKey="dd/sync-arrow" x1={232} y1={252} x2={204} y2={252} stroke={ACCENT} strokeWidth={2.4} />
-      ) : null}
+/** durability has a place to write only when the graph was compiled with a checkpointer. */
+export function NoDrawer() {
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 110"
+      role="img"
+      aria-label="durability ชี้ไปที่ที่เขียน แต่ไม่มี checkpointer จึงไม่มีอะไรให้เขียน"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="no/a" x={12} y={20} w={160} h={36} rounded stroke={ACCENT} strokeWidth={2} fill={ACCENT} fillOpacity={0.1} />
+      <T x={92} y={38} size={16} mono fill={ACCENT} weight={600}>
+        durability
+      </T>
+      <SketchArrow seedKey="no/arrow" x1={178} y1={38} x2={236} y2={38} stroke={ACCENT} strokeWidth={1.8} dashed />
+      <T x={246} y={38} size={18} weight={700} fill={DANGER}>
+        ✗
+      </T>
+      <SketchRect seedKey="no/b" x={276} y={8} w={172} h={60} rounded stroke={DANGER} strokeWidth={1.8} dashed />
+      <T x={362} y={38} size={16} fill={DANGER}>
+        ไม่มี checkpointer
+      </T>
     </svg>
   );
 }

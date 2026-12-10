@@ -6,12 +6,12 @@ export const meta: PartMeta = {
   "slug": "deep-agent-basic",
   "title": "Deep Agent เบื้องต้น",
   "language": "th",
-  "slideCount": 42
+  "slideCount": 33
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'harness', section: 'Deep agent คือ agent harness', title: 'Deep agent คือ agent harness', components: ['model', 'tools', 'systemPrompt', 'kit'] },
+    { id: 'harness', section: 'Deep agent คืออะไร', title: 'Deep agent คืออะไร', components: ['model', 'tools', 'systemPrompt', 'kit'] },
     { id: 'bag', section: 'ในกระเป๋ามีอะไร', title: 'ในกระเป๋ามีอะไร', components: ['กระดานจด', 'task', 'โน้ตสรุป'] },
     { id: 'run', section: 'ลองรัน: กระเป๋าเปลี่ยนอะไร', title: 'ลองรัน: กระเป๋าเปลี่ยนอะไร', components: ['createAgent', 'createDeepAgent', 'ไฟล์ใน state'] },
     { id: 'defaults', section: 'ค่าเริ่มต้นที่ต้องรู้', title: 'ค่าเริ่มต้นที่ต้องรู้', components: ['model', 'planning'] },

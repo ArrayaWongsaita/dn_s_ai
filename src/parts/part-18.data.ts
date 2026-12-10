@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "agent-streaming",
   "title": "สตรีมจาก agent: เห็นทุกขั้น",
   "language": "th",
-  "slideCount": 40
+  "slideCount": 34
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'stream', section: 'agent.stream: เปิดสายทั้งลูป', title: 'agent.stream: เปิดสายทั้งลูป', components: ['await (Part 13)', '[chunk, metadata]', 'metadata.langgraph_node'] },
+    { id: 'stream', section: 'agent.stream: เปิดสายทั้งลูป', title: 'agent.stream: เปิดสายทั้งลูป', components: ['await เปิดสาย', 'คู่ [chunk, metadata]', 'metadata.langgraph_node'] },
     { id: 'messages', section: 'messages: สายเดียวหลายต้นทาง', title: 'messages: สายเดียวหลายต้นทาง', components: ['chunk.text', 'metadata.langgraph_node', 'tool_call_chunks'] },
-    { id: 'updates', section: 'updates: ความคืบหน้าทีละขั้น', title: 'updates: ความคืบหน้าทีละขั้น', components: ['ชื่อ node', 'state.messages', 'ข้อความเต็ม'] },
+    { id: 'updates', section: 'updates: ความคืบหน้าทีละขั้น', title: 'updates: ความคืบหน้าทีละขั้น', components: ['ชื่อขั้น', 'state.messages', 'ข้อความเต็ม'] },
   ],
 };
 

@@ -10,9 +10,9 @@ export const meta: PartMeta = {
   course: 'llm-api',
   part: 73,
   slug: 'query-rewrite',
-  title: 'Query rewrite: ถามสั้น ให้ครัวช่วยขยาย',
+  title: 'Query rewrite: ถามสั้น ให้ครัวเขียนคำถามเพิ่ม',
   language: 'th',
-  slideCount: 31,
+  slideCount: 29,
 };
 
 export const topics: Topics = {
@@ -21,7 +21,7 @@ export const topics: Topics = {
       id: 'query',
       section: 'คำถามสั้น = ค้นแค่มุมเดียว',
       title: 'คำถามสั้น = ค้นแค่มุมเดียว',
-      components: ['จุด embedding', 'วง top-3', 'ผลค้นจริง'],
+      components: ['จุดจาก embed', 'วง top-k', 'การ์ดนอกวง'],
     },
     {
       id: 'rewrite',

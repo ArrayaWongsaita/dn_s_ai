@@ -22,7 +22,7 @@ export const meta: PartMeta = {
   slug: 'incremental-index',
   title: 'อัปเดต index แค่ที่เปลี่ยน',
   language: 'th',
-  slideCount: 33,
+  slideCount: 27,
 };
 
 export const topics: Topics = {

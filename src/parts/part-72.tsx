@@ -1,10 +1,11 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { RerankDesk, RerankMessage, ScoreScale, Stack } from '../visuals/part-72';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Objectives, Output, Sources, Summary, Topic } from '../components';
+import { ScoreGate, Slip, TwoPass } from '../visuals/part-72';
 import { listings, meta, outputs, topics } from './part-72.data';
 
-const STAGES = 'rerank: อ่านการ์ดพร้อมคำถาม';
+const PASS = 'rerank: อ่านการ์ดพร้อมคำถาม';
 const CALL = 'การเรียก reranker: ส่งอะไรไป ได้อะไรกลับ';
-const USE = 'ใช้ลำดับใหม่: ตัด top-k และราคาที่จ่าย';
+const USE = 'ใช้ลำดับใหม่: ตัด 2 ใบแรก และราคาที่จ่าย';
+const EXPT = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part72() {
   return (
@@ -14,306 +15,274 @@ export default function Part72() {
         id="72-001"
         section="Opening"
         title={<>reranking: จัดอันดับการ์ดใหม่ก่อนตอบ</>}
-        body={<>จบ Part นี้ คุณเอาการ์ดที่ค้นได้ 5 ใบไปให้ครัวอ่านพร้อมคำถาม จัดลำดับใหม่ แล้วตัดเหลือ 2 ใบที่ตอบได้จริง</>}
+        body={<>จบ Part นี้ คุณให้ครัว (โมเดล) อ่านการ์ดที่ค้นได้พร้อมคำถาม แล้วจัดลำดับใหม่ให้เหลือ 2 ใบที่ตอบคำถามนี้</>}
       />
       <Explain
         id="72-002"
         section="Opening"
-        title={<>ตอนนี้: ตัวค้นหยิบการ์ดมา 5 ใบ</>}
-        body={<>คลัง 7 ใบของ Part 71 — keyword (Part 59) หรือ vector (Part 57) คืนการ์ดพร้อมคะแนนแล้ว โดยไม่ต้องให้โมเดลอ่านการ์ดทีละใบ</>}
-        visual={<RerankDesk step="stage1" />}
+        title={<>ถามด้วยคำอื่น การ์ดที่ตอบได้จึงอยู่ที่ 3</>}
+        body={<>ถามว่า “หยุดพักผ่อนได้กี่วัน” — keyword จับแค่ตัวอักษรที่ซ้ำ การ์ด 1 ที่ตอบคำถามนี้จึงได้ 0.316 อยู่ที่ 3</>}
+        visual={<TwoPass step="round1" mark="third" />}
       />
-      <Explain
+      <Objectives
         id="72-003"
         section="Opening"
-        title={<>แต่การ์ดที่ตรงที่สุดกลับอยู่อันดับ 3</>}
-        body={<>ถาม "หยุดพักผ่อนได้กี่วัน": keyword ให้การ์ดผสม (15 วัน) <B>0.526</B> นำ การ์ดนโยบาย (10 วัน) <B>0.316</B> อยู่ที่ 3</>}
-        visual={<RerankDesk step="stage1" highlight="wrong-top1" />}
+        title={<>จบ Part นี้คุณทำได้</>}
+        items={[
+          <>บอกได้ว่ารอบแรกพลาดอะไร</>,
+          <>เรียก reranker ให้คืนลำดับ</>,
+          <>เปิดการ์ดด้วย id ที่ได้มา</>,
+          <>ตัด 2 ใบแรกไปเป็น context</>,
+          <>ตั้ง k ให้กว้างกว่าที่จะใช้</>,
+        ]}
       />
 
       {/* ---------------- Topic 1: the two rounds ---------------- */}
-      <Topic id="72-004" section={STAGES} topic="twoStages" title={<>rerank: อ่านการ์ดพร้อมคำถาม</>} body={<>เพิ่มอีกรอบที่อ่าน (คำถาม, การ์ด) พร้อมกัน แล้วคืนลำดับใหม่</>} visual={<RerankDesk step="stage2" />} />
+      <Topic
+        id="72-004"
+        section={PASS}
+        topic="twoStages"
+        title={<>rerank: อ่านการ์ดพร้อมคำถาม</>}
+        body={<>อีกรอบที่อ่านคำถามคู่กับการ์ด แล้วให้ลำดับกลับมา</>}
+        visual={<TwoPass step="rerank" />}
+      />
       <Explain
         id="72-005"
-        section={STAGES}
+        section={PASS}
         phase="know"
-        title={<>รอบแรกหยิบให้ครบ รอบสองเรียงให้ถูก</>}
-        body={<>Part 71 รวมอันดับโดยไม่เคยอ่านคำถามคู่กับการ์ด; rerank อ่านทั้งคู่พร้อมกัน รอบแรกจึงพลาดได้</>}
-        visual={<RerankDesk step="stage2" highlight="stage1" />}
+        title={<>ทำไมรอบแรกพลาด</>}
+        body={<>keyword นับตัวอักษรที่ซ้ำ (Part 59) · vector ให้ระยะเดียวต่อใบ (Part 57) — ให้คะแนนการ์ดทีละใบ ไม่ได้อ่านคู่กับคำถาม</>}
       />
       <Explain
         id="72-006"
-        section={STAGES}
+        section={PASS}
         phase="know"
-        title={<>reranker คือโมเดลที่อ่านคู่ (คำถาม, การ์ด)</>}
-        body={<>ส่งการ์ด 5 ใบกับคำถามไปครั้งเดียว ได้อันดับกลับมาหนึ่งชุด — งานนี้เกิดตอนผู้ใช้ถาม ไม่ได้เตรียมไว้ล่วงหน้า</>}
-        visual={<RerankDesk step="stage2" highlight="reranker" />}
+        title={<>reranker อ่านคู่ ทั้งชุดในครั้งเดียว</>}
+        body={<>ส่งคำถามกับการ์ดทุกใบไปพร้อมกัน ได้ลำดับกลับมาหนึ่งชุด ไม่ต้องเรียกทีละใบ</>}
+        visual={<TwoPass step="rerank" mark="referee" />}
       />
       <Explain
         id="72-007"
-        section={STAGES}
+        section={PASS}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของสองรอบ</>}
-        body={<>ตัวค้นรอบแรก, หน้าต่างผู้สมัคร, reranker</>}
-        visual={<Stack steps={['1 ตัวค้นรอบแรก', '2 หน้าต่างผู้สมัคร k', '3 reranker']} />}
+        title={<>ชิ้นที่ 1: หน้าต่าง k ที่ reranker เห็น</>}
+        body={<>บทเรียนเก็บไว้ 5 ใบด้วย <C>slice(0, 5)</C> — ใบที่อยู่นอกหน้าต่างนี้ reranker ไม่มีทางเห็น</>}
+        visual={<TwoPass step="rerank" mark="window" />}
       />
       <Explain
         id="72-008"
-        section={STAGES}
+        section={PASS}
         phase="parts"
-        title={<>ชิ้นที่ 1: ตัวค้นรอบแรก</>}
-        body={<>keyword นับ bigram (Part 59) หรือ vector KNN (Part 57) — ไม่ต้องให้โมเดลอ่านการ์ดทีละใบ</>}
-        visual={<RerankDesk step="stage1" highlight="retriever" />}
+        title={<>ชิ้นที่ 2: reranker คือ <C>llm</C> ตัวเดิม</>}
+        body={<>ไม่มีบริการใหม่ให้ติดตั้ง — <C>llm</C> ตัวเดิมถูกสั่งให้ตอบเป็นลำดับ (schema อยู่ในหัวข้อถัดไป)</>}
       />
-      <Explain
+      <Output
         id="72-009"
-        section={STAGES}
-        phase="parts"
-        title={<>ชิ้นที่ 2: หน้าต่างผู้สมัคร k</>}
-        body={<>บทเรียนหยิบมา 5 ใบจาก 7 (<C>slice(0, 5)</C>); ใบที่หลุดหน้าต่างนี้ reranker ไม่มีทางเห็น</>}
-        visual={<RerankDesk step="stage1" highlight="window" />}
-      />
-      <Explain
-        id="72-010"
-        section={STAGES}
-        phase="parts"
-        title={<>ชิ้นที่ 3: reranker</>}
-        body={<>อ่านคำถาม + การ์ดทั้ง k ใบแล้วคืนลำดับใหม่ — ช้ากว่ารอบแรกมาก และจ่ายเพิ่มทุกครั้งที่เรียก</>}
-        visual={<RerankDesk step="stage2" highlight="reranker" />}
-      />
-      <Explain
-        id="72-011"
-        section={STAGES}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาด</>}
-        body={<>3 เรื่อง อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={['อาการ', 'สาเหตุ', 'วิธีแก้']} />}
+        section={PASS}
+        phase="example"
+        title={<>ผลจริง: อันดับไม่เปลี่ยน</>}
+        body={<>รอบแรกจัดถูกอยู่แล้ว rerank จึงคืนลำดับเดิม — มันสลับได้แค่ใบในหน้าต่าง</>}
+        notice={<>{EXPT} · ตัดบรรทัดที่เหลือ (…)</>}
+        snippet="lesson"
       />
       <Error
-        id="72-012"
-        section={STAGES}
+        id="72-010"
+        section={PASS}
         phase="watchout"
         title={<>ตั้งหน้าต่างแคบเกิน: rerank ช่วยไม่ได้</>}
         symptom={<>ได้ 2 ใบที่แย่กว่าอยู่ดี</>}
-        cause={<>k = 2 ทำให้การ์ดที่ตอบได้ (อันดับ 3) ไม่เคยถูกส่งไป</>}
-        fix={<>ตั้ง k กว้างกว่าที่จะใช้จริง</>}
-        visual={<RerankDesk step="window" />}
+        cause={<><C>k = 2</C> ทำให้การ์ด 1 (อันดับ 3) ไม่เคยถูกส่งไป</>}
+        fix={<>ตั้ง k กว้างกว่าจำนวนใบที่จะใช้จริง</>}
+        visual={<TwoPass step="narrow" />}
       />
       <Output
-        id="72-013"
-        section={STAGES}
+        id="72-011"
+        section={PASS}
         phase="watchout"
-        title={<>ผลจริงเมื่อ k = 2</>}
-        body={<>การ์ด id 1 อยู่อันดับ 3 จึงไม่เคยถูกส่งไป — เหมือนการ์ดที่หลุดทั้งสองกองใน Part 71</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
+        title={<>ผลจริงเมื่อ <C>k = 2</C></>}
+        body={<>reranker เห็นแค่การ์ด 7 กับ 5 การ์ด 1 จึงไม่ถูกอ่าน และครัวตอบ 15 วัน</>}
+        notice={<>{EXPT} · ตัดบางบรรทัด (…)</>}
         snippet="probeB"
       />
 
       {/* ---------------- Topic 2: the call ---------------- */}
-      <Topic id="72-014" section={CALL} topic="call" title={<>การเรียก reranker</>} body={<>เรียกครั้งเดียว: คำถาม + การ์ดทุกใบพร้อม id → ได้ลำดับของ id</>} visual={<RerankMessage step="in" />} />
-      <Explain
-        id="72-015"
+      <Topic
+        id="72-012"
         section={CALL}
-        phase="know"
-        title={<>สิ่งที่ส่งไป: คำถาม + การ์ดทีละใบพร้อม id</>}
-        body={<>คำถามอยู่บรรทัดบน การ์ดทุกใบขึ้นต้นด้วย <C>[id]</C> ของมัน — "เกี่ยวข้อง" หมายถึงเกี่ยวข้องกับคำถามนี้</>}
-        visual={<RerankMessage step="in" highlight="ids" />}
+        topic="call"
+        title={<>การเรียก reranker: ส่งอะไรไป ได้อะไรกลับ</>}
+        body={<>หนึ่งใบที่ส่งไป หนึ่งลำดับที่ได้กลับมา</>}
+        visual={<Slip step="in" />}
       />
       <Explain
-        id="72-016"
+        id="72-013"
+        section={CALL}
+        phase="know"
+        title={<>สิ่งที่ส่งไป: คำถาม + การ์ดทุกใบขึ้นต้นด้วย id</>}
+        body={<>reranker ต้องรู้ว่าถามอะไร จึงมีบรรทัดคำถามอยู่บนสุด และการ์ดทุกใบมี id เพื่อเปิดกลับตอนรับผล</>}
+        visual={<Slip step="in" highlight="ids" />}
+      />
+      <Explain
+        id="72-014"
         section={CALL}
         phase="know"
         title={<>สิ่งที่ได้กลับ: ลำดับของ id</>}
-        body={<>ไม่ใช่ข้อความให้อ่าน — ได้ object <C>{'{ ranking }'}</C> เป็นเลขเรียงจากดีที่สุด (แบบเดียวกับ Part 11)</>}
-        visual={<RerankMessage step="out" />}
+        body={<>ไม่ใช่ข้อความให้อ่าน แต่เป็น object <C>{'{ ranking }'}</C> ที่เรียง id จากดีที่สุด (<C>withStructuredOutput</C>, Part 11)</>}
+        visual={<Slip step="out" />}
       />
-      <Explain
+      <Code
+        id="72-015"
+        section={CALL}
+        phase="parts"
+        title={<>ชิ้นที่ 1: schema บอกว่ารับเป็นเลข id</>}
+        body={<><C>z.array(z.number().int())</C> รับเฉพาะจำนวนเต็ม และ <C>.describe</C> บอกว่าลำดับนี้คืออะไร</>}
+        snippet="lesson"
+        lines={[[32, 38]]}
+        highlight={[[34, 35]]}
+      />
+      <Code
+        id="72-016"
+        section={CALL}
+        phase="parts"
+        title={<>ชิ้นที่ 2: คำถามบรรทัดแรก การ์ดตามด้วย id</>}
+        body={<>ใบเดียวรวมทุกอย่าง: บรรทัด <C>คำถาม:</C> แล้วการ์ดทุกใบในรูป <C>[id] ข้อความ</C></>}
+        snippet="lesson"
+        lines={[[43, 49]]}
+        highlight={[[46, 46], [48, 48]]}
+      />
+      <Code
         id="72-017"
         section={CALL}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของการเรียกครั้งนี้</>}
-        body={<>การ์ด+id, คำถาม, schema, การเปิดการ์ดด้วย id</>}
-        visual={<Stack steps={['1 การ์ด + id', '2 คำถาม', '3 schema ranking', '4 เปิดการ์ดด้วย id']} />}
-      />
-      <Explain
-        id="72-018"
-        section={CALL}
-        phase="parts"
-        title={<>ชิ้นที่ 1: การ์ดแต่ละใบมี id</>}
-        body={<>id คือป้ายเดียวกับที่ใช้เปิดการ์ดตอนรับผล — ไม่ใช่เลขลำดับในข้อความ</>}
-        visual={<RerankMessage step="in" highlight="id1" />}
-      />
-      <Code
-        id="72-019"
-        section={CALL}
-        phase="parts"
-        title={<>ชิ้นที่ 2: คำถามต้องอยู่ในใบ</>}
-        body={<>ถ้าไม่ส่งคำถาม ครัวไม่รู้ว่า "เกี่ยวข้อง" กับอะไร ลำดับที่ได้จึงไม่มีเหตุผลรองรับ</>}
-        snippet="lesson"
-        lines={[[43, 48]]}
-        highlight={[[46, 46]]}
-      />
-      <Code
-        id="72-020"
-        section={CALL}
-        phase="parts"
-        title={<>ชิ้นที่ 3: schema บอกว่ารับเป็นเลขจำนวนเต็ม</>}
-        body={<><C>z.array(z.number().int())</C> + <C>.describe(&quot;id …&quot;)</C> ผ่าน <C>withStructuredOutput</C> (Part 11)</>}
-        snippet="lesson"
-        lines={[[32, 36]]}
-        highlight={[[34, 34]]}
-      />
-      <Code
-        id="72-021"
-        section={CALL}
-        phase="parts"
-        title={<>ชิ้นที่ 4: เปิดการ์ดด้วย id ที่ได้มา</>}
-        body={<><C>ranking.map(id =&gt; candidates.find(...))</C> — ได้การ์ดเรียงตามลำดับใหม่</>}
+        title={<>ชิ้นที่ 3: เปิดการ์ดด้วย id ที่ได้มา</>}
+        body={<><C>ranking.map((id) =&gt; candidates.find(…))</C> เปลี่ยนเลขกลับเป็นการ์ด เรียงตามลำดับที่ reranker ให้</>}
         snippet="lesson"
         lines={[[53, 56]]}
         highlight={[[55, 55]]}
       />
-      <Output
-        id="72-022"
-        section={CALL}
-        phase="example"
-        title={<>ผลจริง: อันดับไม่เปลี่ยน</>}
-        body={<>อีกคำถาม &quot;WFH ได้กี่วัน&quot;: rerank สลับได้แค่ใบในหน้าต่าง รอบแรกจัดถูกแล้ว อันดับจึงเท่าเดิม</>}
-        notice={<>ตัดบรรทัดที่เหลือของสองรายการ (…)</>}
-        snippet="lesson"
-      />
       <Error
-        id="72-023"
+        id="72-018"
         section={CALL}
         phase="watchout"
-        title={<>id กับการ์ดต้องเป็นชุดเดียวกัน</>}
-        symptom={<>พิมพ์ได้ 3 แถว ไม่มี error</>}
-        cause={<>ในใบใส่เลข 1..5 แต่ขอ id — id เลยชี้ไปการ์ดอื่น</>}
-        fix={<>ใส่ <C>[id]</C> จริงทุกใบ และเปิดการ์ดด้วย id เดียวกัน</>}
-        visual={<RerankMessage step="in" wrong />}
+        title={<>เลขลำดับในข้อความ ไม่ใช่ id</>}
+        symptom={<>ได้ 3 แถว ไม่มี error</>}
+        cause={<>ใส่ <C>1) 2) 3)</C> ตามลำดับในข้อความ แต่ขอ id — เลขนั้นชี้ไปการ์ดอื่น</>}
+        fix={<>ใส่ <C>[id]</C> จริงทุกใบ</>}
+        visual={<Slip step="in" wrong />}
       />
       <Output
-        id="72-024"
+        id="72-019"
         section={CALL}
         phase="watchout"
         title={<>ผลจริงเมื่อเลขในข้อความไม่ใช่ id</>}
-        body={<>ตอบ <C>[3,1,4,2,5]</C>: สองใบไม่มีในหน้าต่าง อีกสองใบหายไป — พิมพ์ได้ 3 แถว เลขเริ่มที่ 2</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        body={<>reranker ตอบ <C>[3,1,4,2,5]</C> แต่ในหน้าต่างมี 7,5,1,2,6 — พิมพ์ได้ 3 แถว ขาด 2 ใบ ไม่มี error</>}
+        notice={<>{EXPT}</>}
         snippet="probeC"
       />
 
       {/* ---------------- Topic 3: use the order ---------------- */}
-      <Topic id="72-025" section={USE} topic="use" title={<>ใช้ลำดับใหม่: ตัด top-k</>} body={<>ลำดับใหม่ยังไม่ใช่คำตอบ — ต้องเลือกใบแรก ๆ ไปแนบคำถาม</>} visual={<RerankDesk step="cut" />} />
+      <Topic
+        id="72-020"
+        section={USE}
+        topic="use"
+        title={<>ใช้ลำดับใหม่: ตัด 2 ใบแรก</>}
+        body={<>ลำดับใหม่ยังไม่ใช่คำตอบ ต้องเลือกใบแรก ๆ ไปแนบคำถาม</>}
+        visual={<TwoPass step="cut" />}
+      />
       <Explain
-        id="72-026"
+        id="72-021"
         section={USE}
         phase="know"
-        title={<>ลำดับใหม่ยังไม่ใช่คำตอบ</>}
-        body={<>เอา 2 ใบแรกหลัง rerank แนบเป็น context ให้ครัวตอบ (<C>buildRagPrompt</C> ของ Part 59)</>}
-        visual={<RerankDesk step="cut" highlight="bracket" />}
+        title={<>ตัดแล้วแนบเป็น context ให้ครัวตอบ</>}
+        body={<>เอา 2 ใบแรกหลัง rerank ส่งเข้า <C>buildRagPrompt</C> (Part 59) เป็น context ที่ครัวใช้ตอบ</>}
+        visual={<TwoPass step="cut" />}
       />
       <Explain
-        id="72-027"
+        id="72-022"
         section={USE}
-        phase="parts"
-        title={<>ต่อไป: 2 ชิ้นที่เหลือ</>}
-        body={<>ตัด top-k แล้วราคาของอีกหนึ่งเที่ยว</>}
-        visual={<Stack steps={['1 ตัด top-2', '2 1 เที่ยว = 1 ครั้งเรียกโมเดล']} />}
+        phase="know"
+        title={<>1 เที่ยว = 1 ครั้งเรียกโมเดล</>}
+        body={<>การ์ดทั้ง 5 ใบไปในใบเดียว จึงจ่ายครั้งเดียว · วัดได้ 10,576 ms ต่อการเรียก และจ่ายทุกคำถาม</>}
+        visual={<Slip step="in" />}
       />
       <Code
-        id="72-028"
+        id="72-023"
         section={USE}
         phase="parts"
-        title={<>ชิ้นที่ 1: ตัด top-2 หลัง rerank</>}
-        body={<>ฟังก์ชัน <C>answer</C> ตัด 2 ใบแรกของลิสต์ที่รับมา — โค้ดทดลองส่ง <C>reranked</C> เข้าไป</>}
+        title={<>โค้ดที่ตัด 2 ใบแรก</>}
+        body={<><C>answer</C> รับลิสต์แล้วตัดใน <C>slice(0, 2)</C> · โค้ดทดลองส่ง <C>reranked</C> เข้าไปแทน <C>candidates</C></>}
         snippet="probeA"
-        lines={[[51, 54]]}
+        lines={[[50, 54]]}
         highlight={[[52, 52]]}
       />
-      <Explain
-        id="72-029"
-        section={USE}
-        phase="parts"
-        title={<>ชิ้นที่ 2: 1 เที่ยว = 1 ครั้งเรียกโมเดล</>}
-        body={<>วัดได้ 8.8 และ 10.6 วินาที ที่ 5 ใบ (เครื่องเดียว วันเดียว ตัวเลขไม่คงที่); รอบแรกไม่ต้องอ่านการ์ดเลย</>}
-        visual={<RerankDesk step="stage2" highlight="reranker" clock="10.6 s" />}
-      />
-      <Explain
-        id="72-030"
-        section={USE}
-        phase="example"
-        title={<>ต่อไป: ผลจริงของคำถามเดียว</>}
-        body={<>อันดับก่อน → อันดับหลัง rerank → คำตอบที่เปลี่ยนตาม</>}
-        visual={<Flow steps={['อันดับก่อน', 'หลัง rerank', 'คำตอบ']} />}
-      />
       <Output
-        id="72-031"
+        id="72-024"
         section={USE}
         phase="example"
-        title={<>ผลจริง: อันดับเปลี่ยน</>}
-        body={<>การ์ด 7 (ผสม 15 วัน) ตกจากที่ 1 การ์ด 1 (นโยบาย 10 วัน) ขึ้นที่ 1</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบรรทัดที่เหลือ (…)</>}
+        title={<>ผลจริง: การ์ด 1 ขึ้นที่ 1</>}
+        body={<>ก่อน rerank <C>[7]</C> นำ · หลัง rerank <C>[1]</C> นำ และ <C>[7]</C> ตามมา</>}
+        notice={<>{EXPT} · ตัดบรรทัดที่เหลือ (…)</>}
         snippet="probeAOrder"
       />
       <Output
-        id="72-032"
+        id="72-025"
         section={USE}
         phase="example"
         title={<>ผลจริง: คำตอบเปลี่ยนตาม</>}
-        body={<>ก่อน: [7],[5] → ตอบ 15 วัน; หลัง: [1],[7] → ตอบ 10 วัน … 15 วัน</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
+        body={<>context ชุดเก่า 2 ใบ: ตอบ 15 วัน · ชุดใหม่: ตอบ 10 วัน และ 15 วันเมื่อครบปี</>}
+        notice={<>{EXPT} · ตัดบางบรรทัด (…)</>}
         snippet="probeAAnswer"
       />
       <Error
-        id="72-033"
+        id="72-026"
         section={USE}
         phase="watchout"
         title={<>เอา score เดิมมา sort ทับ</>}
         symptom={<>อันดับกลับไปเหมือนก่อน rerank</>}
-        cause={<>เรียงด้วยคะแนน keyword อีกครั้ง ทั้งที่ครัวให้มาแค่อันดับ</>}
-        fix={<>ใช้ <C>ranking</C> เท่านั้น — ไม่ได้ขอคะแนนจากครัว</>}
-        visual={<RerankDesk step="undo" />}
+        cause={<>เรียงด้วยคะแนน keyword อีกครั้ง ทั้งที่ reranker ให้มาแค่อันดับ</>}
+        fix={<>ใช้ <C>ranking</C> ตามที่ได้มา ไม่ต้อง sort ซ้ำ</>}
+        visual={<TwoPass step="undo" />}
       />
       <Output
-        id="72-034"
+        id="72-027"
         section={USE}
         phase="watchout"
         title={<>ผลจริงเมื่อ sort ด้วยคะแนนเดิม</>}
-        body={<>rerank ให้ <C>[1],[7]</C> แต่ sort ทับด้วย 0.526/0.421 กลับเป็น <C>[7],[5]</C></>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
+        body={<>rerank ให้ <C>[1]</C> <C>[7]</C> แต่ sort ด้วย 0.526/0.421 ก็กลับเป็น <C>[7]</C> <C>[5]</C> เหมือนเดิม</>}
+        notice={<>{EXPT} · ตัดบางบรรทัด (…)</>}
         snippet="probeD"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="72-035"
+        id="72-028"
         section="Closing"
-        title={<>LLM จัดอันดับ vs rerank model</>}
-        left={<><B>LLM</B>: ได้แค่อันดับ ไม่มีคะแนน</>}
-        right={<><B>rerank model</B>: คืน index (id) + relevance score</>}
-        takeaway={<>ผลิตจริงมักใช้ตัวขวา แต่ยังต้องตัด top-k เอง</>}
+        title={<>llm จัดอันดับ กับ rerank model</>}
+        left={<><B>llm</B>: ได้ลำดับ ไม่มีคะแนน</>}
+        right={<><B>rerank model</B> (ฝึกมาเพื่อจัดอันดับ): ได้ id + คะแนน</>}
+        takeaway={<>บทนี้ใช้ llm; งานจริงมักใช้ตัวขวา</>}
       />
       <Explain
-        id="72-036"
+        id="72-029"
         section="Closing"
-        title={<>คะแนน rerank ใช้จัดอันดับ ไม่ใช่เกณฑ์ตัด</>}
-        body={<>คะแนน 0–1 ของ rerank model ขึ้นกับคำถาม — 0.9 ของคำถามหนึ่งไม่เท่ากับอีกคำถาม; จะตั้งเกณฑ์ต้องวัดเอง</>}
-        visual={<ScoreScale />}
+        title={<>คะแนนใช้จัดอันดับ ไม่ใช่เกณฑ์ตัด</>}
+        body={<>คะแนนของ rerank model ผูกกับคำถามข้อนั้น — 0.9 ของข้อหนึ่งไม่เท่ากับอีกข้อ จะตั้งเกณฑ์ต้องวัดเอง</>}
+        visual={<ScoreGate />}
       />
       <Summary
-        id="72-037"
+        id="72-030"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <>rerank การ์ดด้วย <C>ranking</C></>,
           <>เปิดการ์ดด้วย id</>,
-          <>ตัด top-2 หลัง rerank</>,
-          <>รอบแรกต้องกว้างพอ</>,
+          <>ตัด 2 ใบแรกหลัง rerank</>,
+          <>หน้าต่าง k ต้องกว้างพอ</>,
           <>ต่อไป Part 73: เขียนคำถามใหม่ก่อนค้น</>,
         ]}
       />
       <Sources
-        id="72-038"
+        id="72-031"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "sqlite-vec-search",
   "title": "sqlite-vec: เก็บเวกเตอร์ แล้วค้น k ใบที่ใกล้สุด",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 35
 };
 
 export const topics: Topics = {

@@ -13,7 +13,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-loops',
   title: 'ลูปในกราฟ: วนจนครบแล้วหยุด',
   language: 'th',
-  slideCount: 25,
+  slideCount: 24,
 };
 
 export const topics: Topics = {
@@ -22,14 +22,14 @@ export const topics: Topics = {
       id: 'loop',
       section: 'ลูป: ลูกศรวิ่งกลับสถานีเดิม',
       title: 'ลูป: ลูกศรวิ่งกลับสถานีเดิม',
-      tagline: 'node เดิมทำงานซ้ำจนเงื่อนไขบอกให้หยุด',
+      tagline: 'สถานีเดิมทำงานซ้ำจนเงื่อนไขบอกให้หยุด',
       components: ['ลูกศรย้อนกลับ', 'ทางออก END', 'ค่าเปลี่ยนทุกรอบ'],
     },
     {
       id: 'limit',
-      section: 'recursionLimit: เพดานรอบ',
-      title: 'recursionLimit: เพดานรอบ',
-      tagline: 'กันลูปที่เงื่อนไขพลาด',
+      section: 'recursionLimit: เพดานกันลูป',
+      title: 'recursionLimit: เพดานกันลูป',
+      tagline: 'เพดานขั้นของการเรียกครั้งเดียว',
       components: ['ตำแหน่ง config', 'จับ error'],
     },
   ],

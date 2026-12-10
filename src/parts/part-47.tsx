@@ -1,11 +1,10 @@
-import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { StreamDesk, StreamFlow } from '../visuals/part-47';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary, Topic } from '../components';
+import { QuietDesk, StreamDesk, TokenDesk } from '../visuals/part-47';
 import { listings, meta, outputs, topics } from './part-47.data';
 
 const STREAM = 'graph.stream(): เปิดสายของกราฟ';
 const VALUES = 'values: แฟ้มทั้งใบทุกก้าว';
 const MESSAGES = 'messages: คำของโมเดลทีละคำ';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part47() {
@@ -16,110 +15,74 @@ export default function Part47() {
         id="47-001"
         section="Opening"
         title={<>ดูกราฟเดินทีละก้าวด้วย stream</>}
-        body={
-          <>
-            จบ Part นี้ คุณเปิดสายของกราฟที่เขียนเองได้ เลือกได้ว่าจะดูใบของสถานี แฟ้มทั้งใบ หรือคำของโมเดล
-            และกรองก้อนก่อนใช้
-          </>
-        }
+        body={<>จบ Part นี้ คุณเปิดสายของกราฟที่เขียนเองได้ เลือกได้ว่าจะดูผลของแต่ละสถานี แฟ้มทั้งใบ หรือคำของโมเดล</>}
       />
       <Explain
         id="47-002"
         section="Opening"
-        title={<>Part 34: invoke รอจนจบ ได้ใบเดียว</>}
-        body={
-          <>
-            ส่ง <C>{'{ count: 0, label: "" }'}</C> แล้วรอ ได้แฟ้มสุดท้าย ไม่เห็นทีละสถานี; Part 18
-            สตรีม agent ได้ แต่กราฟนั้น LangChain ประกอบให้
-          </>
-        }
-        visual={<StreamDesk step="invoke" />}
+        title={<>Part 34: invoke รอจนจบ ได้แฟ้มเดียว</>}
+        body={<>ส่งแฟ้มเข้าไปแล้วรอจนจบ; ได้แฟ้มสุดท้ายกลับมาแฟ้มเดียว ไม่เห็นว่าสถานีไหนทำอะไรระหว่างทาง</>}
+        visual={<StreamDesk variant="invoke" />}
+      />
+      <Explain
+        id="47-003"
+        section="Opening"
+        title={<>stream: เปิดสายดูของทุกก้าว</>}
+        body={<><C>graph.stream</C> ทำงานเดียวกัน แต่ปล่อยก้อนออกมาทีละก้าว — เราได้เห็นก่อนกราฟจบ</>}
+        visual={<StreamDesk variant="updates" highlight="station" />}
       />
 
       {/* ---------------- Topic 1: graph.stream + updates ---------------- */}
       <Topic
-        id="47-003"
-        section={STREAM}
-        topic="stream"
-        title={<>graph.stream(): เปิดสายของกราฟ</>}
-        body={<>เห็นทีละก้าว ไม่ต้องรอจบ</>}
-        visual={<StreamDesk step="updates" />}
-      />
-      <Explain
         id="47-004"
         section={STREAM}
-        phase="know"
-        title={<>invoke รอจบ stream ส่งมาทีละก้าว</>}
-        body={
-          <>
-            งานเดียวกัน เปลี่ยนแค่เมธอด: สถานีไหนจบ มันส่งก้อนออกมาทันที — ไม่ระบุชื่อโหมด = <C>updates</C>
-          </>
-        }
-        visual={<StreamDesk step="updates" highlight="note" />}
+        topic="updates"
+        title={<>graph.stream(): เปิดสายของกราฟ</>}
+        body={<>เห็นทีละก้าว ไม่ต้องรอจบ</>}
+        visual={<StreamDesk variant="updates" />}
       />
-      <Example
+      <Code
         id="47-005"
         section={STREAM}
         phase="know"
-        title={<>โปรแกรมเล็กที่สุด: 2 สถานี 2 ก้อน</>}
-        body={<>ลูปเดียว อ่านทีละก้อนแล้วพิมพ์ — ผลจริงด้านล่างคือ 2 ก้อนจาก 2 สถานี</>}
+        title={<>กราฟ 2 สถานีที่เราจะใช้</>}
+        body={<><C>count</C> เริ่มที่ 0; <C>increment</C> บวกหนึ่ง; <C>describe</C> อ่าน count แล้วเขียน label</>}
         snippet="updatesRun"
-        lines={[[26, 32]]}
+        lines={[[13, 24]]}
       />
-      <Explain
+      <Anatomy
         id="47-006"
         section={STREAM}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของการเปิดสาย</>}
-        body={<>อาร์กิวเมนต์ของ stream, สอง await ในบรรทัดเดียว, และรูปของก้อน</>}
-        visual={<StreamFlow steps={['1 อาร์กิวเมนต์', '2 await + for await', '3 รูปของก้อน']} />}
+        title={<>ของเข้าแฟ้ม กับโหมด</>}
+        body={<>อาร์กิวเมนต์เหมือน <C>invoke</C>; อ็อบเจกต์ที่สองเลือกโหมด (ไม่ระบุ = <C>updates</C>)</>}
+        pieces={[
+          { text: 'graph.stream(' },
+          { text: '{ count: 0, label: "" }, ', n: 1 },
+          { text: '{ streamMode: "updates" })', n: 2 },
+        ]}
+        items={[<>ของเข้าแฟ้ม</>, <>โหมดที่จะดู; ไม่ระบุ = <C>updates</C></>]}
       />
-      <Anatomy
+      <Explain
         id="47-007"
         section={STREAM}
         phase="parts"
-        title={<>ชิ้นที่ 1: stream รับอะไรบ้าง</>}
-        body={<>ของเข้าแฟ้มเหมือน invoke และอ็อบเจกต์บอกว่าจะดูแบบไหน</>}
-        pieces={[
-          { text: 'graph.stream(' },
-          { text: '{ count: 0, label: "" }', n: 1 },
-          { text: ', ' },
-          { text: '{ streamMode: "updates" }', n: 2 },
-          { text: ')' },
-        ]}
-        items={[<>ของที่ใส่เข้าแฟ้ม (เหมือน <C>invoke</C>)</>, <>เลือกโหมดที่จะดู (ไม่ระบุ = <C>updates</C>)</>]}
+        title={<>ก้อนหนึ่งใบมีชื่อสถานีเป็นกุญแจ</>}
+        body={<><C>{'{ increment: { count: 1 } }'}</C> — กุญแจคือชื่อสถานี, ค่าคือของที่สถานีคืน; จะอ่าน <C>count</C> จากก้อนตรง ๆ ไม่ได้</>}
+        visual={<StreamDesk variant="updates" highlight="chunk" />}
       />
-      <Explain
+      <Example
         id="47-008"
         section={STREAM}
-        phase="parts"
-        title={<>ชิ้นที่ 2: await เปิดสาย for await ดึงทีละก้อน</>}
-        body={<><C>stream()</C> คืน Promise ต้อง <C>await</C> ก่อนแล้ว <C>for await</C> ดึง — เหมือน <C>llm.stream</C> ของ Part 13</>}
-        visual={<StreamDesk step="updates" highlight="loop" />}
-      />
-      <Explain
-        id="47-009"
-        section={STREAM}
-        phase="parts"
-        title={<>ชิ้นที่ 3: ก้อนหนึ่งมีชื่อสถานีเป็นกุญแจ</>}
-        body={
-          <>
-            <C>{'{ increment: { count: 1 } }'}</C> = ชื่อสถานี → สิ่งที่สถานีคืน รูปเดียวกับ Part 18;
-            อ่านต้องผ่านชื่อสถานีก่อน
-          </>
-        }
-        visual={<StreamDesk step="updates" highlight="key" />}
-      />
-      <Explain
-        id="47-010"
-        section={STREAM}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาดตอนอ่านก้อน</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        phase="example"
+        title={<>เปิดสายแล้วดึงทีละก้อน</>}
+        body={<><C>await</C> เปิดสายก่อน แล้ว <C>for await</C> ดึงก้อนออกมาทีละใบ — เหมือน <C>llm.stream</C> ใน Part 13</>}
+        snippet="updatesRun"
+        lines={[[27, 32]]}
+        highlight={[[27, 27]]}
       />
       <Error
-        id="47-011"
+        id="47-009"
         section={STREAM}
         phase="watchout"
         title={<>อ่านก้อนเป็น state: chunk.count ว่าง</>}
@@ -127,162 +90,166 @@ export default function Part47() {
         cause={<>ของอยู่ใต้ชื่อสถานี ไม่ได้อยู่บนก้อน</>}
         fix={<>ไล่ <C>Object.entries(chunk)</C></>}
         blocks={[outputs.shapeChunks]}
-        visual={<StreamDesk step="updates" highlight="danger" />}
+        visual={<StreamDesk variant="updates" highlight="danger" />}
       />
 
       {/* ---------------- Topic 2: values ---------------- */}
       <Topic
-        id="47-012"
+        id="47-010"
         section={VALUES}
         topic="values"
         title={<>values: แฟ้มทั้งใบทุกก้าว</>}
-        body={<>ทุกก้าวที่แฟ้มเปลี่ยน ได้ของครบทุกช่อง</>}
-        visual={<StreamDesk step="values" />}
+        body={<>ทุกก้าวได้ของครบทุกช่อง</>}
+        visual={<StreamDesk variant="values" />}
+      />
+      <Explain
+        id="47-011"
+        section={VALUES}
+        phase="know"
+        title={<>values ส่งแฟ้มทั้งใบ ไม่มีชื่อสถานี</>}
+        body={<><C>chunk.count</C> ใช้ได้เลย เพราะทั้งก้อนคือแฟ้ม; ต่างจาก <C>updates</C> ที่ต้องผ่านชื่อสถานีก่อน</>}
+        visual={<StreamDesk variant="values" highlight="file" />}
+      />
+      <Explain
+        id="47-012"
+        section={VALUES}
+        phase="parts"
+        title={<>ก้อนแรกคือของที่เราส่งเข้าไป</>}
+        body={<>state ตอนส่งเข้าไปยังเป็น <C>count 0</C>; 2 สถานีจึงได้ 3 ก้อน — ก้อนแรกไม่มีสถานีไหนทำ</>}
+        visual={<StreamDesk variant="values" highlight="input" />}
       />
       <Explain
         id="47-013"
         section={VALUES}
-        phase="know"
-        title={<>ก้อนของ values คือแฟ้มทั้งใบ</>}
-        body={
-          <>
-            ไม่ใช่ใบของสถานีเดียว: ได้ทุกช่อง — <C>chunk.count</C> ใช้ได้เลย และไม่มีชื่อสถานีอยู่ในก้อน
-          </>
-        }
-        visual={<StreamDesk step="values" highlight="file" />}
+        phase="parts"
+        title={<>ก้าวที่ไม่เปลี่ยนอะไร ไม่มีก้อน</>}
+        body={<>ในกราฟทดลอง สถานี <C>log</C> คืน <C>{'{}'}</C> จึงไม่มีของใหม่ให้ส่งใน <C>values</C>; แต่ <C>updates</C> ยังส่ง <C>{'{ log: {} }'}</C> ของก้าวนั้น</>}
+        visual={<QuietDesk highlight="log" />}
       />
       <Example
         id="47-014"
         section={VALUES}
-        phase="know"
-        title={<>เปลี่ยนค่าเดียวในออปชันที่สอง</>}
-        body={<><C>streamMode: &quot;values&quot;</C> — ผลจริง 3 ก้อนจาก 2 สถานี</>}
+        phase="example"
+        title={<>เปลี่ยนโหมดเดียว: ได้แฟ้มทุกก้าว</>}
+        body={<><C>streamMode: &quot;values&quot;</C> — เปลี่ยนค่าเดียว; ผลจริง 3 ก้อนจาก 2 สถานี</>}
         snippet="valuesRun"
-        lines={[[34, 40]]}
-      />
-      <Explain
-        id="47-015"
-        section={VALUES}
-        phase="parts"
-        title={<>ต่อไป: 2 เรื่องที่ values ทำไม่เหมือน updates</>}
-        body={<>ก้อนที่มาก่อนสถานีแรก กับก้าวที่ไม่เปลี่ยนอะไร</>}
-        visual={<StreamFlow steps={['1 ก้อนแรกคือ input', '2 ก้าวที่ไม่เปลี่ยน']} />}
-      />
-      <Explain
-        id="47-016"
-        section={VALUES}
-        phase="parts"
-        title={<>ชิ้นที่ 1: ก้อนแรกคือของที่เราส่งเข้าไป</>}
-        body={<>state ตอนยื่นเข้าครัวยังไม่มีใครแตะ จึงมี count 0 — 2 สถานีจึงได้ 3 ก้อน</>}
-        visual={<StreamDesk step="values" highlight="input" />}
-      />
-      <Explain
-        id="47-017"
-        section={VALUES}
-        phase="parts"
-        title={<>ชิ้นที่ 2: ก้าวที่ไม่เปลี่ยนอะไร ไม่มีก้อน</>}
-        body={
-          <>
-            ในกราฟตัวอย่าง สถานี <C>log</C> คืน <C>{'{}'}</C> จึงไม่มีก้อนใหม่ใน values — แต่ updates ยังมี{' '}
-            <C>{'{ log: {} }'}</C> ของก้าวนั้น
-          </>
-        }
-        visual={<StreamDesk step="values" highlight="missing" />}
+        lines={[[35, 40]]}
+        highlight={[[37, 37]]}
       />
       <Output
-        id="47-018"
+        id="47-015"
         section={VALUES}
         phase="example"
-        title={<>ตัวอย่าง: ดูสองโหมดพร้อมกัน</>}
-        body={<>ส่ง array เข้า <C>streamMode</C> → ลูปได้ <C>[mode, chunk]</C>; log มีแต่ฝั่ง updates</>}
+        title={<>ผลจริง: สองโหมดพร้อมกัน</>}
+        body={<>ใส่ array เข้า <C>streamMode</C> → แต่ละก้อนเป็นคู่ <C>[mode, chunk]</C>; ผลจริงพิมพ์ mode แล้วตามด้วย chunk</>}
         snippet="twoModes"
         notice={PROBE}
       />
 
       {/* ---------------- Topic 3: messages ---------------- */}
       <Topic
-        id="47-019"
+        id="47-016"
         section={MESSAGES}
         topic="messages"
         title={<>messages: คำของโมเดลทีละคำ</>}
         body={<>ฟังครัวพูดขณะทำ</>}
-        visual={<StreamDesk step="messages" />}
+        visual={<TokenDesk />}
       />
       <Explain
-        id="47-020"
+        id="47-017"
         section={MESSAGES}
         phase="know"
         title={<>ได้ยินครัวพูด ไม่ใช่ดูสถานี</>}
-        body={<>ทุกครั้งที่โมเดลพิมพ์ มีก้อนออกมาทันที พร้อม <C>metadata</C> ที่บอกว่ามาจากสถานีไหน — แม้สถานีจะเรียก <C>invoke</C></>}
-        visual={<StreamDesk step="messages" highlight="words" />}
+        body={<>ทุกครั้งที่โมเดลพิมพ์ มีก้อนออกมาทันที พร้อมป้ายบอกว่ามาจากสถานีไหน — แม้สถานีจะเรียก <C>llm.invoke</C></>}
+        visual={<TokenDesk highlight="kitchen" />}
       />
       <Code
-        id="47-021"
+        id="47-018"
         section={MESSAGES}
         phase="know"
-        title={<>สถานีที่เรียก invoke เฉย ๆ ก็ยังสตรีม</>}
+        title={<>สถานีที่เรียก llm.invoke ก็ยังสตรีม</>}
         body={<>ในโค้ดไม่มี <C>llm.stream</C> เลย มีแต่ <C>await llm.invoke</C> — LangGraph ดักคำของโมเดลให้เอง</>}
         snippet="messagesNode"
-        lines={[[23, 26], [31, 36]]}
+        lines={[[22, 29]]}
+        highlight={[[24, 24]]}
       />
-      <Explain
-        id="47-022"
+      <Anatomy
+        id="47-019"
         section={MESSAGES}
         phase="parts"
-        title={<>เหมือน Part 18: คู่ [chunk, metadata]</>}
-        body={
-          <>
-            <C>metadata.langgraph_node</C> บอกว่ามาจากสถานีไหน และก้อนที่ <C>text</C> ว่างต้องข้าม — กฎชุดเดิม
-            ใช้กับกราฟของเราเอง
-          </>
-        }
-        visual={<StreamDesk step="messages" highlight="recall" />}
+        title={<>ก้อนหนึ่งเป็นคู่: ข้อความ + ป้ายสถานี</>}
+        body={<>หนึ่งรอบของลูปได้สองค่า</>}
+        pieces={[
+          { text: 'for await (' },
+          { text: 'const [' },
+          { text: 'chunk, ', n: 1 },
+          { text: 'metadata', n: 2 },
+          { text: ']' },
+          { text: ' of stream)' },
+        ]}
+        items={[<><C>chunk</C>: ข้อความของโมเดล</>, <><C>metadata</C>: ป้ายบอกสถานี (<C>langgraph_node</C>)</>]}
       />
-      <Example
-        id="47-023"
+      <Code
+        id="47-020"
+        section={MESSAGES}
+        phase="example"
+        title={<>ข้ามก้อนว่าง พิมพ์เฉพาะของ chat</>}
+        body={<><C>text</C> ว่างคือความคิดหรือใบเสร็จ; <C>metadata.langgraph_node</C> บอกว่าก้อนมาจากสถานีไหน</>}
+        snippet="messagesNode"
+        lines={[[38, 42]]}
+        highlight={[[39, 39], [41, 41]]}
+      />
+      <Output
+        id="47-021"
         section={MESSAGES}
         phase="example"
         title={<>ผลจริง: เรื่องตลกขึ้นทีละคำ</>}
-        body={<>ลูปกรองก้อนที่ <C>text</C> ว่าง (ตอนโมเดลคิดในใจ) แล้วพิมพ์เฉพาะของสถานี <C>chat</C></>}
+        body={<>ลูปเขียน <C>chunk.text</C> ต่อกันทีละก้อน; ผลคือเรื่องเดียวที่ค่อย ๆ ขึ้น</>}
         snippet="jokeRun"
-        lines={[[38, 42]]}
+        notice={<>ผลรันจริง lesson 53</>}
       />
       <Error
-        id="47-024"
+        id="47-022"
         section={MESSAGES}
         phase="watchout"
         title={<>messages กับกราฟที่ไม่มีโมเดล: เงียบ</>}
         symptom={<>ลูปวิ่งจบ ไม่มีอะไรพิมพ์ออกมา</>}
-        cause={<><C>messages</C> เห็นแค่คำของโมเดล</>}
-        fix={<>ดูสถานีด้วย <C>updates</C>/<C>values</C></>}
+        cause={<><C>messages</C> เห็นแค่คำของโมเดล; กราฟนี้ไม่มีโมเดล</>}
+        fix={<>ดูสถานีด้วย <C>updates</C> หรือ <C>values</C></>}
         blocks={[outputs.noModel]}
-        visual={<StreamDesk step="messages" highlight="silent" />}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="47-025"
+        id="47-023"
         section="Closing"
         title={<>updates หรือ values</>}
         left={<><B>updates</B>: ใบของสถานี มีชื่อสถานี</>}
         right={<><B>values</B>: แฟ้มทั้งใบ ไม่มีชื่อสถานี</>}
-        takeaway={<>ใครทำอะไร → updates, ของครบ → values; <C>messages</C> = คำของโมเดล</>}
-        visual={<StreamDesk step="both" />}
+        leftBlocks={[outputs.updatesRun]}
+        rightBlocks={[outputs.valuesRun]}
+        takeaway={<>ใครทำอะไร → <C>updates</C>; ของครบ → <C>values</C>; <C>messages</C> = คำของโมเดล</>}
+      />
+      <Explain
+        id="47-024"
+        section="Closing"
+        title={<>ภาพร้านใช้ได้ถึงตรงนี้</>}
+        body={<>สายส่งของกราฟเหมือนสายพานส่งอาหาร — แต่ก้าวที่ไม่เปลี่ยนแฟ้มไม่ส่งก้อน และหลายโหมดมาคู่กัน ร้านจริงไม่ทำแบบนี้</>}
       />
       <Summary
-        id="47-026"
+        id="47-025"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <><C>graph.stream</C> + <C>for await</C></>,
           <><C>updates</C> = ใบของสถานี</>,
-          <><C>values</C> = แฟ้มทั้งใบ (ก้อนแรก input)</>,
+          <><C>values</C> = แฟ้มทั้งใบ</>,
           <><C>messages</C> = คำของโมเดล</>,
           <>ต่อไป Part 48: custom stream</>,
         ]}
       />
       <Sources
-        id="47-027"
+        id="47-026"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "sqlite-vec-setup",
   "title": "sqlite-vec: ฐานข้อมูลเก็บ vector",
   "language": "th",
-  "slideCount": 26
+  "slideCount": 23
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'file', section: 'ไฟล์ใหม่: data/vectors.db', title: 'ไฟล์ใหม่: data/vectors.db', components: ['ไฟล์แยกจาก Prisma', 'โฟลเดอร์ data', 'version check'] },
-    { id: 'table', section: 'ตาราง vec_chunks', title: 'ตาราง vec_chunks', components: ['metadata source/category', '+text ข้อความแนบ', 'float[1024] ตรงโมเดล'] },
+    { id: 'file', section: 'ไฟล์ใหม่: data/vectors.db', title: 'ไฟล์ใหม่: data/vectors.db', components: ['mkdirSync โฟลเดอร์ data/', 'new Database เปิดไฟล์', 'sqliteVec.load โหลด vec0'] },
+    { id: 'table', section: 'ตาราง vec_chunks', title: 'ตาราง vec_chunks', components: ['embedding float[1024]', 'source/category ป้าย', '+text ข้อความแนบ'] },
   ],
 };
 

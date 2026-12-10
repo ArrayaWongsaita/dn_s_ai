@@ -8,7 +8,7 @@ export const meta: PartMeta = {
   "slug": "llm-as-judge",
   "title": "LLM-as-judge: ให้โมเดลตรวจคำตอบ",
   "language": "th",
-  "slideCount": 34
+  "slideCount": 32
 };
 
 export const topics: Topics = {
@@ -17,7 +17,7 @@ export const topics: Topics = {
       id: 'judge',
       section: 'judge: โมเดลอีกตัวให้คะแนน',
       title: 'judge: โมเดลอีกตัวให้คะแนน',
-      components: ['rubric', 'คำถาม+คำตอบ', 'schema', 'threshold'],
+      components: ['rubric', 'คำถาม+คำตอบ', 'schema', 'เกณฑ์ผ่าน'],
     },
     {
       id: 'missing',

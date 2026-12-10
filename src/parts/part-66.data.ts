@@ -6,9 +6,9 @@ export const meta: PartMeta = {
   "course": "llm-api",
   "part": 66,
   "slug": "eval-harness",
-  "title": "eval harness: ชุดเทสต์ที่รันซ้ำได้",
+  "title": "eval harness: ชุดตรวจที่รันซ้ำได้",
   "language": "th",
-  "slideCount": 37
+  "slideCount": 30
 };
 
 export const topics: Topics = {
@@ -17,7 +17,7 @@ export const topics: Topics = {
       id: 'harness',
       section: 'eval harness: ชุดตรวจที่รันซ้ำได้',
       title: 'eval harness: ชุดตรวจที่รันซ้ำได้',
-      components: ['ใบตรวจ', '5 กรณี', 'ผลรันจริง'],
+      components: ['ไฟล์ชุดตรวจ', '5 แถว', 'ผลรันจริง'],
     },
     {
       id: 'case',
@@ -29,7 +29,7 @@ export const topics: Topics = {
       id: 'runner',
       section: 'runner: วิ่งทุก case แล้วสรุป',
       title: 'runner: วิ่งทุก case แล้วสรุป',
-      components: ['for...of', 'try/catch', 'passed + summary'],
+      components: ['for...of', 'try/catch', 'passed + สรุป'],
     },
     {
       id: 'exit',

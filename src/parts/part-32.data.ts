@@ -9,7 +9,7 @@ export const meta: PartMeta = {
   slug: 'expense-resume',
   title: 'ถาม y/n ก่อนลบ แล้วไปต่อ',
   language: 'th',
-  slideCount: 35,
+  slideCount: 28,
 };
 
 export const topics: Topics = {
@@ -19,21 +19,21 @@ export const topics: Topics = {
       section: 'หนึ่งเทิร์นที่หยุดกลางทาง',
       title: 'หนึ่งเทิร์นที่หยุดกลางทาง',
       tagline: 'invoke อาจหยุดก่อนได้คำตอบ',
-      components: ['Part 26 recall', 'rl.question'],
+      components: ['__interrupt__', 'actionRequests', 'rl.question'],
     },
     {
       id: 'decisions',
-      section: 'decisions ให้ตรงใบ',
-      title: 'decisions ให้ตรงใบ',
+      section: 'decisions ต้องตรงใบ',
+      title: 'decisions ต้องตรงใบ',
       tagline: 'ตอบใบไหน ไปใบนั้น',
-      components: ['หลาย actionRequests', 'approve/reject (ทบทวน)', 'decisions + Command'],
+      components: ['สองใบในเทิร์นเดียว', 'approve / reject', 'Command({ resume })'],
     },
     {
       id: 'loop',
       section: 'วนจนจบ',
       title: 'วนจนจบ',
       tagline: 'ตอบครั้งเดียวอาจไม่พอ',
-      components: ['while', 'รอบสอง', 'พิมพ์ AI'],
+      components: ['while', 'Command', 'messages.at(-1)'],
     },
   ],
 };

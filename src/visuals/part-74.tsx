@@ -1,10 +1,12 @@
-// Part 74's drawing: the shop owner's answer key (ใบเฉลย) beside the three cards the
-// clerk pulled, the slot the correct card landed in, the points a slot pays, and the
-// arithmetic at the end of the board.
-// Every value is one the lesson and this Part's own scripts really printed
-// (2026-12-04, mistral-embed 1024, 7 cards in `demoChunks`).
+// Part 74's drawings: where the search step sits in the RAG loop, the answer key
+// (six rows of question → card), the three slots the search returned with the slot
+// the right card landed in, the board that counts the six questions, the points a
+// slot pays, and the seven cards of the shelf.
+// Every number is one the lesson or this Part's own probes really printed
+// (2026-12-04, mistral-embed 1024, 7 cards in `demoChunks`). The card that came
+// third was never printed, so the drawings say "อีกใบ" rather than name it.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
@@ -36,294 +38,514 @@ function T(props: {
   );
 }
 
-export type EvalStep = 'key' | 'slots' | 'rank' | 'count' | 'points' | 'sum' | 'board';
-/** The one place the slide is about: a key row, the id it names, the slot that matched, the points of that slot. */
-export type EvalMark = 'row1' | 'rows45' | 'id' | 'rank' | 'row';
+/** The RAG loop: the search step is the one this Part measures, and the kitchen plays no part in it. */
+export function SearchLoop({ step }: { step: 'ask' | 'judge' }) {
+  const accent = roleColour('accent');
+  const judge = step === 'judge';
+  const boxes = [
+    { label: 'คำถาม', x: 8, w: 96 },
+    { label: 'ค้นการ์ด', x: 150, w: 120 },
+    { label: 'ครัว', x: 316, w: 120 },
+  ];
+  const ways = ['hybrid', 'rerank', 'rewrite'];
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 214"
+      role="img"
+      aria-label="ลูป RAG สามกล่อง: คำถาม ค้นการ์ด ครัว — ขั้นค้นการ์ดคือขั้นที่ Part นี้วัด"
+      fontFamily="var(--rs-font)"
+    >
+      {boxes.map((box, index) => {
+        const lit = index === 1;
+        const away = judge && index === 2;
+        return (
+          <g key={box.label}>
+            <SketchRect
+              seedKey={`sl/box/${index}`}
+              x={box.x}
+              y={44}
+              w={box.w}
+              h={52}
+              rounded
+              stroke={away ? MUTED : lit ? accent : INK}
+              strokeWidth={lit && !away ? 2.6 : 1.6}
+              fill={lit && !away ? accent : undefined}
+              fillOpacity={lit && !away ? 0.16 : undefined}
+              dashed={away}
+            />
+            <T x={box.x + box.w / 2} y={70} size={18} fill={away ? MUTED : INK} weight={lit && !away ? 600 : undefined}>
+              {box.label}
+            </T>
+            {index < boxes.length - 1 ? (
+              <SketchArrow seedKey={`sl/arrow/${index}`} x1={box.x + box.w + 2} y1={70} x2={boxes[index + 1].x - 4} y2={70} stroke={MUTED} strokeWidth={1.8} />
+            ) : null}
+          </g>
+        );
+      })}
 
-/** The four key rows the slides use, with the card each one should get. */
+      {judge ? (
+        <g>
+          <SketchArrow seedKey="sl/key-arrow" x1={210} y1={112} x2={210} y2={98} stroke={accent} strokeWidth={2} />
+          <SketchRect seedKey="sl/key" x={150} y={114} w={120} h={40} rounded stroke={accent} strokeWidth={2.2} />
+          <T x={210} y={134} size={17} fill={accent} weight={600}>
+            ใบเฉลย
+          </T>
+          <T x={376} y={112} size={16} fill={MUTED}>
+            ไม่เรียก
+          </T>
+        </g>
+      ) : (
+        <g>
+          <SketchEllipse seedKey="sl/q-mark" cx={210} cy={22} w={26} h={26} stroke={roleColour('danger')} strokeWidth={2} />
+          <T x={210} y={22} size={18} fill={roleColour('danger')} weight={600}>
+            ?
+          </T>
+          {ways.map((way, index) => (
+            <g key={way}>
+              <SketchRect seedKey={`sl/way/${index}`} x={150} y={112 + index * 32} w={120} h={26} rounded stroke={accent} strokeWidth={1.4} dashed />
+              <T x={210} y={125 + index * 32} size={16} fill={accent}>
+                {way}
+              </T>
+            </g>
+          ))}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** The six rows of the answer key, and what goes wrong when a row may name only one card. */
 const KEY_ROWS = [
-  { question: 'ลาพักร้อน →', id: '1', cy: 132 },
-  { question: 'ลาป่วย →', id: '2', cy: 172 },
-  { question: 'WFH →', id: '5', cy: 212 },
-  { question: 'ทำงานจากบ้าน →', id: '5', cy: 252 },
+  { question: 'ลาพักร้อนได้กี่วัน', id: '1' },
+  { question: 'ลาป่วยต้องแจ้งใคร', id: '2' },
+  { question: 'ประกันสุขภาพเริ่มเมื่อไหร่', id: '3' },
+  { question: 'WFH ได้กี่วันต่อสัปดาห์', id: '5' },
+  { question: 'ทำงานจากบ้านได้กี่วันต่อสัปดาห์', id: '5' },
+  { question: 'รหัสผ่านต้องยาวเท่าไหร่', id: '6' },
 ];
 
-/** What the search really returned for "ลาพักร้อนได้กี่วัน" (lesson 80's own run). */
-const SLOTS = [
-  { rank: '1', card: '7', cy: 140, points: '1.00' },
-  { rank: '2', card: '1', cy: 182, points: '0.50' },
-  { rank: '3', card: '2', cy: 224, points: '0.33' },
-];
-
-/** What 1/rank pays, and what 1/index wrongly pays, slot by slot. */
-const WRONG_POINTS = ['1/0=∞', '1/1=1', '1/2=0.50'];
-/** The three cards that came back for the question the key cannot match (probe: "ต้องแจ้งหัวหน้ากี่วันก่อนลาพักร้อน"). */
-const MISS_CARDS = ['2', '5', '7'];
-
-const STEP_ORDER: EvalStep[] = ['key', 'slots', 'rank', 'count', 'points', 'sum', 'board'];
-
-export function EvalDesk({
+export function KeySheet({
   step,
-  highlight,
+  mark,
   danger = false,
 }: {
-  step: EvalStep;
-  highlight?: EvalMark;
-  /** The mistake: a right card crossed out, a miss counted, or the index used as the divisor. */
+  step: 'rows' | 'question' | 'id';
+  /** The row or rows the slide is about. */
+  mark?: 'row1' | 'rows45';
+  /** The mistake: the row names card 1, and card 7 that answers it too is not counted. */
   danger?: boolean;
 }) {
   const accent = roleColour('accent');
   const dangerColour = roleColour('danger');
-  const at = (wanted: EvalStep) => STEP_ORDER.indexOf(step) >= STEP_ORDER.indexOf(wanted);
-  const lit = (mark: EvalMark) => highlight === mark;
-
+  const questionLit = step === 'question';
+  const idLit = step === 'id';
   return (
     <svg
       className="rs-figure"
       viewBox="0 0 460 330"
       role="img"
-      aria-label="ใบเฉลยของเจ้าของร้าน การ์ด 3 ใบที่ค้นได้พร้อมช่องที่การ์ดถูกอยู่ และแต้มของแต่ละช่อง"
+      aria-label="ใบเฉลยหกแถว คำถามคู่กับเลขการ์ดที่ตอบคำถามนั้น"
       fontFamily="var(--rs-font)"
     >
-      {/* The box of 7 cards: the key's numbers come from here. */}
-      <T x={243} y={24}>
-        กล่องการ์ด 7 ใบ
+      <T x={22} y={16} anchor="start" fill={MUTED}>
+        คำถาม
       </T>
-      {Array.from({ length: 7 }, (_, index) => {
-        const x = 154 + index * 26;
-        const card = index + 1;
-        const wrong = danger && step === 'key' && card === 7;
-        const marked = (lit('rows45') && card === 5) || (lit('id') && card === 1);
-        const stroke = wrong ? dangerColour : marked ? accent : INK;
+      <T x={362} y={16} fill={MUTED}>
+        การ์ด
+      </T>
+      {KEY_ROWS.map((row, index) => {
+        const y = 28 + index * 48;
+        const marked = (mark === 'row1' && index === 0) || (mark === 'rows45' && (index === 3 || index === 4));
+        const wrong = danger && index === 0;
         return (
-          <g key={`card-${card}`}>
+          <g key={row.question}>
             <SketchRect
-              seedKey={`ev/card/${card}`}
-              x={x}
-              y={40}
-              w={22}
+              seedKey={`ks/row/${index}`}
+              x={10}
+              y={y}
+              w={440}
+              h={40}
+              rounded
+              stroke={marked ? accent : wrong ? dangerColour : INK}
+              strokeWidth={marked || wrong ? 2.2 : 1.2}
+              fill={marked ? accent : undefined}
+              fillOpacity={marked ? 0.12 : undefined}
+            />
+            <T
+              x={22}
+              y={y + 20}
+              anchor="start"
+              fill={questionLit ? accent : idLit ? MUTED : INK}
+              weight={questionLit ? 600 : undefined}
+            >
+              {row.question}
+            </T>
+            <SketchRect
+              seedKey={`ks/id/${index}`}
+              x={340}
+              y={y + 6}
+              w={44}
               h={28}
               rounded
-              stroke={stroke}
-              strokeWidth={wrong || marked ? 2.4 : 1.4}
+              stroke={idLit ? accent : wrong ? dangerColour : INK}
+              strokeWidth={idLit || wrong ? 2.2 : 1.2}
+              fill={idLit ? accent : undefined}
+              fillOpacity={idLit ? 0.18 : undefined}
             />
-            <T x={x + 11} y={54} fill={wrong ? dangerColour : INK} weight={wrong || marked ? 600 : undefined}>
-              {card}
+            <T
+              x={362}
+              y={y + 20}
+              size={17}
+              fill={idLit ? accent : wrong ? dangerColour : questionLit ? MUTED : INK}
+              weight={600}
+            >
+              {row.id}
             </T>
             {wrong ? (
-              <SketchEllipse seedKey="ev/card-7-ring" cx={x + 11} cy={54} w={32} h={36} stroke={dangerColour} strokeWidth={2} />
+              <g>
+                <SketchRect seedKey="ks/second" x={392} y={y + 6} w={44} h={28} rounded stroke={dangerColour} strokeWidth={1.6} dashed />
+                <T x={414} y={y + 20} size={17} fill={dangerColour}>
+                  7
+                </T>
+                <SketchLine seedKey="ks/second-strike" x1={396} y1={y + 30} x2={432} y2={y + 10} stroke={dangerColour} strokeWidth={2} />
+              </g>
             ) : null}
           </g>
         );
       })}
-      <T x={396} y={24}>
-        ค้นได้ 3 ใบ
+    </svg>
+  );
+}
+
+/** The three cards the search returned for "ลาพักร้อนได้กี่วัน", their distances, and what a slot pays. */
+const SLOTS = [
+  { rank: '1', card: 'การ์ด 7', distance: '0.4872', points: '1.00' },
+  { rank: '2', card: 'การ์ด 1', distance: '0.4927', points: '0.50' },
+  { rank: '3', card: 'อีกใบ', distance: '…', points: '0.33' },
+];
+/** The array `ids` holds: the card at each position. The third was never printed. */
+const IDS = ['7', '1', '…'];
+
+export function Slots({ step }: { step: 'three' | 'rank' | 'index' | 'points' }) {
+  const accent = roleColour('accent');
+  const found = 1; // the index of the row that holds the card the key asks for
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 300"
+      role="img"
+      aria-label="คำถามหนึ่งข้อ การ์ดสามใบที่ค้นได้พร้อมระยะห่าง และช่องที่การ์ดถูกอยู่"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="sl/question" x={8} y={6} w={444} h={34} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={230} y={23} size={17}>
+        ลาพักร้อนได้กี่วัน
       </T>
 
-      {/* The answer key: one row per question, the card id at the right of each row. */}
-      <SketchRect seedKey="ev/slip" x={14} y={84} w={192} h={216} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={110} y={102}>
-        ใบเฉลย
-      </T>
-      {KEY_ROWS.map((row, index) => {
-        const first = index === 0;
-        const wfh = index === 2 || index === 3;
-        const marked = (lit('row1') && first) || (lit('rows45') && wfh);
-        const idMarked = lit('id') && first;
-        return (
-          <g key={`key-${index}`}>
-            <SketchRect
-              seedKey={`ev/key/${index}`}
-              x={22}
-              y={row.cy - 17}
-              w={176}
-              h={34}
-              rounded
-              stroke={marked ? accent : INK}
-              strokeWidth={marked ? 2.4 : 1.2}
-              fill={marked ? accent : undefined}
-              fillOpacity={marked ? 0.14 : undefined}
-            />
-            <T x={98} y={row.cy}>
-              {row.question}
-            </T>
-            <T x={178} y={row.cy} fill={idMarked ? accent : INK} weight={600}>
-              {row.id}
-            </T>
-          </g>
-        );
-      })}
-
-      {/* The three cards the search returned, in the order it returned them. */}
       {SLOTS.map((slot, index) => {
-        const filled = at('slots');
-        const miss = danger && step === 'rank';
-        const card = miss ? MISS_CARDS[index] : slot.card;
-        const matched = !miss && card === '1';
-        const ringed = lit('rank') && matched;
-        const pointsLit = lit('row') && matched;
-        const strong = filled && (ringed || matched);
+        const cy = 68 + index * 56 + 18;
+        const lit = index === found && step !== 'three';
         return (
-          <g key={`slot-${slot.rank}`}>
+          <g key={slot.rank}>
             <SketchEllipse
-              seedKey={`ev/badge/${slot.rank}`}
-              cx={232}
-              cy={slot.cy}
+              seedKey={`sl/badge/${slot.rank}`}
+              cx={44}
+              cy={cy}
               w={30}
               h={30}
-              stroke={filled ? (strong ? accent : INK) : MUTED}
-              strokeWidth={strong ? 2.2 : 1.2}
-              dashed={!filled}
+              stroke={lit ? accent : INK}
+              strokeWidth={lit ? 2.4 : 1.4}
+              fill={lit ? accent : undefined}
+              fillOpacity={lit ? 0.16 : undefined}
             />
-            <T x={232} y={slot.cy} fill={filled ? INK : MUTED}>
+            <T x={44} y={cy} size={17} weight={600} fill={lit ? accent : INK}>
               {slot.rank}
             </T>
             <SketchRect
-              seedKey={`ev/slot/${slot.rank}`}
-              x={258}
-              y={slot.cy - 17}
-              w={94}
-              h={34}
+              seedKey={`sl/card/${slot.rank}`}
+              x={70}
+              y={cy - 18}
+              w={166}
+              h={36}
               rounded
-              stroke={filled ? (strong ? accent : INK) : MUTED}
-              strokeWidth={strong ? 2.4 : 1.2}
-              dashed={!filled}
-              fill={matched && filled ? accent : undefined}
-              fillOpacity={matched && filled ? 0.14 : undefined}
+              stroke={lit ? accent : INK}
+              strokeWidth={lit ? 2.4 : 1.4}
+              fill={lit ? accent : undefined}
+              fillOpacity={lit ? 0.14 : undefined}
             />
-            {filled ? <T x={305} y={slot.cy}>{`การ์ด ${card}`}</T> : null}
-            {at('points') ? (
-              <T
-                x={410}
-                y={slot.cy}
-                fill={danger ? dangerColour : pointsLit ? accent : INK}
-                weight={pointsLit || danger ? 600 : undefined}
-                mono
-              >
-                {danger ? WRONG_POINTS[index] : slot.points}
+            <T x={153} y={cy} weight={lit ? 600 : undefined}>
+              {slot.card}
+            </T>
+            <T x={252} y={cy} anchor="start" mono fill={slot.distance === '…' ? MUTED : INK}>
+              {slot.distance}
+            </T>
+            {step === 'points' ? (
+              <T x={384} y={cy} size={17} mono fill={lit ? accent : INK} weight={lit ? 600 : undefined}>
+                {slot.points}
               </T>
             ) : null}
           </g>
         );
       })}
 
-      {/* The arrow that says which slot the key's card landed in: row 1 → slot 2. */}
-      {at('rank') && !(danger && step === 'rank') ? (
-        <SketchArrow
-          seedKey="ev/rank-arrow"
-          x1={209}
-          y1={139}
-          x2={216}
-          y2={174}
-          stroke={accent}
-          strokeWidth={2}
-          dashed
-        />
-      ) : null}
-
-      {/* A miss: the card is in none of the three slots, so the rank is 0. */}
-      {danger && step === 'rank' ? (
+      {step === 'points' ? (
         <g>
-          <SketchEllipse seedKey="ev/badge-0" cx={232} cy={266} w={30} h={30} stroke={dangerColour} strokeWidth={2} dashed />
-          <T x={232} y={266} fill={dangerColour} weight={600}>
-            0
+          <T x={252} y={52} anchor="start" size={16} fill={MUTED}>
+            distance
           </T>
-          <SketchRect seedKey="ev/slot-0" x={258} y={249} w={94} h={34} rounded stroke={dangerColour} strokeWidth={2} dashed />
-          <T x={305} y={266} fill={dangerColour}>
-            ไม่เจอ
+          <T x={384} y={52} size={16} fill={MUTED}>
+            แต้ม
           </T>
         </g>
       ) : null}
 
-      {/* The counters, the sum, then the number at the end. */}
-      {step === 'count' ? (
-        <g>
-          <T x={316} y={266} mono>hitAt1 5 ÷ 6</T>
-          <T x={316} y={292} mono>hitAt3 6 ÷ 6</T>
-          <T x={316} y={318} fill={accent} weight={600} mono>0.83 · 1.00</T>
-        </g>
+      {step === 'rank' ? (
+        <T x={384} y={142} size={17} mono fill={accent} weight={600}>
+          rank = 2
+        </T>
       ) : null}
-      {step === 'sum' ? (
+
+      {step === 'index' ? (
         <g>
-          <T x={316} y={266} mono>0.50 + 1.00 × 5</T>
-          <T x={316} y={296} size={18} fill={accent} weight={600} mono>= 5.5</T>
-        </g>
-      ) : null}
-      {step === 'board' ? (
-        <g>
-          <T x={316} y={266} size={18} mono>5.5 ÷ 6</T>
-          <T x={316} y={296} size={20} fill={accent} weight={600} mono>= 0.92</T>
+          {IDS.map((id, index) => (
+            <g key={`ids-${index}`}>
+              <SketchRect
+                seedKey={`sl/id/${index}`}
+                x={40 + index * 60}
+                y={232}
+                w={44}
+                h={32}
+                rounded
+                stroke={index === found ? accent : INK}
+                strokeWidth={index === found ? 2.4 : 1.4}
+              />
+              <T x={62 + index * 60} y={248} mono>
+                {id}
+              </T>
+              <T x={62 + index * 60} y={278} mono fill={MUTED}>
+                {index}
+              </T>
+            </g>
+          ))}
+          <T x={330} y={250} size={16} mono fill={accent} weight={600}>
+            rank = index + 1
+          </T>
         </g>
       ) : null}
     </svg>
   );
 }
 
-/** The RAG loop, with the search step marked: the three Parts that changed how it searches. */
-export function RagSteps({ highlight = 1 }: { highlight?: number }) {
+/** The six questions with the rank each one got, the two counters, and the division at the end. */
+const BOARD = [
+  { n: '1', rank: '2' },
+  { n: '2', rank: '1' },
+  { n: '3', rank: '1' },
+  { n: '4', rank: '1' },
+  { n: '5', rank: '1' },
+  { n: '6', rank: '1' },
+];
+
+export function CountBoard({ step }: { step: 'board' | 'rules' | 'ratio' | 'miss' }) {
   const accent = roleColour('accent');
-  const stages = ['คำถาม', 'ค้นการ์ด ?', 'ใบสั่ง', 'ครัว'];
-  const ways = ['hybrid', 'rerank', 'rewrite'];
+  const danger = roleColour('danger');
+  const success = roleColour('success');
+  /** From the second slide on, the two columns we count stand in a box of their own. */
+  const counted = step !== 'board';
+  const miss = step === 'miss';
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 180"
+      viewBox="0 0 460 330"
       role="img"
-      aria-label="ลูป RAG สี่ขั้น: คำถาม ค้นการ์ด ใบสั่ง ครัว — ขั้นค้นการ์ดเปลี่ยนวิธีมาแล้วสามบท และยังไม่มีตัวเลขวัด"
+      aria-label="กระดานหกข้อ: อันดับของแต่ละข้อ ช่อง 1 และช่อง 1–3 ที่นับ แล้วผลหารท้ายกระดาษ"
       fontFamily="var(--rs-font)"
     >
-      {stages.map((stage, index) => {
-        const x = 14 + index * 114;
-        const lit = index === highlight;
+      {counted ? (
+        <SketchRect
+          seedKey="cb/columns"
+          x={166}
+          y={28}
+          w={282}
+          h={miss ? 248 : 214}
+          rounded
+          stroke={accent}
+          strokeWidth={1.4}
+          fill={accent}
+          fillOpacity={0.07}
+        />
+      ) : null}
+      <T x={30} y={16} fill={MUTED}>
+        ข้อ
+      </T>
+      <T x={98} y={16} mono fill={MUTED}>
+        rank
+      </T>
+      <T x={210} y={16} fill={counted ? accent : MUTED}>
+        ช่อง 1
+      </T>
+      <T x={330} y={16} fill={counted ? accent : MUTED}>
+        ช่อง 1–3
+      </T>
+
+      {BOARD.map((row, index) => {
+        const y = 36 + index * 34;
+        const first = row.rank === '1';
         return (
-          <g key={stage}>
-            <SketchRect
-              seedKey={`rg/box/${index}`}
-              x={x}
-              y={22}
-              w={98}
-              h={52}
-              rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.6 : 1.6}
-              fill={lit ? accent : undefined}
-              fillOpacity={lit ? 0.16 : undefined}
-            />
-            <T x={x + 49} y={48} size={18} weight={lit ? 600 : undefined}>
-              {stage}
+          <g key={row.n}>
+            <T x={30} y={y + 14} fill={MUTED}>
+              {row.n}
             </T>
-            {index < stages.length - 1 ? (
-              <SketchArrow
-                seedKey={`rg/arrow/${index}`}
-                x1={x + 100}
-                y1={48}
-                x2={x + 112}
-                y2={48}
-                stroke={MUTED}
-                strokeWidth={1.8}
-              />
-            ) : null}
+            <T x={98} y={y + 14} mono weight={600} fill={first ? INK : accent}>
+              {row.rank}
+            </T>
+            <T x={210} y={y + 14} size={18} fill={first ? accent : MUTED}>
+              {first ? '✓' : '✗'}
+            </T>
+            <T x={330} y={y + 14} size={18} fill={success}>
+              ✓
+            </T>
           </g>
         );
       })}
-      {ways.map((way, index) => (
-        <g key={way}>
-          <SketchRect
-            seedKey={`rg/way/${index}`}
-            x={125}
-            y={90 + index * 30}
-            w={76}
-            h={24}
-            rounded
-            stroke={accent}
-            strokeWidth={1.4}
-            dashed
-          />
-          <T x={163} y={102 + index * 30} size={16} fill={accent}>
-            {way}
+
+      {miss ? (
+        <g>
+          <T x={30} y={255} fill={danger}>
+            7
+          </T>
+          <T x={98} y={255} mono fill={danger} weight={600}>
+            -
+          </T>
+          <T x={210} y={255} size={18} fill={MUTED}>
+            ✗
+          </T>
+          <T x={330} y={255} size={18} fill={danger} weight={600}>
+            ✓
+          </T>
+          <T x={230} y={292} size={16} mono fill={danger} weight={600}>
+            7/7 = 1.00
+          </T>
+          <T x={230} y={314} size={16} mono fill={success} weight={600}>
+            6/7 = 0.86
           </T>
         </g>
-      ))}
+      ) : null}
+
+      {step === 'ratio' ? (
+        <T x={230} y={298} size={16} mono fill={accent} weight={600}>
+          ช่อง 1: 5/6 = 0.83 · ช่อง 1–3: 6/6 = 1.00
+        </T>
+      ) : null}
+    </svg>
+  );
+}
+
+/** What a slot pays: 1/rank, and the sum over the six questions. */
+const POINTS = [
+  { label: 'ช่อง 1', value: '1/1 = 1.00' },
+  { label: 'ช่อง 2', value: '1/2 = 0.50' },
+  { label: 'ช่อง 3', value: '1/3 = 0.33' },
+  { label: 'ไม่เจอ', value: '0' },
+];
+const WRONG = [
+  { label: 'index 0', value: '1/0 = ∞' },
+  { label: 'index 1', value: '1/1 = 1' },
+];
+
+export function Points({ step }: { step: 'table' | 'sum' | 'mean' | 'danger' }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const rows = step === 'danger' ? WRONG : POINTS;
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 310"
+      role="img"
+      aria-label="แต้มของแต่ละช่อง 1 ส่วนอันดับ ผลรวมของทั้งกระดาษ และค่าที่ได้หลังหาร"
+      fontFamily="var(--rs-font)"
+    >
+      {rows.map((row, index) => {
+        const y = 20 + index * 44;
+        return (
+          <g key={row.label}>
+            <SketchRect
+              seedKey={`pt/row/${index}`}
+              x={16}
+              y={y}
+              w={428}
+              h={36}
+              rounded
+              stroke={step === 'danger' ? danger : INK}
+              strokeWidth={step === 'danger' ? 1.6 : 1.2}
+            />
+            <T x={120} y={y + 18} size={17} fill={step === 'danger' ? danger : INK}>
+              {row.label}
+            </T>
+            <T x={290} y={y + 18} size={17} mono fill={step === 'danger' ? danger : INK} weight={600}>
+              {row.value}
+            </T>
+          </g>
+        );
+      })}
+
+      {step === 'sum' || step === 'mean' ? (
+        <T x={230} y={232} size={18} mono weight={600}>
+          0.50 + 1.00 × 5 = 5.5
+        </T>
+      ) : null}
+
+      {step === 'mean' ? (
+        <g>
+          <T x={230} y={272} size={20} mono fill={accent} weight={700}>
+            5.5 ÷ 6 = 0.92
+          </T>
+        </g>
+      ) : null}
+    </svg>
+  );
+}
+
+/** The seven cards of the shelf: two of them are in no question of the key. */
+export function Shelf() {
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 220"
+      role="img"
+      aria-label="การ์ดเจ็ดใบ การ์ด 4 และ 7 ไม่มีคำถามไหนในเฉลยถามถึง"
+      fontFamily="var(--rs-font)"
+    >
+      <T x={230} y={20} size={16} fill={MUTED}>
+        การ์ด 7 ใบ
+      </T>
+      {Array.from({ length: 7 }, (_, index) => {
+        const card = index + 1;
+        const asked = card !== 4 && card !== 7;
+        const x = 16 + index * 62;
+        return (
+          <g key={`sh/${card}`}>
+            <SketchRect
+              seedKey={`sh/card/${card}`}
+              x={x}
+              y={44}
+              w={46}
+              h={58}
+              rounded
+              stroke={asked ? INK : MUTED}
+              strokeWidth={asked ? 1.6 : 1.4}
+              dashed={!asked}
+            />
+            <T x={x + 23} y={73} size={18} fill={asked ? INK : MUTED} weight={asked ? undefined : 600}>
+              {card}
+            </T>
+          </g>
+        );
+      })}
+      <T x={230} y={140} size={17}>
+        ไม่มีใครถาม: 4, 7
+      </T>
     </svg>
   );
 }

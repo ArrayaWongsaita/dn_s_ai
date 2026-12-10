@@ -13,7 +13,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-command',
   title: 'Command: เขียน state แล้วเลือกทางในก้าวเดียว',
   language: 'th',
-  slideCount: 23,
+  slideCount: 20,
 };
 
 export const topics: Topics = {

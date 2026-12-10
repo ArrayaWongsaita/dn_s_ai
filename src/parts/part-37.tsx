@@ -1,11 +1,10 @@
-import { A, Anatomy, B, C, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { Fork, SourcePick } from '../visuals/part-37';
+import { A, Anatomy, B, C, Compare, Cover, Deck, Error, Example, Explain, Focus, Output, Sources, Summary, Topic } from '../components';
+import { Fork, PathMap, SourcePick } from '../visuals/part-37';
 import { listings, meta, outputs, topics } from './part-37.data';
 
 const FORK = 'ทางแยกในกราฟ';
 const ROUTER = 'router: ฟังก์ชันที่ตอบว่าทางไหน';
 const MAP = 'pathMap: ชื่อทางกับชื่อสถานี';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 
 export default function Part37() {
   return (
@@ -15,69 +14,69 @@ export default function Part37() {
         id="37-001"
         section="Opening"
         title={<>ทางแยกในกราฟ: conditional edge</>}
-        body={<>จบ Part นี้ คุณให้กราฟเลือกทางเองตาม state และบอกได้ว่าทางที่เขียนผิดพังตอน compile ตอน invoke หรือไม่พังเลย</>}
+        body={<>จบ Part นี้ กราฟจะเลือกทางเองจากค่าใน state และคุณจะบอกได้ว่าทางที่เขียนผิดพังตอน compile ตอน invoke หรือไม่พังเลย</>}
       />
       <Explain
         id="37-002"
         section="Opening"
         title={<>กราฟที่ผ่านมาเดินเป็นเส้นตรง</>}
-        body={<>Part 34: เส้นตรง <C>START → upper → END</C>; Part 35: สองสถานีต่อกัน — ทุกครั้งมีแต่ <C>addEdge</C> ไม่ว่าข้อมูลจะเป็นอะไรก็เดินทางเดิม</>}
+        body={<>Part 34–35 ต่อสถานีด้วย <C>addEdge</C> — รู้ล่วงหน้าว่าหลังสถานีนี้ไปไหน ไม่ว่าค่าในแฟ้มจะเป็นอะไรก็เดินทางเดิม</>}
         visual={<Fork step="line" />}
       />
 
-      {/* ---------------- Topic 1: fork ---------------- */}
-      <Topic id="37-003" section={FORK} topic="fork" title={<>ทางแยกในกราฟ</>} body={<>ให้กราฟเลือกทางเองตอนรัน</>} visual={<Fork step="fork" />} />
+      {/* ---------------- Topic 1: the fork ---------------- */}
+      <Topic id="37-003" section={FORK} topic="fork" title={<>ทางแยกในกราฟ</>} body={<>บางครั้งสถานีถัดไปขึ้นกับค่าในแฟ้ม ไม่ใช่เส้นตายตัว</>} visual={<Fork step="fork" />} />
       <Explain
         id="37-004"
         section={FORK}
         phase="know"
-        title={<>ทางแยกคือจุดที่กราฟถาม state</>}
-        body={<>กราฟอ่านแฟ้มก่อนแล้วเดินทางเดียว อีกทางไม่ทำงานเลย ไม่ใช่เดินทั้งสองทาง</>}
-        visual={<Fork step="fork" />}
+        title={<>ทางแยกคือจุดที่กราฟถามแฟ้ม</>}
+        body={<>ที่จุดนี้ไม่มีลูกศรตายตัว กราฟอ่านค่าใน state แล้วเลือกทางเดียว — อีกทางไม่ทำงานเลย</>}
+        visual={<Fork step="fork" mark="junction" />}
       />
       <Explain
         id="37-005"
         section={FORK}
         phase="know"
         title={<>ไล่ค่า 5 ผ่านทางแยก</>}
-        body={<>5 ไม่มากกว่า 10 ทางไปสถานี <C>small</C> ถูกเลือก; สถานี <C>big</C> ไม่ได้ทำงาน แฟ้มจึงได้ <C>label</C> เป็น 'ไม่เกิน 10'</>}
+        body={<>5 ไม่มากกว่า 10 ทางที่เลือกคือ <C>small</C>; <C>big</C> ไม่ได้ทำงาน แฟ้มจึงได้ <C>label</C> เป็น &apos;ไม่เกิน 10&apos;</>}
         visual={<Fork step="trace5" />}
       />
       <Example
         id="37-006"
         section={FORK}
-        phase="know"
-        title={<>ทางแยกสี่บรรทัดที่ทำงานจริง</>}
-        body={<><C>addConditionalEdges</C> วางอยู่ระหว่างสถานีกับประตู END; รันสองค่าออกสองทาง</>}
+        phase="example"
+        title={<>ทางแยกที่ทำงานจริง</>}
+        body={<><C>addConditionalEdges</C> เลือกสถานีแรกจากค่า <C>value</C>; <C>invoke</C> สองค่าออกสองทาง</>}
         snippet="run"
         lines={[[22, 26], [31, 32]]}
         highlight={[[24, 24]]}
       />
 
-      {/* ---------------- Topic 2: router ---------------- */}
-      <Topic id="37-007" section={ROUTER} topic="router" title={<>router: ฟังก์ชันที่ตอบว่าทางไหน</>} body={<>ใครตอบ และตอบด้วยอะไร</>} visual={<Fork step="ask" />} />
+      {/* ---------------- Topic 2: the router ---------------- */}
+      <Topic id="37-007" section={ROUTER} topic="router" title={<>router: ฟังก์ชันที่ตอบว่าทางไหน</>} body={<>ใครตอบว่าทางไหน และตอบด้วยอะไร</>} visual={<Fork step="router" />} />
       <Explain
         id="37-008"
         section={ROUTER}
         phase="know"
-        title={<>router คือป้ายทางแยกที่อ่านแฟ้ม</>}
-        body={<>เปิดแฟ้มอ่าน แล้วคืนชื่อทางหนึ่งชื่อ — ไม่ได้ทำงานอื่นและไม่เขียนอะไรลงแฟ้ม</>}
-        visual={<Fork step="ask" highlight="router" />}
+        title={<>router อ่านแฟ้มแล้วคืนชื่อทาง</>}
+        body={<>router รับ state ทั้งแฟ้ม แล้วคืนชื่อทางหนึ่งชื่อเป็น string — มันอ่านอย่างเดียว ไม่เขียนอะไรลงแฟ้ม</>}
+        visual={<Fork step="router" mark="router" />}
       />
       <Explain
         id="37-009"
         section={ROUTER}
-        phase="parts"
-        title={<>ต่อไป: 2 ชิ้นแรกของการเรียก</>}
-        body={<>ที่ตั้งทางแยก กับคนตอบ — ชิ้นที่ 3 (<C>pathMap</C>) อยู่หัวข้อถัดไป</>}
-        visual={<Flow steps={['1 source', '2 router']} />}
+        phase="know"
+        title={<>ไล่ค่า 20: router ตอบ big</>}
+        body={<>20 มากกว่า 10 router คืน <C>&apos;big&apos;</C> กราฟจึงพาไปสถานี <C>big</C> แล้วได้ <C>label</C> &apos;มากกว่า 10&apos;</>}
+        visual={<Fork step="trace20" />}
       />
       <Explain
         id="37-010"
         section={ROUTER}
         phase="parts"
-        title={<>ชิ้นที่ 1: source บอกว่าทางแยกอยู่ตรงไหน</>}
-        body={<>ใส่ชื่อสถานี ถ้าจะถามหลังสถานีนั้น หรือ <C>START</C> ถ้าจะถามตั้งแต่เปิดกราฟ — บทนี้ใช้ <C>START</C></>}
+        title={<>source บอกว่าทางแยกอยู่ตรงไหน</>}
+        body={<>ชิ้นแรกของ <C>addConditionalEdges</C>; ใส่ชื่อสถานีถ้าจะถามหลังสถานีนั้น หรือ <C>START</C> ถ้าถามตั้งแต่เปิดกราฟ — บทนี้ใช้ <C>START</C></>}
         visual={<SourcePick />}
       />
       <Anatomy
@@ -85,7 +84,7 @@ export default function Part37() {
         section={ROUTER}
         phase="parts"
         title={<>ชิ้นที่ 2: router อ่าน state แล้วตอบ</>}
-        body={<>ฟังก์ชันรับ state อ่าน <C>value</C> ส่วนที่เหลือคือ ternary ธรรมดา</>}
+        body={<>ฟังก์ชันรับ state อ่าน <C>value</C> แล้วเลือกชื่อทางด้วย ternary</>}
         pieces={[
           { text: '(state) => (', n: 1 },
           { text: 'state.value > 10', n: 2 },
@@ -94,54 +93,45 @@ export default function Part37() {
         ]}
         items={[<>รับ state ทั้งแฟ้ม</>, <>เงื่อนไขที่อ่านจากแฟ้ม</>, <>สองชื่อทางที่ตอบได้</>]}
       />
-      <Explain
+      <Error
         id="37-012"
         section={ROUTER}
         phase="watchout"
-        title={<>ต่อไป: จุดที่ทำให้ทางแยกพัง</>}
-        body={<>เรื่องเดียว อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>router คืน object แทนชื่อทาง</>}
+        symptom={<>error ว่าหาปลายทางไม่เจอ</>}
+        cause={<>router ไม่ใช่สถานี — คืนได้แค่ชื่อทาง</>}
+        fix={<>คืน <C>&apos;big&apos;</C> / <C>&apos;small&apos;</C>; ปล่อยให้สถานีเขียน <C>label</C></>}
+        visual={<Fork step="returnX" />}
       />
-      <Error
+      <Output
         id="37-013"
         section={ROUTER}
         phase="watchout"
-        title={<>router คืนของที่จะเขียนลงแฟ้ม</>}
-        symptom={<>ขึ้น error ว่าหาปลายทางไม่เจอ</>}
-        cause={<>router ไม่ใช่สถานี — คืนได้แค่ชื่อทาง</>}
-        fix={<>เขียน <C>label</C> ในสถานี</>}
-        visual={<Fork step="writeX" />}
-      />
-      <Output
-        id="37-014"
-        section={ROUTER}
-        phase="watchout"
         title={<>ของจริง: Branch condition returned …</>}
-        body={<>router คืน <C>{'{ label: … }'}</C> จึงไม่มีชื่อทางให้ไปต่อ</>}
+        body={<>router คืน <C>{'{ label: … }'}</C> จึงไม่มีชื่อทางให้ไปต่อ — พังตอน <C>invoke</C></>}
         snippet="branch"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัด stack ด้วย …</>}
+        notice={<>ผลจริง; ตัด stack ด้วย …</>}
       />
 
-      {/* ---------------- Topic 3: pathMap ---------------- */}
-      <Topic id="37-015" section={MAP} topic="pathmap" title={<>pathMap: ชื่อทางกับชื่อสถานี</>} body={<>ตารางที่บอกว่าชื่อทางไหนไปสถานีไหน</>} visual={<Fork step="names" />} />
+      {/* ---------------- Topic 3: the pathMap ---------------- */}
+      <Topic id="37-014" section={MAP} topic="pathmap" title={<>pathMap: ชื่อทางกับชื่อสถานี</>} body={<>ตารางที่บอกว่าชื่อทางไหนไปสถานีไหน</>} visual={<PathMap step="table" />} />
       <Explain
-        id="37-016"
+        id="37-015"
         section={MAP}
         phase="know"
         title={<>pathMap คือตารางแปลงชื่อ</>}
-        body={<>ซ้าย = ชื่อที่ router คืน ขวา = ชื่อสถานี; ถ้าตั้งชื่อทางให้ตรงกับชื่อสถานีอยู่แล้ว ไม่ต้องมีตาราง</>}
-        visual={<Fork step="names" highlight="table" />}
+        body={<>router ตอบเป็นชื่อทาง แต่กราฟต้องรู้ชื่อสถานี; <C>pathMap</C> แปลงชื่อทาง (ซ้าย) เป็นชื่อสถานี (ขวา)</>}
+        visual={<PathMap step="table" mark="table" />}
       />
-      <Explain
-        id="37-017"
+      <Focus
+        id="37-016"
         section={MAP}
-        phase="parts"
-        title={<>ต่อไป: 2 เรื่องของ pathMap</>}
-        body={<>ทำตารางหนึ่งแถวต่อหนึ่งทาง และดูว่าทุกทางมีปลายทางจริง</>}
-        visual={<Flow steps={['1 แถวในตาราง', '2 ปลายทางที่มีจริง']} />}
+        phase="know"
+        title={<>ถ้าชื่อตรงกัน ไม่ต้องมีตาราง</>}
+        body={<>pathMap ไม่บังคับ: ถ้า router คืนชื่อที่เป็นชื่อสถานีอยู่แล้ว เช่น <C>&apos;big&apos;</C> กับ <C>&apos;small&apos;</C> ละไว้ได้</>}
       />
       <Anatomy
-        id="37-018"
+        id="37-017"
         section={MAP}
         phase="parts"
         title={<>ชิ้นที่ 1: หนึ่งแถวต่อหนึ่งทาง</>}
@@ -156,79 +146,71 @@ export default function Part37() {
         items={[<>ชื่อทาง <C>big</C> ไปสถานี <C>big</C></>, <>ชื่อทาง <C>small</C> ไปสถานี <C>small</C></>]}
       />
       <Explain
-        id="37-019"
+        id="37-018"
         section={MAP}
         phase="parts"
         title={<>ชิ้นที่ 2: ทุกทางต้องมีปลายทางจริง</>}
-        body={<><C>pathMap</C> คือรายชื่อปลายทางทั้งหมด ถ้าทางไหนไม่มีสถานีรับ <C>compile</C> จะไม่ผ่าน</>}
-        visual={<Fork step="names" highlight="landing" />}
+        body={<><C>pathMap</C> คือรายชื่อปลายทางทั้งหมด; สถานีที่ไม่มีทางไปถึงทำให้ <C>compile</C> ไม่ผ่าน</>}
+        visual={<PathMap step="landing" mark="landing" />}
       />
-      <Explain
+      <Error
+        id="37-019"
+        section={MAP}
+        phase="watchout"
+        title={<>ชื่อทางที่ไม่มีสถานี: ไม่พัง แต่เงียบ</>}
+        symptom={<>ไม่มี error แต่ <C>label</C> เป็น <C>&apos;&apos;</C></>}
+        cause={<><C>&apos;big&apos;</C> ไม่ใช่ชื่อสถานี และไม่มี <C>pathMap</C></>}
+        fix={<>ตั้งชื่อทางให้ตรง หรือใส่ <C>pathMap</C></>}
+        visual={<PathMap step="silent" />}
+      />
+      <Output
         id="37-020"
         section={MAP}
         phase="watchout"
-        title={<>ต่อไป: 2 ทางที่ชื่อไม่ตรง</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ของจริง: ค่า 20 ไม่มีใครเดินไป</>}
+        body={<>ค่า 5 ถึง <C>small</C>; ค่า 20 ถูกส่งไป <C>&apos;big&apos;</C> ที่ไม่มีสถานี กราฟจึงจบเงียบ ๆ — <C>label</C> ยังเป็น <C>&apos;&apos;</C></>}
+        snippet="silent"
+        notice={<>ผลจริง (ไม่อยู่ใน repo)</>}
       />
       <Error
         id="37-021"
         section={MAP}
         phase="watchout"
-        title={<>ชื่อทางที่ไม่มีสถานี: ไม่พัง แต่เงียบ</>}
-        symptom={<>ไม่มี error แต่ <C>label</C> เป็น <C>''</C></>}
-        cause={<><C>'big'</C> ไม่ใช่ชื่อสถานี</>}
-        fix={<>ตั้งชื่อให้ตรง หรือใส่ <C>pathMap</C></>}
-        visual={<Fork step="badName" />}
+        title={<>pathMap ไม่ครบ: compile ไม่ผ่าน</>}
+        symptom={<><C>UnreachableNodeError</C>: Node <C>large</C> is not reachable.</>}
+        cause={<>ไม่มีทางไหนไปถึงสถานี <C>large</C></>}
+        fix={<>เพิ่มทางไป <C>large</C> หรือลบสถานีนั้น</>}
+        visual={<PathMap step="missingRow" />}
       />
       <Output
         id="37-022"
         section={MAP}
         phase="watchout"
-        title={<>ของจริง: ค่า 20 ไม่มีใครเดินไป</>}
-        body={<>ค่า 5 ทำงาน ค่า 20 เงียบ — <C>label</C> ยังเป็น <C>''</C></>}
-        snippet="silent"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
-      />
-      <Error
-        id="37-023"
-        section={MAP}
-        phase="watchout"
-        title={<>pathMap ไม่ครบ: ไม่ผ่านตั้งแต่ compile</>}
-        symptom={<><C>UnreachableNodeError</C>: Node large is not reachable</>}
-        cause={<>ไม่มีแถวไหนชี้ไปสถานี <C>large</C></>}
-        fix={<>ใส่ทุกทางที่ router คืนได้</>}
-        visual={<Fork step="missingRow" />}
-      />
-      <Output
-        id="37-024"
-        section={MAP}
-        phase="watchout"
         title={<>ของจริง: UnreachableNodeError</>}
-        body={<>ยังไม่ทัน <C>invoke</C> ก็ throw ตอน <C>compile()</C></>}
+        body={<>ยังไม่ทัน <C>invoke</C> ก็ throw ตอน <C>compile()</C> เพราะกราฟตรวจว่าทุกสถานีไปถึงได้</>}
         snippet="unreachable"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดคำอธิบายต่อท้ายกับ stack ด้วย …</>}
+        notice={<>ผลจริง; ตัดคำอธิบายต่อท้ายด้วย …</>}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="37-025"
+        id="37-023"
         section="Closing"
         title={<>ทางตรงหรือทางแยก</>}
         left={<><B>addEdge</B>: รู้แน่ว่าต่อไปสถานีไหนทุกครั้ง</>}
-        right={<><B>addConditionalEdges</B>: ต้องอ่านแฟ้มก่อนแล้วเลือก</>}
-        takeaway={<>อยากเขียน state พร้อมเลือกทาง ใช้ Command (Part 40)</>}
+        right={<><B>addConditionalEdges</B>: อ่าน state ก่อน แล้วเลือกหนึ่งทาง</>}
+        takeaway={<>ทางตายตัวใช้ addEdge; ขึ้นกับ state ใช้ทางแยก</>}
       />
       <Compare
-        id="37-026"
+        id="37-024"
         section="Closing"
         title={<>ครัวจริงกับกราฟนี้ต่างกันตรงไหน</>}
         left={<><B>ป้ายจริง</B>: ชี้ไปที่ที่ไม่มีในผังได้</>}
-        right={<><B>router</B>: คืนได้แค่ชื่อสถานีที่มีอยู่จริง</>}
+        right={<><B>กราฟ</B>: ไปต่อได้เฉพาะชื่อที่มีสถานีจริง</>}
         takeaway={<>ชื่อที่ไม่มีจึงเงียบ หรือไม่ผ่าน compile</>}
       />
       <Summary
-        id="37-027"
+        id="37-025"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
@@ -239,7 +221,7 @@ export default function Part37() {
         ]}
       />
       <Sources
-        id="37-028"
+        id="37-026"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -1,6 +1,7 @@
-// Part 8's own drawings: the LangChain waiter (config), the message handoff (Pass) and the AIMessage tray.
+// Part 8's own drawings: our hand-written layer against LangChain's, the llm config card,
+// the messages/invoke call and the AIMessage tray.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
@@ -14,7 +15,7 @@ function Svg({ w, h, label, children }: { w: number; h: number; label: string; c
 }
 
 function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
       {children}
@@ -22,262 +23,287 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
   );
 }
 
-function Badge({ seed, x, y, n }: { seed: string; x: number; y: number; n: number }) {
-  return (
-    <g>
-      <SketchEllipse seedKey={seed} cx={x} cy={y} w={26} h={26} stroke={roleColour('primary')} strokeWidth={2} fill={roleColour('primary')} fillStyle="solid" fillOpacity={1} />
-      <T x={x} y={y} size={18} fill="#ffffff" weight={700}>
-        {n}
-      </T>
-    </g>
-  );
-}
+type Tone = 'plain' | 'lit' | 'wrong' | 'muted';
 
-function Box({ seed, x, y, w, h, label, tone = 'plain', mono = false, dashed = false, size = 17 }: { seed: string; x: number; y: number; w: number; h: number; label: ReactNode; tone?: 'plain' | 'lit' | 'wrong' | 'ghost'; mono?: boolean; dashed?: boolean; size?: number }) {
-  const stroke = tone === 'lit' ? roleColour('accent') : tone === 'wrong' ? roleColour('danger') : tone === 'ghost' ? MUTED : INK;
+function Box(props: { seed: string; x: number; y: number; w: number; h: number; label?: string; children?: ReactNode; tone?: Tone; dashed?: boolean; mono?: boolean; size?: number }) {
+  const { seed, x, y, w, h, label, children, tone = 'plain', dashed = false, mono = false, size = 18 } = props;
+  const stroke = tone === 'lit' ? roleColour('accent') : tone === 'wrong' ? roleColour('danger') : tone === 'muted' ? MUTED : INK;
   return (
     <g>
-      <SketchRect seedKey={seed} x={x} y={y} w={w} h={h} rounded stroke={stroke} strokeWidth={tone === 'lit' || tone === 'wrong' ? 2.8 : 1.6} fill={tone === 'lit' ? roleColour('accent') : tone === 'wrong' ? roleColour('danger') : undefined} dashed={dashed || tone === 'ghost'} />
-      {typeof label === 'string' ? (
-        <T x={x + w / 2} y={y + h / 2} mono={mono} size={size} fill={tone === 'wrong' ? roleColour('danger') : tone === 'ghost' ? MUTED : INK} weight={tone === 'lit' || tone === 'wrong' ? 600 : undefined}>
-          {label}
-        </T>
-      ) : (
-        label
-      )}
+      <SketchRect
+        seedKey={seed}
+        x={x}
+        y={y}
+        w={w}
+        h={h}
+        rounded
+        stroke={stroke}
+        strokeWidth={tone === 'lit' || tone === 'wrong' ? 2.6 : 1.6}
+        fill={tone === 'lit' ? roleColour('accent') : tone === 'wrong' ? roleColour('danger') : undefined}
+        dashed={dashed || tone === 'muted'}
+      />
+      {children ??
+        (label ? (
+          <T x={x + w / 2} y={y + h / 2} mono={mono} size={size} weight={tone === 'lit' || tone === 'wrong' ? 600 : undefined} fill={tone === 'wrong' ? roleColour('danger') : tone === 'muted' ? MUTED : INK}>
+            {label}
+          </T>
+        ) : null)}
     </g>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// Waiter: the LangChain layer between our code and the kitchen. It grows: layer → config → both/limit.
+// Lanes: the same three boxes, twice. The top lane is what we wrote by hand in llmClient;
+// the bottom lane is what this Part uses instead. 'ours' leaves the bottom lane as a dashed gap.
 
-export type WaiterStep = 'layer' | 'model' | 'both' | 'limit';
-export type WaiterMark = 'waiter' | 'model' | 'key' | 'url' | 'temp';
+export function Lanes({ mode }: { mode: 'ours' | 'both' }) {
+  const lane = (y: number, middle: string, ghost: boolean) => (
+    <g>
+      <Box seed={`l/${y}/left`} x={8} y={y} w={120} h={52} label="โค้ดเรา" tone={ghost ? 'muted' : 'plain'} />
+      <Box seed={`l/${y}/mid`} x={172} y={y} w={128} h={52} label={middle} mono size={17} tone={ghost ? 'muted' : 'plain'} />
+      <Box seed={`l/${y}/right`} x={344} y={y} w={108} h={52} label="ครัว" tone={ghost ? 'muted' : 'plain'} />
+      {ghost ? null : (
+        <>
+          <SketchArrow seedKey={`l/${y}/out1`} x1={128} y1={y + 18} x2={168} y2={y + 18} stroke={INK} strokeWidth={1.8} />
+          <SketchArrow seedKey={`l/${y}/out2`} x1={300} y1={y + 18} x2={340} y2={y + 18} stroke={INK} strokeWidth={1.8} />
+          <SketchArrow seedKey={`l/${y}/back1`} x1={340} y1={y + 36} x2={304} y2={y + 36} stroke={MUTED} strokeWidth={1.6} />
+          <SketchArrow seedKey={`l/${y}/back2`} x1={168} y1={y + 36} x2={132} y2={y + 36} stroke={MUTED} strokeWidth={1.6} />
+        </>
+      )}
+    </g>
+  );
+  return (
+    <Svg w={460} h={330} label="ทางเดิมกับทางใหม่: โค้ดเราส่งให้ llmClient หรือ llm แล้วได้ JSON ดิบหรือ AIMessage กลับมา">
+      <T x={230} y={46} size={17} fill={MUTED}>
+        Part 1–7 · chat()
+      </T>
+      {lane(62, 'llmClient', false)}
+      <T x={16} y={138} size={16} fill={MUTED} anchor="start">
+        ← JSON ดิบ
+      </T>
+      <T x={230} y={186} size={17} fill={MUTED}>
+        Part 8 · llm.invoke()
+      </T>
+      {lane(202, 'llm', mode !== 'both')}
+      <T x={16} y={278} size={16} fill={MUTED} anchor="start">
+        ← AIMessage
+      </T>
+    </Svg>
+  );
+}
 
-const CONFIG_ROWS: { id: WaiterMark; label: string; y: number }[] = [
-  { id: 'model', label: 'model', y: 38 },
-  { id: 'key', label: 'apiKey', y: 60 },
-  { id: 'url', label: 'baseURL', y: 82 },
-  { id: 'temp', label: 'temperature', y: 104 },
+// ---------------------------------------------------------------------------------------------
+// Config: the four values ChatOpenAI holds. One row lights up per slide of the parts phase.
+
+export type ConfigField = 'model' | 'apiKey' | 'baseURL' | 'temperature';
+
+const ROWS: { id: ConfigField; y: number; value: string; note: string }[] = [
+  { id: 'model', y: 78, value: 'env.LLM_MODEL', note: 'เชฟ' },
+  { id: 'apiKey', y: 122, value: 'env.API_KEY', note: 'บัตร' },
+  { id: 'baseURL', y: 166, value: 'env.BASE_URL', note: 'ทางเข้า' },
+  { id: 'temperature', y: 210, value: '0', note: 'คงที่' },
 ];
 
-export function Waiter({ step, highlight }: { step: WaiterStep; highlight?: WaiterMark }) {
-  if (step === 'both') {
-    const row = (y: number, withWaiter: boolean) => (
-      <g>
-        <Box seed={`w/b/code/${y}`} x={8} y={y} w={96} h={52} label="โค้ดเรา" size={18} />
-        {withWaiter ? <Box seed="w/b/waiter" x={178} y={y - 14} w={116} h={80} label={<><T x={236} y={y + 4} size={18} weight={600}>LangChain</T><T x={236} y={y + 28} size={17} fill={MUTED}>พนักงาน</T></>} /> : null}
-        <Box seed={`w/b/kitchen/${y}`} x={376} y={y} w={96} h={52} label="ครัว" size={18} />
-        <SketchArrow seedKey={`w/b/a1/${y}`} x1={106} y1={y + 26} x2={withWaiter ? 174 : 372} y2={y + 26} stroke={INK} strokeWidth={1.8} dashed={!withWaiter} />
-        {withWaiter ? <SketchArrow seedKey={`w/b/a2/${y}`} x1={296} y1={y + 26} x2={372} y2={y + 26} stroke={INK} strokeWidth={1.8} /> : null}
-      </g>
-    );
-    return (
-      <Svg w={480} h={330} label="ทางเดิม axios ตรงไปครัว กับทางใหม่ผ่านพนักงาน LangChain">
-        {row(42, false)}
-        <T x={240} y={20} size={18} fill={MUTED}>llmClient: JSON ดิบ</T>
-        {row(222, true)}
-        <T x={240} y={308} size={18} fill={MUTED}>LangChain: AIMessage</T>
-      </Svg>
-    );
-  }
-
-  const config = step === 'model';
-  const limit = step === 'limit';
+export function Config({ highlight }: { highlight?: ConfigField | 'all' }) {
+  const whole = highlight === 'all';
   return (
-    <Svg w={480} h={330} label={config ? 'พนักงาน LangChain กับสมุดโน้ต config สี่บรรทัด' : 'พนักงาน LangChain รับใบสั่งจากโค้ดเราไปครัว'}>
-      {/* config card */}
-      {config ? (
-        <>
-          <SketchRect seedKey="w/card" x={110} y={4} w={260} h={112} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={124} y={18} anchor="start" size={18} fill={MUTED} mono>config</T>
-          {CONFIG_ROWS.map((row) => {
-            const lit = highlight === row.id;
-            return (
-              <g key={row.id}>
-                {lit ? <SketchRect seedKey={`w/row/${row.id}`} x={118} y={row.y - 10} w={244} h={20} rounded stroke={roleColour('accent')} strokeWidth={2.4} fill={roleColour('accent')} /> : null}
-                <T x={126} y={row.y} anchor="start" size={18} mono weight={lit ? 600 : undefined} fill={lit ? INK : INK}>
-                  {row.label}
-                </T>
-              </g>
-            );
-          })}
-        </>
-      ) : null}
-
-      {/* our code, waiter, kitchen */}
-      <Box seed="w/code" x={8} y={128} w={96} h={64} label="โค้ดเรา" />
-      <Box seed="w/waiter" x={176} y={122} w={116} h={84} label={<><T x={234} y={154} size={18} weight={highlight === 'waiter' ? 700 : 600}>LangChain</T><T x={234} y={180} size={17} fill={MUTED}>พนักงาน</T></>} tone={highlight === 'waiter' ? 'lit' : 'plain'} />
-      <Box seed="w/kitchen" x={372} y={128} w={100} h={64} label="ครัว (LLM)" size={18} />
-
-      {/* the order goes right, the answer comes back */}
-      <SketchArrow seedKey="w/out" x1={106} y1={150} x2={172} y2={150} stroke={INK} strokeWidth={1.8} />
-      <SketchArrow seedKey="w/back" x1={172} y1={184} x2={106} y2={184} stroke={MUTED} strokeWidth={1.6} />
-      <SketchArrow seedKey="w/out2" x1={294} y1={150} x2={368} y2={150} stroke={INK} strokeWidth={1.8} />
-      <SketchArrow seedKey="w/back2" x1={368} y1={184} x2={294} y2={184} stroke={MUTED} strokeWidth={1.6} />
-      {!config ? (
-        <>
-          <T x={139} y={104} size={18} fill={MUTED}>messages</T>
-          <T x={139} y={224} size={18} fill={MUTED}>AIMessage</T>
-        </>
-      ) : null}
-
-      {limit ? (
-        <>
-          <SketchEllipse seedKey="w/bubble" cx={240} cy={54} w={210} h={64} stroke={roleColour('danger')} strokeWidth={2} />
-          <T x={240} y={54} size={18} fill={roleColour('danger')} weight={600}>จำบทสนทนาไม่ได้</T>
-          <SketchLine seedKey="w/bubble-tail" x1={240} y1={86} x2={240} y2={120} stroke={roleColour('danger')} dashed />
-          <T x={240} y={252} size={18} fill={MUTED}>ไม่ใช่คนทำอาหาร</T>
-        </>
-      ) : null}
-    </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Pass: the messages stack and the invoke call. States add one piece: slip → array → call → await → wrong.
-
-export type PassStep = 'call' | 'human' | 'stack' | 'invoke' | 'await' | 'body' | 'promise';
-
-function Slip({ x, y, w, h, label, tone = 'plain', mono = true }: { x: number; y: number; w: number; h: number; label: ReactNode; tone?: 'plain' | 'lit' | 'ghost' | 'wrong'; mono?: boolean }) {
-  const stroke = tone === 'lit' ? roleColour('accent') : tone === 'ghost' ? MUTED : tone === 'wrong' ? roleColour('danger') : INK;
-  return (
-    <g>
-      <SketchRect seedKey={`p/slip/${x}/${y}/${label}`} x={x} y={y} w={w} h={h} rounded stroke={stroke} strokeWidth={tone === 'lit' || tone === 'wrong' ? 2.6 : 1.6} fill={tone === 'lit' ? roleColour('accent') : tone === 'wrong' ? roleColour('danger') : undefined} dashed={tone === 'ghost'} />
-      <T x={x + w / 2} y={y + h / 2} mono={mono} size={18} weight={tone === 'lit' || tone === 'wrong' ? 600 : undefined} fill={tone === 'ghost' ? MUTED : INK}>
-        {label}
+    <Svg w={460} h={330} label="llm (ChatOpenAI) เก็บค่าสี่อย่าง แล้วส่งทุก request ให้ครัว">
+      <SketchRect seedKey="c/card" x={16} y={14} w={428} h={220} rounded stroke={whole ? roleColour('accent') : INK} strokeWidth={whole ? 2.8 : 1.8} />
+      <T x={34} y={38} size={19} weight={700} mono anchor="start">
+        llm
       </T>
-    </g>
-  );
-}
-
-export function Pass({ step }: { step: PassStep }) {
-  const wrong = step === 'body' || step === 'promise';
-  return (
-    <Svg w={480} h={330} label="โค้ดเราส่ง messages ให้พนักงาน LangChain แล้วรอ AIMessage กลับมา">
-      {/* the base scene */}
-      <Box seed="p/code" x={8} y={124} w={96} h={64} label="โค้ดเรา" />
-      <Box seed="p/waiter" x={176} y={112} w={116} h={88} label={<><T x={234} y={146} size={18} weight={600}>LangChain</T><T x={234} y={172} size={17} fill={MUTED}>พนักงาน</T></>} />
-      <Box seed="p/kitchen" x={372} y={124} w={100} h={64} label="ครัว (LLM)" size={18} />
-      <SketchArrow seedKey="p/out" x1={106} y1={152} x2={172} y2={152} stroke={INK} strokeWidth={1.8} />
-      <SketchArrow seedKey="p/out2" x1={294} y1={152} x2={368} y2={152} stroke={INK} strokeWidth={1.8} />
-      <SketchArrow seedKey="p/back" x1={368} y1={184} x2={294} y2={184} stroke={MUTED} strokeWidth={1.6} />
-      <SketchArrow seedKey="p/back2" x1={172} y1={184} x2={106} y2={184} stroke={MUTED} strokeWidth={1.6} />
-      <T x={139} y={110} size={18} fill={MUTED}>messages</T>
-
-      {/* the slip(s) above */}
-      {step === 'call' || step === 'human' ? (
-        <Slip x={124} y={26} w={224} h={34} label={step === 'human' ? 'human · สวัสดี' : 'HumanMessage'} tone={step === 'human' ? 'lit' : 'plain'} />
-      ) : null}
-      {step === 'stack' ? (
-        <>
-          <Slip x={124} y={14} w={210} h={26} label="1  human" tone="lit" />
-          <Slip x={124} y={44} w={210} h={26} label="2  …" tone="ghost" />
-          <Slip x={124} y={74} w={210} h={26} label="3  …" tone="ghost" />
-        </>
-      ) : null}
-      {step === 'invoke' ? (
-        <>
-          <Slip x={124} y={36} w={224} h={34} label="HumanMessage" tone="lit" />
-          <SketchArrow seedKey="p/invoke" x1={348} y1={53} x2={294} y2={106} stroke={roleColour('accent')} strokeWidth={2.2} />
-          <T x={366} y={78} size={18} fill={MUTED} mono>invoke</T>
-        </>
-      ) : null}
-      {step === 'await' ? (
-        <>
-          <Slip x={124} y={26} w={224} h={34} label="HumanMessage" />
-          <SketchEllipse seedKey="p/clock" cx={62} cy={260} w={54} h={54} stroke={roleColour('accent')} strokeWidth={2.2} />
-          <SketchLine seedKey="p/hand1" x1={62} y1={260} x2={62} y2={244} stroke={roleColour('accent')} strokeWidth={2} />
-          <SketchLine seedKey="p/hand2" x1={62} y1={260} x2={74} y2={268} stroke={roleColour('accent')} strokeWidth={2} />
-          <T x={62} y={298} size={18} fill={roleColour('accent')} weight={600}>await</T>
-          <T x={380} y={226} size={18} fill={MUTED}>ยังไม่มา</T>
-        </>
-      ) : null}
-      {step === 'body' ? (
-        <>
-          <Box seed="p/body" x={112} y={18} w={252} h={76} label={<><T x={238} y={44} size={18} mono>{'{ model, messages }'}</T><T x={238} y={70} size={18} fill={roleColour('danger')} weight={600}>ไม่ใช่ messages array</T></>} tone="wrong" />
-          <SketchLine seedKey="p/x1" x1={224} y1={112} x2={252} y2={140} stroke={roleColour('danger')} strokeWidth={3} />
-          <SketchLine seedKey="p/x2" x1={252} y1={112} x2={224} y2={140} stroke={roleColour('danger')} strokeWidth={3} />
-        </>
-      ) : null}
-
-      {/* the reply tray */}
-      {step === 'promise' ? (
-        <Box seed="p/promise" x={268} y={244} w={192} h={50} label={<><T x={364} y={260} size={18} mono>Promise</T><T x={364} y={282} size={18} mono>{'{ <pending> }'}</T></>} tone="wrong" />
-      ) : step === 'body' ? (
-        <Box seed="p/body-tray" x={282} y={244} w={170} h={46} label="ไม่ถึง AIMessage" tone="wrong" size={18} />
-      ) : (
-        <Box seed="p/tray" x={300} y={244} w={152} h={46} label="AIMessage" size={18} />
-      )}
-      <SketchLine seedKey="p/tray-line" x1={426} y1={188} x2={426} y2={244} stroke={MUTED} dashed={wrong} />
-      <SketchArrow seedKey="p/tray-back" x1={298} y1={268} x2={108} y2={268} stroke={wrong ? roleColour('danger') : MUTED} strokeWidth={wrong ? 2.2 : 1.6} dashed={wrong} />
-
-      {step === 'call' || step === 'human' ? (
-        <SketchArrow seedKey="p/slip-to" x1={348} y1={44} x2={294} y2={108} stroke={roleColour('accent')} strokeWidth={2} />
-      ) : null}
-    </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// ReplyTray: the AIMessage as a tray with content, usage_metadata and tool_calls.
-
-export type TrayStep = 'reply' | 'content' | 'usage' | 'tools' | 'axios' | 'usageKeys';
-
-export function ReplyTray({ step }: { step: TrayStep }) {
-  const lit = (id: 'content' | 'usage' | 'tools') => (step === id ? 'lit' as const : 'plain' as const);
-  const danger = roleColour('danger');
-  return (
-    <Svg w={480} h={330} label="AIMessage เป็นถาดสามช่อง: content, usage_metadata, tool_calls">
-      {step === 'axios' ? (
-        <>
-          <Box seed="r/axios" x={54} y={4} w={270} h={38} label="response.data.choices" tone="wrong" mono size={18} />
-          <SketchLine seedKey="r/x1" x1={330} y1={12} x2={368} y2={50} stroke={danger} strokeWidth={3} />
-          <SketchLine seedKey="r/x2" x1={368} y1={12} x2={330} y2={50} stroke={danger} strokeWidth={3} />
-          <T x={404} y={30} size={18} fill={danger} weight={600}>ไม่มี</T>
-        </>
-      ) : null}
-      {step === 'usageKeys' ? (
-        <>
-          <Box seed="r/oldkeys" x={248} y={4} w={220} h={44} label={<><T x={358} y={20} size={17} mono>prompt_tokens</T><T x={358} y={38} size={17} mono>completion_tokens</T></>} tone="wrong" />
-        </>
-      ) : null}
-
-      <SketchRect seedKey="r/tray" x={30} y={64} w={420} h={240} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={44} y={84} anchor="start" size={18} mono weight={700}>AIMessage</T>
-
-      <Box seed="r/content" x={50} y={104} w={180} h={86} label={<><T x={140} y={120} size={18} mono weight={600}>content</T><T x={140} y={158} size={18}>ข้อความตอบ</T></>} tone={lit('content')} />
-      <Box seed="r/usage" x={250} y={104} w={180} h={86} label={<><T x={340} y={120} size={18} mono weight={600}>usage_metadata</T><T x={340} y={150} size={18}>input · output</T><T x={340} y={174} size={18}>total_tokens</T></>} tone={step === 'usageKeys' ? 'wrong' : lit('usage')} />
-      <Box seed="r/tools" x={50} y={206} w={380} h={78} label={<><T x={240} y={222} size={18} mono weight={600}>tool_calls</T><T x={240} y={250} size={18}>[]</T><T x={240} y={272} size={18} fill={MUTED}>ยังไม่มี tool</T></>} tone={lit('tools')} />
-    </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Stack: steps one under the other, each joined to the next by an arrow down.
-
-export function Stack({ steps, highlight, mono = false }: { steps: string[]; highlight?: number; mono?: boolean }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 22;
-  const H = 20 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <Svg w={W} h={H} label={steps.join(' → ')}>
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        const on = highlight === index;
+      <T x={76} y={38} size={16} fill={MUTED} mono anchor="start">
+        ChatOpenAI
+      </T>
+      {ROWS.map((row) => {
+        const lit = highlight === row.id;
         return (
-          <g key={index}>
-            <SketchRect seedKey={`st/${index}`} x={36} y={y} w={W - 72} h={BOX} rounded stroke={on ? accent : INK} strokeWidth={on ? 2.8 : 1.6} fill={on ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono={mono} size={18} weight={on ? 600 : undefined}>
-              {step}
+          <g key={row.id}>
+            {lit ? <SketchRect seedKey={`c/row/${row.id}`} x={24} y={row.y - 17} w={412} h={34} rounded stroke={roleColour('accent')} strokeWidth={2.4} fill={roleColour('accent')} /> : null}
+            <T x={36} y={row.y} size={17} mono anchor="start" weight={lit ? 600 : undefined}>
+              {row.id}
             </T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
+            <T x={336} y={row.y} size={16} mono anchor="end" fill={MUTED}>
+              {row.value}
+            </T>
+            <T x={428} y={row.y} size={16} anchor="end" fill={MUTED}>
+              {row.note}
+            </T>
           </g>
         );
       })}
+      <SketchArrow seedKey="c/down" x1={230} y1={236} x2={230} y2={256} stroke={MUTED} strokeWidth={1.6} />
+      <T x={240} y={246} size={16} fill={MUTED} anchor="start">
+        ทุก request
+      </T>
+      <Box seed="c/kitchen" x={170} y={262} w={120} h={46} label="ครัว" />
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Call: one message goes right, one AIMessage comes back. Each step adds one thing: the message,
+// the array around it, the invoke arrow, the wait, and the two ways it breaks.
+
+export type CallStep = 'base' | 'whole' | 'message' | 'list' | 'invoke' | 'await' | 'body' | 'promise';
+
+export function Call({ step }: { step: CallStep }) {
+  const wrong = step === 'body' || step === 'promise';
+  const pending = step === 'await' || step === 'promise';
+  return (
+    <Svg w={460} h={330} label="โค้ดเราเรียก llm.invoke ด้วย array ของ messages แล้วได้ AIMessage กลับมา">
+      <Box seed="k/code" x={8} y={150} w={104} h={56} label="โค้ดเรา" size={17} />
+      <Box seed="k/llm" x={176} y={140} w={110} h={76} label="llm" mono size={17} />
+      <Box seed="k/kitchen" x={348} y={150} w={104} h={56} size={17}>
+        <T x={400} y={170} size={18}>
+          ครัว
+        </T>
+        <T x={400} y={192} size={16} fill={MUTED}>
+          LLM
+        </T>
+      </Box>
+      <SketchArrow seedKey="k/out1" x1={112} y1={170} x2={172} y2={170} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="k/out2" x1={286} y1={170} x2={344} y2={170} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="k/back1" x1={344} y1={196} x2={290} y2={196} stroke={MUTED} strokeWidth={1.6} />
+      <SketchArrow seedKey="k/back2" x1={172} y1={196} x2={116} y2={196} stroke={MUTED} strokeWidth={1.6} />
+
+      {/* the message, above the call */}
+      {step === 'body' ? (
+        <>
+          <Box seed="k/body" x={96} y={24} w={264} h={76} tone="wrong">
+            <T x={228} y={50} size={17} mono weight={600} fill={roleColour('danger')}>
+              {'{ model, messages }'}
+            </T>
+            <T x={228} y={78} size={16} fill={roleColour('danger')}>
+              body ไม่ใช่ messages
+            </T>
+          </Box>
+          <SketchLine seedKey="k/x1" x1={218} y1={108} x2={242} y2={132} stroke={roleColour('danger')} strokeWidth={3} />
+          <SketchLine seedKey="k/x2" x1={242} y1={108} x2={218} y2={132} stroke={roleColour('danger')} strokeWidth={3} />
+        </>
+      ) : (
+        <>
+          {step === 'list' ? <SketchRect seedKey="k/array" x={98} y={26} w={260} h={68} rounded stroke={roleColour('accent')} strokeWidth={2.2} dashed /> : null}
+          <Box seed="k/slip" x={120} y={38} w={216} h={44} label="HumanMessage" mono size={17} tone={step === 'message' ? 'lit' : 'plain'} />
+          {step === 'message' ? (
+            <T x={352} y={60} size={16} mono anchor="start" fill={MUTED}>
+              role: user
+            </T>
+          ) : null}
+          {step === 'list' ? (
+            <>
+              <T x={46} y={60} size={17}>
+                array
+              </T>
+              <SketchArrow seedKey="k/array-in" x1={74} y1={60} x2={94} y2={60} stroke={INK} strokeWidth={1.8} />
+            </>
+          ) : null}
+          {step === 'invoke' ? (
+            <>
+              <SketchArrow seedKey="k/invoke" x1={340} y1={76} x2={258} y2={134} stroke={roleColour('accent')} strokeWidth={2.4} />
+              <T x={356} y={102} size={16} mono anchor="start" fill={roleColour('accent')} weight={600}>
+                invoke
+              </T>
+            </>
+          ) : null}
+        </>
+      )}
+
+      {/* the reply: the kitchen answers down into the tray, the tray hands it back to our code */}
+      <SketchLine seedKey="k/down" x1={400} y1={206} x2={400} y2={277} stroke={MUTED} strokeWidth={1.6} dashed={pending} />
+      <SketchArrow seedKey="k/into-tray" x1={400} y1={277} x2={252} y2={277} stroke={MUTED} strokeWidth={1.6} dashed={pending} />
+      <SketchArrow seedKey="k/up" x1={60} y1={250} x2={60} y2={212} stroke={wrong ? roleColour('danger') : MUTED} strokeWidth={wrong ? 2.2 : 1.6} dashed={wrong} />
+      {step === 'await' ? (
+        <T x={392} y={240} size={16} mono anchor="end" fill={MUTED}>
+          Promise
+        </T>
+      ) : null}
+      {step === 'promise' ? (
+        <Box seed="k/promise" x={8} y={252} w={240} h={50} tone="wrong">
+          <T x={128} y={268} size={16} mono fill={roleColour('danger')} weight={600}>
+            Promise
+          </T>
+          <T x={128} y={290} size={16} mono fill={roleColour('danger')}>
+            {'{ <pending> }'}
+          </T>
+        </Box>
+      ) : step === 'body' ? (
+        <Box seed="k/tray" x={8} y={252} w={240} h={50} label="ไม่ถึง AIMessage" tone="muted" size={17} />
+      ) : step === 'await' ? (
+        <Box seed="k/tray" x={8} y={252} w={240} h={50} label="ยังไม่เสร็จ" tone="muted" size={17} />
+      ) : (
+        <Box seed="k/tray" x={8} y={252} w={240} h={50} label="AIMessage" mono size={17} tone={step === 'whole' ? 'lit' : 'plain'} />
+      )}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reply: the AIMessage as one object with three fields, and the two names a learner from the
+// axios lessons looks for that are not in it.
+
+export type ReplyField = 'content' | 'usage' | 'tools';
+
+export function Reply({ highlight, wrong }: { highlight?: ReplyField | 'all'; wrong?: 'axios' | 'oldKeys' }) {
+  const tone = (field: ReplyField): Tone => (highlight === field ? 'lit' : 'plain');
+  const whole = highlight === 'all';
+  return (
+    <Svg w={460} h={330} label="AIMessage มีสามช่อง: content, usage_metadata และ tool_calls">
+      <SketchRect seedKey="r/tray" x={16} y={14} w={428} h={252} rounded stroke={whole ? roleColour('accent') : INK} strokeWidth={whole ? 2.8 : 1.8} />
+      <T x={36} y={44} size={19} mono weight={700} anchor="start" fill={whole ? roleColour('accent') : INK}>
+        AIMessage
+      </T>
+
+      <Box seed="r/content" x={32} y={66} w={190} h={116} tone={tone('content')}>
+        <T x={127} y={112} size={17} mono weight={600}>
+          content
+        </T>
+        <T x={127} y={138} size={16}>
+          ข้อความตอบ
+        </T>
+      </Box>
+      <Box seed="r/usage" x={238} y={66} w={190} h={116} tone={tone('usage')}>
+        <T x={333} y={86} size={16} mono weight={600}>
+          usage_metadata
+        </T>
+        <T x={333} y={112} size={16} mono>
+          input_tokens
+        </T>
+        <T x={333} y={138} size={16} mono>
+          output_tokens
+        </T>
+        <T x={333} y={164} size={16} mono>
+          total_tokens
+        </T>
+      </Box>
+      <Box seed="r/tools" x={32} y={192} w={396} h={58} tone={tone('tools')}>
+        <T x={230} y={213} size={17} mono weight={600}>
+          tool_calls: []
+        </T>
+        <T x={230} y={239} size={16} fill={MUTED}>
+          ยังไม่ประกาศ tool
+        </T>
+      </Box>
+
+      {wrong === 'axios' ? (
+        <>
+          <Box seed="r/axios" x={36} y={278} w={280} h={40} tone="wrong" label="response.data.choices" mono size={16} />
+          <T x={376} y={298} size={16} fill={roleColour('danger')} weight={600}>
+            ไม่มีช่องนี้
+          </T>
+        </>
+      ) : null}
+      {wrong === 'oldKeys' ? (
+        <>
+          <SketchRect seedKey="r/old" x={28} y={278} w={404} h={40} rounded stroke={roleColour('danger')} strokeWidth={2.2} dashed />
+          <T x={140} y={298} size={16} mono fill={roleColour('danger')}>
+            prompt_tokens
+          </T>
+          <T x={316} y={298} size={16} mono fill={roleColour('danger')}>
+            completion_tokens
+          </T>
+        </>
+      ) : null}
     </Svg>
   );
 }

@@ -4,17 +4,17 @@ export const meta: PartMeta = {
   "course": "llm-api",
   "part": 79,
   "slug": "content-blocks",
-  "title": "contentBlocks: อ่านคำตอบเป็นบล็อกมีชนิด",
+  "title": "contentBlocks: อ่านคำตอบเป็นบล็อกที่มีชนิด",
   "language": "th",
-  "slideCount": 28
+  "slideCount": 25
 };
 
 export const topics: Topics = {
   "topics": [
     {
       "id": "blocks",
-      "section": "contentBlocks: กองของที่ติดป้ายชนิด",
-      "title": "contentBlocks: กองของที่ติดป้ายชนิด",
+      "section": "contentBlocks: เปิดคำตอบดูทีละชิ้น",
+      "title": "contentBlocks: เปิดคำตอบดูทีละชิ้น",
       "components": [
         "content",
         "contentBlocks",

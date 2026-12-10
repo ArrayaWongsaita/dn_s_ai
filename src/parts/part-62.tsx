@@ -1,11 +1,9 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { NoteBoard, Stack } from '../visuals/part-62';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Steps, Summary, Topic } from '../components';
+import { Branch, Gate, Note, TwoSources } from '../visuals/part-62';
 import { listings, meta, outputs, topics } from './part-62.data';
 
-const DYNAMIC = 'system prompt ที่ไม่คงที่';
 const MIDDLEWARE = 'dynamicSystemPromptMiddleware';
 const SOURCES = 'ข้อมูลจาก context หรือ state';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 
 export default function Part62() {
   return (
@@ -15,233 +13,286 @@ export default function Part62() {
         id="62-001"
         section="Opening"
         title={<>system prompt เปลี่ยนตามบริบท</>}
-        body={<>จบ Part นี้ คุณใช้ middleware ที่แต่ง system prompt ใหม่ก่อนเรียกโมเดลทุกครั้ง จาก context หรือ state ได้</>}
+        body={<>จบ Part นี้ คุณจะให้ agent เขียน system prompt ใหม่ก่อนถึงครัวทุกครั้ง โดยอ่านจากข้อมูลที่ส่งมากับเที่ยวนั้น</>}
       />
       <Explain
         id="62-002"
         section="Opening"
-        title={<>โน้ตถึงเชฟถูกเขียนครั้งเดียว</>}
-        body={<><C>createAgent</C> กับ <C>systemPrompt</C> คือโน้ตแผ่นเดียวหน้าครัว ทุกโต๊ะได้ข้อความเดียวกันทุกครั้งที่เรียก (Part 10, 15)</>}
-        visual={<NoteBoard step="static" />}
+        title={<>system prompt คือโน้ตที่ครัวอ่านทุกเที่ยว</>}
+        body={
+          <>
+            <C>createAgent({'{ systemPrompt }'})</C> วางโน้ตแผ่นเดียวไว้ในครัว (LLM) ครัวอ่านโน้ตเดิมทุกครั้ง ไม่ว่าโต๊ะไหนถาม (Part 10, 15)
+          </>
+        }
+        visual={<Note step="fixed" />}
       />
       <Explain
         id="62-003"
         section="Opening"
-        title={<>วันนี้: โน้ตใหม่ก่อนถึงครัว</>}
-        body={<>middleware อ่านการ์ดหรือกองใบสั่ง แล้วคำนวณข้อความ system ใหม่ทุกเที่ยว — agent ตัวเดิมจึงตอบคนละภาษาได้</>}
-        visual={<Flow steps={['โน้ตเดิม', 'ด่านเขียนโน้ต', 'ครัว']} />}
+        title={<>โน้ตแผ่นเดียวตอบได้ภาษาเดียว</>}
+        body={<>โต๊ะ A ถามไทย โต๊ะ B ถามอังกฤษ แต่โน้ตสั่งให้ตอบไทยทั้งคู่ — โต๊ะ B จึงได้คำตอบผิดภาษา</>}
+        visual={<Note step="tables" />}
+      />
+      <Explain
+        id="62-004"
+        section="Opening"
+        title={<>เขียนโน้ตใหม่ทุกครั้งก่อนครัวอ่าน</>}
+        body={<>ก่อนเรียกโมเดล อ่านการ์ดของครั้งนั้น แล้วใช้ข้อความที่เลือกได้เป็น system prompt — สองโต๊ะจึงได้สองโน้ต</>}
+        visual={<Note step="two" />}
       />
 
-      {/* ---------------- Topic 1: dynamic ---------------- */}
-      <Topic id="62-004" section={DYNAMIC} topic="dynamic" title={<>system prompt ที่ไม่คงที่</>} body={<>โน้ตแผ่นเดียวใช้ทุกโต๊ะไม่ได้</>} visual={<NoteBoard step="static" />} />
-      <Explain
+      {/* ---------------- Topic 1: the gate ---------------- */}
+      <Topic
         id="62-005"
-        section={DYNAMIC}
-        phase="know"
-        title={<>โน้ตแผ่นเดียว ตอบได้ภาษาเดียว</>}
-        body={<>โต๊ะ A ถามไทย โต๊ะ B ถามอังกฤษ แต่โน้ตยังเป็นภาษาเดิม — โต๊ะ B จึงไม่ได้คำสั่งภาษาอังกฤษ</>}
-        visual={<NoteBoard step="tables" />}
+        section={MIDDLEWARE}
+        topic="middleware"
+        title={<>ด่านที่เขียนโน้ตใหม่</>}
+        body={<>ด่านนี้ยืนอยู่ระหว่างโต๊ะกับครัว และเขียนโน้ตใหม่ก่อนครัวอ่าน</>}
+        visual={<Gate step="gate" />}
       />
       <Explain
         id="62-006"
-        section={DYNAMIC}
-        phase="know"
-        title={<>เขียนโน้ตใหม่ทุกครั้งที่โมเดลจะตอบ</>}
-        body={<>ก่อนเรียกโมเดลแต่ละครั้ง อ่านว่าลูกค้าภาษาอะไร แล้วเลือกข้อความ th/en — สองเที่ยว สองโน้ต</>}
-        visual={<NoteBoard step="dynamic" />}
-      />
-
-      {/* ---------------- Topic 2: middleware ---------------- */}
-      <Topic id="62-007" section={MIDDLEWARE} topic="middleware" title={<>ด่าน dynamic system prompt</>} body={<>ด่านนี้เขียนโน้ตใหม่ก่อนถึงครัว</>} visual={<NoteBoard step="gate" />} />
-      <Explain
-        id="62-008"
         section={MIDDLEWARE}
         phase="know"
-        title={<>แบบสำเร็จรูปของด่านใน Part 27</>}
-        body={<>Part 27 เขียน <C>wrapModelCall</C> แก้ <C>systemMessage</C> เอง; ฟังก์ชันนี้ทำงานเดียวกัน — เรียก fn ก่อนทุกครั้งแล้วต่อท้าย</>}
-        visual={<NoteBoard step="gate" lit />}
+        title={<>middleware คือด่านก่อนถึงครัว</>}
+        body={
+          <>
+            โค้ดเราวางด่านขวางทางไปครัว ด่านได้ใบสั่งของเที่ยวนั้นก่อนใคร — ใส่ไว้ใน <C>middleware: [...]</C> ของ <C>createAgent</C> (Part 23, 27)
+          </>
+        }
+        visual={<Gate step="card" />}
       />
       <Code
-        id="62-009"
+        id="62-007"
         section={MIDDLEWARE}
         phase="know"
-        title={<>สร้าง middleware ด้วยฟังก์ชันเดียว</>}
-        body={<>ห่อฟังก์ชัน <C>(state, runtime)</C> เป็น middleware; ไม่มี <C>systemPrompt</C> เดิม ข้อความนี้จึงเป็น system message ทั้งหมด</>}
+        title={<>ทำด่านจากฟังก์ชันที่คืนข้อความ</>}
+        body={
+          <>
+            ห่อฟังก์ชันที่รับ <C>(state, runtime)</C> ด้วย <C>{MIDDLEWARE}</C> — ข้อความที่คืนกลายเป็น system prompt ของเที่ยวนั้น
+          </>
+        }
         snippet="lesson"
         lines={[[20, 28]]}
         highlight={[[26, 26]]}
       />
+      <Code
+        id="62-008"
+        section={MIDDLEWARE}
+        phase="parts"
+        title={<>ชิ้นที่ 1: contextSchema บอกว่าการ์ดมีอะไร</>}
+        body={
+          <>
+            แบบ Part 22 — <C>z.object</C> ช่องเดียว <C>language</C> เลือกได้ <C>th</C> หรือ <C>en</C>; <C>type Context</C> ให้ TS รู้จักการ์ดใบนี้
+          </>
+        }
+        snippet="lesson"
+        lines={[[14, 18]]}
+        highlight={[[15, 15]]}
+      />
       <Explain
+        id="62-009"
+        section={MIDDLEWARE}
+        phase="parts"
+        title={<>ชิ้นที่ 1 ใช้ยังไง: การ์ดที่ด่านอ่าน</>}
+        body={
+          <>
+            <C>runtime.context</C> คือการ์ดที่ส่งมากับ <C>invoke</C> ครั้งนั้น (Part 22) — ด่านจึงรู้ว่าครั้งนี้อ่านภาษาไหน โดยไม่ต้องเดาจากข้อความ
+          </>
+        }
+        visual={<Gate step="card" lit="card" />}
+      />
+      <Code
         id="62-010"
         section={MIDDLEWARE}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ middleware</>}
-        body={<>การ์ด, ฟังก์ชันคืนโน้ต และการเสียบพร้อมส่ง context</>}
-        visual={<Stack steps={['1 contextSchema', '2 ฟังก์ชัน', '3 middleware + context']} />}
-      />
-      <Code
-        id="62-011"
-        section={MIDDLEWARE}
-        phase="parts"
-        title={<>ชิ้นที่ 1: contextSchema บอกการ์ดมีอะไร</>}
-        body={<>แบบ Part 22: <C>z.object</C> หนึ่งช่อง <C>language</C> เลือกได้สองค่า th/en; <C>type Context</C> ไว้ให้ TS รู้จักการ์ด</>}
-        snippet="lesson"
-        lines={[[14, 18]]}
-        highlight={[[18, 18]]}
-      />
-      <Code
-        id="62-012"
-        section={MIDDLEWARE}
-        phase="parts"
-        title={<>ชิ้นที่ 2: ฟังก์ชันเลือกโน้ต</>}
-        body={<><C>state</C> = ประวัติบทสนทนา (Part 19); <C>runtime.context</C> = การ์ดที่ส่งมากับ invoke (Part 22); <C>_state</C> = ยังไม่ใช้</>}
+        title={<>ชิ้นที่ 2: ฟังก์ชันเลือกโน้ตตามการ์ด</>}
+        body={
+          <>
+            <C>runtime.context.language</C> เป็น <C>en</C> คืนโน้ตอังกฤษ อย่างอื่นคืนโน้ตไทย — เงื่อนไขอยู่ที่โค้ดเรา ไม่ได้อยู่ที่ตัว middleware
+          </>
+        }
         snippet="lesson"
         lines={[[20, 28]]}
         highlight={[[22, 22]]}
       />
       <Code
-        id="62-013"
+        id="62-011"
         section={MIDDLEWARE}
         phase="parts"
-        title={<>ชิ้นที่ 3: เสียบ + ส่งการ์ด</>}
-        body={<><C>middleware: [languagePrompt]</C> เปิดด่าน (ลืมเสียบ = ไม่มีผล); <C>context</C> เป็นอาร์กิวเมนต์ที่สองของ invoke (ลืมส่ง = error)</>}
+        title={<>ชิ้นที่ 3: เสียบด่านเข้าไปใน createAgent</>}
+        body={
+          <>
+            <C>middleware: [languagePrompt]</C> คือการเสียบ — ลืมเสียบแล้วด่านไม่ถูกเรียก และไม่มี error ให้เห็น
+          </>
+        }
         snippet="lesson"
-        lines={[[30, 35], [37, 40]]}
-        highlight={[[33, 34]]}
+        lines={[[30, 35]]}
+        highlight={[[34, 34]]}
       />
       <Example
-        id="62-014"
+        id="62-012"
         section={MIDDLEWARE}
         phase="example"
-        title={<>รันจริง: โต๊ะไทย โต๊ะอังกฤษ</>}
-        body={<>โต๊ะอังกฤษใช้โค้ดเดียวกัน เปลี่ยนแค่ context</>}
+        title={<>ผลจริง: สองเที่ยว สองโน้ต</>}
+        body={<>โค้ดชุดเดียวกัน ต่างกันแค่การ์ดที่ส่งไป — โต๊ะไทยได้โน้ตไทย โต๊ะอังกฤษได้โน้ตอังกฤษ</>}
         snippet="lesson"
-        lines={[[37, 40], [42, 42], [47, 48]]}
+        lines={[[37, 40], [47, 48]]}
       />
-      <Explain
+      <Error
+        id="62-013"
+        section={MIDDLEWARE}
+        phase="watchout"
+        title={<>มี systemPrompt อยู่แล้ว: โน้ตต่อกัน</>}
+        symptom={<>สองคำสั่งกลายเป็นประโยคเดียว</>}
+        cause={<>ต่อข้อความใหม่ไว้ท้ายของเดิม ไม่แทนที่</>}
+        fix={<>ใช้ที่เดียว หรือเขียนให้ต่อกันอ่านรู้เรื่อง</>}
+        visual={<Gate step="append" />}
+      />
+      <Output
+        id="62-014"
+        section={MIDDLEWARE}
+        phase="watchout"
+        title={<>โน้ตที่ถึงครัว: ต่อกันไม่เว้นวรรค</>}
+        body={<>คำสั่งแรกบอกให้ตอบอังกฤษ คำสั่งที่ต่อท้ายบอกให้ตอบไทย — ครัวทำตามอันหลัง</>}
+        snippet="append"
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+      />
+      <Error
         id="62-015"
         section={MIDDLEWARE}
         phase="watchout"
-        title={<>ต่อไป: จุดที่พลาดตอนต่อโน้ต</>}
-        body={<>2 เรื่อง: โน้ตเก่ากับโน้ตใหม่ต่อกัน และฟังก์ชันที่ไม่คืนอะไร</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ลืม return: ด่านคืน undefined</>}
+        symptom={<>agent หยุดก่อนถึงครัว</>}
+        cause={<>ฟังก์ชันจบทางหนึ่งโดยไม่มี <C>return</C> ด่านจึงคืน <C>undefined</C></>}
+        fix={<><C>return</C> ให้ครบทุกทางที่ฟังก์ชันจบ</>}
+        visual={<Gate step="noreturn" />}
       />
-      <Error
+      <Output
         id="62-016"
         section={MIDDLEWARE}
         phase="watchout"
-        title={<>มี systemPrompt อยู่แล้ว: โน้ตต่อกันติด</>}
-        symptom={<>สองคำสั่งกลายเป็นประโยคเดียว</>}
-        cause={<><C>concat</C> ต่อท้าย ไม่แทนที่</>}
-        fix={<>ใช้ที่เดียว หรือเขียนให้ต่อกันอ่านรู้เรื่อง</>}
-        visual={<NoteBoard step="append" />}
-      />
-      <Output
-        id="62-017"
-        section={MIDDLEWARE}
-        phase="watchout"
-        title={<>system message ที่ถึงครัว</>}
-        body={<>สมมติมี systemPrompt อังกฤษอยู่แล้ว; โน้ตไทยถูกต่อท้ายติดกัน แล้วโมเดลตอบไทย</>}
-        snippet="append"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) — ตัดข้อความท้าย (…)</>}
-      />
-      <Error
-        id="62-018"
-        section={MIDDLEWARE}
-        phase="watchout"
-        title={<>ลืม return: middleware โยน error</>}
-        symptom={<>agent หยุดก่อนถึงครัว</>}
-        cause={<>ฟังก์ชันคืน <C>undefined</C></>}
-        fix={<>return string หรือ SystemMessage ทุกทาง</>}
-        visual={<NoteBoard step="noreturn" />}
-      />
-      <Output
-        id="62-019"
-        section={MIDDLEWARE}
-        phase="watchout"
         title={<>error ที่ได้จริง</>}
-        body={<>ข้อความบอกชัดว่าต้องคืน string หรือ SystemMessage</>}
+        body={<>ข้อความบอกตรง ๆ ว่า callback ต้องคืน string หรือ SystemMessage</>}
         snippet="noReturn"
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
 
-      {/* ---------------- Topic 3: context or state ---------------- */}
-      <Topic id="62-020" section={SOURCES} topic="sources" title={<>ข้อมูลจาก context หรือ state</>} body={<>โน้ตจะเขียนอะไร ขึ้นกับสิ่งที่ส่งเข้ามา</>} visual={<NoteBoard step="sources" />} />
+      {/* ---------------- Topic 2: where the text comes from ---------------- */}
+      <Topic
+        id="62-017"
+        section={SOURCES}
+        topic="sources"
+        title={<>ข้อความโน้ตมาจากไหน</>}
+        body={<>ด่านอ่านได้สองทาง: การ์ดของเที่ยวนี้ กับกองใบสั่งของโต๊ะนี้</>}
+        visual={<TwoSources step="both" />}
+      />
       <Explain
-        id="62-021"
+        id="62-018"
         section={SOURCES}
         phase="know"
-        title={<>สองทางที่ middleware อ่านได้</>}
-        body={<><B>context</B> = การ์ดที่ส่งมากับ invoke (Part 22); <B>state</B> = กองข้อความของบทสนทนานี้ (Part 19)</>}
-        visual={<NoteBoard step="sources" highlight="both" tag="context / state" />}
-      />
-      <Compare
-        id="62-022"
-        section={SOURCES}
-        phase="parts"
-        title={<>context กับการ์ด, state กับกองใบสั่ง</>}
-        left={<><B>context</B>: ส่งมาทุกครั้ง อ่านอย่างเดียว</>}
-        right={<><B>state</B>: messages ใน thread + <C>checkpointer</C></>}
-        takeaway={<>context ไม่ถูกเก็บ; state อยู่กับ thread</>}
-        visual={<NoteBoard step="sources" highlight="both" />}
+        title={<>context: การ์ดที่ส่งมากับเที่ยวนั้น</>}
+        body={
+          <>
+            การ์ดไม่ได้อยู่ในประวัติและไม่ถูกเก็บลงลิ้นชัก — ส่งมาเป็นอาร์กิวเมนต์ที่สองของ <C>invoke</C> ทุกครั้ง (Part 22)
+          </>
+        }
+        visual={<TwoSources step="context" />}
       />
       <Explain
+        id="62-019"
+        section={SOURCES}
+        phase="know"
+        title={<>state: ใบสั่งของ thread ในลิ้นชัก</>}
+        body={
+          <>
+            state คือ <C>messages</C> ของ thread นั้น (Part 19) — ด่านจึงอ่านบทสนทนาที่ผ่านมาได้ ไม่ใช่แค่เที่ยวนี้
+          </>
+        }
+        visual={<TwoSources step="state" />}
+      />
+      <Anatomy
+        id="62-020"
+        section={SOURCES}
+        phase="parts"
+        title={<>สองพารามิเตอร์ของด่าน</>}
+        body={<>ด่านได้สองก้อนนี้ทุกครั้ง</>}
+        pieces={[{ text: '(_state', n: 1 }, { text: ', ' }, { text: 'runtime', n: 2 }, { text: ') => {' }]}
+        items={[
+          <><C>state</C>: ใบสั่งของ thread (Part 19) — ที่นี่ไม่ใช้ จึงมี <C>_</C> นำหน้า</>,
+          <><C>runtime</C>: ที่ถือ <C>context</C> ของเที่ยวนั้น (Part 22)</>,
+        ]}
+      />
+      <Compare
+        id="62-021"
+        section={SOURCES}
+        phase="parts"
+        title={<>context กับการ์ด · state กับใบสั่ง</>}
+        left={<><B>context</B>: การ์ดของเที่ยวนี้ ส่งทุกครั้ง ไม่เก็บ</>}
+        right={<><B>state</B>: messages ของ thread อยู่ในลิ้นชัก</>}
+        takeaway={<>ภาษา → context · บทสนทนา → state</>}
+      />
+      <Error
+        id="62-022"
+        section={SOURCES}
+        phase="watchout"
+        title={<>ไม่มี contextSchema: jp ผ่านเงียบ</>}
+        symptom={<>การ์ด <C>{'lang: jp'}</C> ได้คำตอบไทย ไม่มี error</>}
+        cause={<><C>type Context</C> เป็นแค่ type ตอนรันไม่มีใครตรวจค่า</>}
+        fix={<>ประกาศ <C>contextSchema</C> ให้ zod ตรวจ</>}
+        visual={<Branch value="jp" />}
+      />
+      <Output
         id="62-023"
         section={SOURCES}
         phase="watchout"
-        title={<>ต่อไป: จุดที่พลาดตอนประกาศการ์ด</>}
-        body={<>1 เรื่อง: ค่าที่ไม่รู้จักผ่านเข้าไปเงียบ ๆ — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ผลจริง: มี schema กับไม่มี</>}
+        body={<>มี schema — jp ถูกปฏิเสธก่อนถึงครัว · ไม่มี — jp ผ่านแล้วตกไปโน้ตไทย</>}
+        snippet="noSchema"
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดรายละเอียด error (…)</>}
       />
       <Error
         id="62-024"
         section={SOURCES}
         phase="watchout"
-        title={<>ไม่มี contextSchema: ค่าผิดผ่านเงียบ</>}
-        symptom={<>language: jp ได้คำตอบไทย</>}
-        cause={<>type ไม่ตรวจค่าตอนรัน</>}
-        fix={<>ประกาศ <C>contextSchema</C></>}
-        visual={<NoteBoard step="noschema" />}
-      />
-      <Output
-        id="62-025"
-        section={SOURCES}
-        phase="watchout"
-        title={<>ผลจริง: มี schema กับไม่มี</>}
-        body={<>มี schema: error; ไม่มี: ค่า jp ผ่านและตกไปเงื่อนไขไทย</>}
-        snippet="noSchema"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) — ตัดรายละเอียด error (…)</>}
+        title={<>ลืมส่ง context: ด่านไม่มีอะไรให้อ่าน</>}
+        symptom={<>error ก่อนถึงครัว</>}
+        cause={<>การ์ดมากับ <C>invoke</C> เท่านั้น ไม่ได้อยู่ใน state</>}
+        fix={<>ส่ง <C>{'{ context }'}</C> ทุกครั้งที่เรียก</>}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="62-026"
+        id="62-025"
         section="Closing"
         title={<>static กับ dynamic</>}
-        left={<><B>static</B>: เขียนครั้งเดียว ทุกโต๊ะเหมือนกัน</>}
-        right={<><B>dynamic</B>: เขียนก่อนทุกครั้ง ต่างตามการ์ด/ประวัติ</>}
-        takeaway={<>เริ่ม static ก่อน; ใช้ dynamic เมื่อต้องต่างกัน</>}
+        left={<><B>static</B>: เขียนครั้งเดียว ทุกโต๊ะได้เหมือนกัน</>}
+        right={<><B>dynamic</B>: ใหม่ทุกเที่ยว ต่างตามการ์ดหรือประวัติ</>}
+        takeaway={<>เริ่ม static ก่อน ใช้ dynamic เมื่อต้องต่างกันจริง</>}
       />
-      <Explain
-        id="62-027"
+      <Steps
+        id="62-026"
         section="Closing"
-        title={<>โน้ตจริงกับ middleware ไม่เหมือนกัน</>}
-        body={<>พนักงานจริงเปลี่ยนแผ่นโน้ต แต่โค้ดต่อท้ายแผ่นเก่า; ต้องยื่นการ์ดใหม่ทุกครั้ง; และครัวอาจไม่ทำตามโน้ต</>}
-        visual={<NoteBoard step="limit" />}
+        title={<>ข้อจำกัดที่ยังต้องรู้</>}
+        items={[
+          <>โน้ตใหม่ต่อท้ายโน้ตเก่า ไม่ได้แทนที่</>,
+          <>context ไม่ถูกเก็บ ต้องส่งมาทุกครั้ง</>,
+          <>ครัวอาจไม่ทำตามโน้ต — system prompt เป็นคำขอ ไม่ใช่กฎที่บังคับ</>,
+        ]}
       />
       <Summary
-        id="62-028"
+        id="62-027"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>ใช้ <C>dynamicSystemPromptMiddleware</C></>,
-          <>ประกาศ <C>contextSchema</C> + ส่ง context</>,
-          <>รู้ทัน static + dynamic ต่อกัน</>,
+          <>ใช้ <C>{MIDDLEWARE}</C></>,
+          <>ส่ง <C>contextSchema</C> + <C>context</C> ทุกครั้ง</>,
+          <>แยก <C>state</C> กับ <C>runtime.context</C></>,
           <>ต่อไป Part 63: กรอง tools ตาม role</>,
         ]}
       />
       <Sources
-        id="62-029"
+        id="62-028"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

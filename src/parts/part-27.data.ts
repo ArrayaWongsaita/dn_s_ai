@@ -6,15 +6,15 @@ export const meta: PartMeta = {
   "slug": "custom-middleware",
   "title": "เขียน middleware ของเราเอง",
   "language": "th",
-  "slideCount": 42
+  "slideCount": 34
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'gate', section: 'createMiddleware: ด่านที่เราเขียนเอง', title: 'createMiddleware: ด่านที่เราเขียนเอง', tagline: 'โค้ดข้างในด่านเป็นของเรา', components: ['name', 'hook', 'middleware array'] },
-    { id: 'wrap', section: 'wrapModelCall: ห่อการเรียกโมเดล', title: 'wrapModelCall: ห่อการเรียกโมเดล', tagline: 'ได้ใบสั่งก่อนใคร ได้คำตอบก่อนใคร', components: ['request', 'handler', 'response', 'ระบบ hook แบบจุด'] },
+    { id: 'gate', section: 'createMiddleware: ด่านที่เราเขียนเอง', title: 'createMiddleware: ด่านที่เราเขียนเอง', tagline: 'โค้ดในด่านเป็นของเรา', components: ['name', 'hook', 'middleware array'] },
+    { id: 'wrap', section: 'wrapModelCall: ห่อการเรียกโมเดล', title: 'wrapModelCall: ห่อการเรียกโมเดล', tagline: 'ได้ใบสั่งก่อนใคร ได้ AIMessage ก่อนใคร', components: ['request', 'handler', 'systemMessage', 'wrapToolCall'] },
     { id: 'point', section: 'hook แบบจุด: 4 จังหวะ', title: 'hook แบบจุด: 4 จังหวะ', tagline: 'ไม่ต้องเปิดประตู แค่ไปยืนตรงจุดนั้น', components: ['beforeAgent/afterAgent', 'beforeModel/afterModel', 'state'] },
-    { id: 'order', section: 'หลายด่านซ้อนกัน', title: 'หลายด่านซ้อนกัน', tagline: 'ใส่สองตัวในลิสต์เดียว ใครอยู่นอก', components: ['ลำดับใน array', 'before/after', 'wrap ซ้อน'] },
+    { id: 'order', section: 'หลายด่านซ้อนกัน', title: 'หลายด่านซ้อนกัน', tagline: 'ก่อนเรียงตามลิสต์ หลังย้อนกลับ', components: ['ลำดับใน array', 'before/after', 'wrap ซ้อน'] },
   ],
 };
 

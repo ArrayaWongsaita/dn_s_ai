@@ -1,4 +1,5 @@
-// Part 7's drawings: the terminal that waits for a line (Terminal) and the two loops of the CLI (TwoLoops).
+// Part 7's drawings: the terminal that waits (Terminal), the readline channel (Readline),
+// the two ways out of the loop (ClosePaths), the messages array growing (History), and the two loops (TwoLoops).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
@@ -22,12 +23,12 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
   );
 }
 
-/** A key, drawn as a chip: an annotation, not something the program prints. */
-function Keycap({ x, y, label, fill }: { x: number; y: number; label: string; fill: string }) {
+/** A keycap, drawn as a chip: an annotation on the drawing, not something the program prints. */
+function Keycap({ x, y, w = 140, h = 44, label, fill }: { x: number; y: number; w?: number; h?: number; label: string; fill: string }) {
   return (
     <g>
-      <SketchRect seedKey={`t/key/${label}`} x={x} y={y} w={104} h={34} rounded stroke={fill} strokeWidth={2} fill={fill} />
-      <T x={x + 52} y={y + 17} mono fill={fill} weight={600}>
+      <SketchRect seedKey={`k/${label}`} x={x} y={y} w={w} h={h} rounded stroke={fill} strokeWidth={2} fill={fill} />
+      <T x={x + w / 2} y={y + h / 2} mono fill={INK} weight={600}>
         {label}
       </T>
     </g>
@@ -35,269 +36,374 @@ function Keycap({ x, y, label, fill }: { x: number; y: number; label: string; fi
 }
 
 // ---------------------------------------------------------------------------------------------
-// Terminal: the window the learner types in. The window, the keyboard bar and every line keep
-// their place on every slide; a step only adds lines or lights the part the slide is about.
+// Terminal: the same window on every slide. A step only adds the lines of that moment; the
+// window never moves. The caption under it names the program's state, not a sentence.
 
-export type TerminalStep = 'script' | 'wait' | 'read' | 'closed' | 'history' | 'forget';
-export type TerminalMark = 'interface' | 'prompt' | 'typed';
+export type TerminalStep = 'script' | 'wait';
 
-const WIN = { x: 14, y: 16, w: 432, h: 238 };
-const BAR = { x: 14, y: 272, w: 432, h: 44 };
-const LINE_X = 32;
-const ROW = [70, 98, 126, 154, 182, 210];
-
-const TURN_LINES = ['คุณ: 5 * 7 เท่ากับเท่าไร', 'AI: 5 × 7 = 35', 'คุณ: บวก 3 อีก', 'AI: 35 + 3 = 38'];
-const ROLE_COLOUR = ['secondary', 'primary', 'success', 'primary', 'success'];
-
-export function Terminal({ step, highlight, wrong = false }: { step: TerminalStep; highlight?: TerminalMark; wrong?: boolean }) {
+export function Terminal({ step }: { step: TerminalStep }) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const lit = (mark: TerminalMark) => highlight === mark;
-  const closing = step === 'closed';
-  const edge = wrong ? danger : closing ? MUTED : INK;
-  const promptColour = wrong ? danger : accent;
-
   const line = (row: number, text: string, colour = INK) => (
-    <T key={`l${row}`} x={LINE_X} y={ROW[row]} anchor="start" mono fill={colour}>
+    <T key={`l${row}`} x={30} y={68 + row * 28} anchor="start" mono fill={colour}>
       {text}
     </T>
   );
 
-  const prompt = (text: string) => (
-    <T key="prompt" x={LINE_X} y={ROW[5]} anchor="start" mono fill={promptColour} weight={600}>
-      {`คุณ: ${text}▍`}
-    </T>
-  );
-
-  const messages = (roles: number[], empty = false) => (
-    <g key="bar">
-      <SketchRect seedKey="t/bar" x={BAR.x} y={BAR.y} w={BAR.w} h={BAR.h} rounded stroke={wrong ? danger : INK} strokeWidth={1.6} />
-      <T x={60} y={294} mono fill={wrong ? danger : MUTED}>
-        messages
-      </T>
-      {roles.map((role, index) => (
-        <SketchRect
-          key={index}
-          seedKey={`t/cell/${index}`}
-          x={118 + index * 64}
-          y={282}
-          w={62}
-          h={24}
-          rounded
-          stroke={roleColour(ROLE_COLOUR[role])}
-          strokeWidth={2}
-          fill={roleColour(ROLE_COLOUR[role])}
-        />
-      ))}
-      {empty ? <SketchRect seedKey="t/cell/empty" x={112} y={276} w={74} h={36} rounded stroke={danger} strokeWidth={2.4} dashed /> : null}
-      {wrong ? (
-        <T x={300} y={294} fill={danger}>
-          เริ่มใหม่ทุกเทิร์น
-        </T>
-      ) : null}
-    </g>
-  );
-
-  const keyboard = (on: boolean) => (
-    <g key="keys">
-      <SketchRect seedKey="t/bar" x={BAR.x} y={BAR.y} w={BAR.w} h={BAR.h} rounded stroke={on ? accent : MUTED} strokeWidth={on ? 2.6 : 1.6} fill={on ? accent : undefined} />
-      <T x={230} y={294} fill={on ? accent : MUTED} weight={on ? 600 : undefined}>
-        คีย์บอร์ด
-      </T>
-      {on ? <SketchArrow seedKey="t/up" x1={150} y1={270} x2={150} y2={258} stroke={accent} strokeWidth={2.4} head={8} /> : null}
-    </g>
-  );
-
   return (
-    <Svg w={460} h={330} label={`หน้าต่างเทอร์มินัลของโปรแกรมแชท (${step}${highlight ? `, ${highlight}` : ''})`}>
-      <SketchRect seedKey="t/win" x={WIN.x} y={WIN.y} w={WIN.w} h={WIN.h} rounded stroke={edge} strokeWidth={wrong ? 2.6 : 1.8} />
-      <SketchLine seedKey="t/title" x1={WIN.x} y1={44} x2={WIN.x + WIN.w} y2={44} stroke={edge} strokeWidth={1.4} />
-      <T x={230} y={30} mono fill={edge}>
+    <Svg w={460} h={330} label={step === 'script' ? 'เทอร์มินัล: สั่งรันสคริปต์แล้ว shell กลับมา' : 'เทอร์มินัล: โปรแกรม CLI รอพิมพ์อยู่ที่คำนำหน้า คุณ'}>
+      <SketchRect seedKey="t/win" x={14} y={16} w={432} h={252} rounded stroke={INK} strokeWidth={1.8} />
+      <SketchLine seedKey="t/title" x1={14} y1={44} x2={446} y2={44} stroke={INK} strokeWidth={1.4} />
+      <T x={230} y={30} mono>
         เทอร์มินัล
       </T>
 
       {step === 'script' ? (
         <g key="script">
-          {line(0, '$ pnpm run 05')}
-          {line(1, '--- round 1 ---')}
-          {line(2, 'คำตอบสุดท้าย: …')}
+          {line(0, '$ pnpm run 06')}
+          {line(1, '--- streaming ---')}
+          {line(2, '…', MUTED)}
+          {line(3, 'รวม 140 ตัวอักษร')}
           {line(5, '$ ▍', MUTED)}
-          <T x={440} y={ROW[5]} anchor="end" fill={MUTED}>
+          <T x={230} y={294} fill={MUTED}>
             shell กลับมา
           </T>
         </g>
-      ) : null}
-
-      {step === 'wait' ? <g key="wait">{prompt('')}</g> : null}
-
-      {step === 'read' ? (
-        <g key="read">
-          {highlight === 'typed' ? (
-            <>
-              {TURN_LINES.slice(0, 2).map((text, index) => line(index, text))}
-              <SketchArrow seedKey="t/fork/1" x1={150} y1={204} x2={182} y2={182} stroke={MUTED} strokeWidth={1.6} head={8} />
-              <SketchArrow seedKey="t/fork/2" x1={150} y1={216} x2={182} y2={238} stroke={MUTED} strokeWidth={1.6} head={8} />
-              <T x={192} y={180} anchor="start" fill={MUTED}>
-                ว่าง → ข้าม
-              </T>
-              <T x={192} y={240} anchor="start" fill={MUTED}>
-                exit / quit → break
-              </T>
-              {prompt('exit ')}
-            </>
-          ) : (
-            <>
-              {TURN_LINES.map((text, index) => line(index, text))}
-              {prompt('')}
-              {lit('prompt') ? (
-                <g>
-                  <SketchRect seedKey="t/await" x={326} y={194} w={104} h={32} rounded stroke={accent} strokeWidth={2} fill={accent} />
-                  <T x={378} y={210} mono fill={accent} weight={600}>
-                    await
-                  </T>
-                </g>
-              ) : null}
-            </>
-          )}
+      ) : (
+        <g key="wait">
+          {line(0, '$ pnpm run 07')}
+          {line(1, 'CLI chat พร้อมแล้ว — พิมพ์คำถาม')}
+          {line(2, 'หรือ "exit" เพื่อออก')}
+          <T x={30} y={180} anchor="start" mono fill={accent} weight={600}>
+            คุณ: ▍
+          </T>
+          <T x={230} y={294} fill={MUTED}>
+            โปรแกรมยังรอ
+          </T>
         </g>
-      ) : null}
-
-      {closing ? (
-        <g key="closed">
-          <Keycap x={178} y={92} label="Ctrl+D" fill={wrong ? danger : MUTED} />
-          {wrong ? (
-            <>
-              <T x={230} y={160} fill={danger} weight={600}>
-                stdin ปิด
-              </T>
-              <T x={230} y={192} fill={danger}>
-                question ยังถูกเรียก
-              </T>
-              <SketchLine seedKey="t/x1" x1={44} y1={196} x2={76} y2={228} stroke={danger} strokeWidth={2.6} />
-              <SketchLine seedKey="t/x2" x1={76} y1={196} x2={44} y2={228} stroke={danger} strokeWidth={2.6} />
-            </>
-          ) : (
-            <>
-              {line(5, '$ ▍', MUTED)}
-              <T x={440} y={ROW[5]} anchor="end" fill={MUTED}>
-                shell กลับมา
-              </T>
-            </>
-          )}
-        </g>
-      ) : null}
-
-      {step === 'history' ? (
-        <g key="history">
-          {TURN_LINES.map((text, index) => line(index, text))}
-          {messages([0, 1, 2, 3, 4])}
-        </g>
-      ) : null}
-
-      {step === 'forget' ? (
-        <g key="forget">
-          {line(0, 'คุณ: 5 * 7 เท่ากับเท่าไร')}
-          {line(1, 'AI: 5 × 7 = 35')}
-          {line(2, 'คุณ: บวก 3 อีก')}
-          {line(3, 'AI: ต้องการบวก 3 เข้ากับ…', danger)}
-          {messages([0], true)}
-        </g>
-      ) : null}
-
-      {step === 'closed' ? keyboard(false) : null}
-      {step === 'wait' ? keyboard(true) : null}
-      {step === 'read' ? keyboard(lit('interface')) : null}
+      )}
     </Svg>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// TwoLoops: the outer loop that waits for a question and the inner loop that answers it, drawn
-// one inside the other. A step lights the box or the rows the slide is about.
+// Readline: the two sides of the interface (stdin in, stdout out) and the Promise that
+// question() hands back. A highlight lights the side the slide is about.
 
-export type LoopStep = 'both' | 'inner' | 'request' | 'run' | 'slips' | 'exit';
+export type ReadlineMark = 'channel' | 'promise';
 
-export function TwoLoops({ step = 'both' }: { step?: LoopStep }) {
+export function Readline({ highlight }: { highlight?: ReadlineMark }) {
   const accent = roleColour('accent');
-  const success = roleColour('success');
-  const innerLit = step === 'inner';
-  const box = (x: number, y: number, w: number, h: number, label: string, on: boolean) => (
-    <g>
-      <SketchRect seedKey={`p/box/${label}`} x={x} y={y} w={w} h={h} rounded stroke={on ? accent : INK} strokeWidth={on ? 2.6 : 1.8} fill={on ? accent : undefined} />
-      <T x={x + w / 2} y={y + h / 2} mono weight={on ? 700 : undefined}>
-        {label}
-      </T>
-    </g>
-  );
+  const channel = highlight === 'channel';
+  const promise = highlight === 'promise';
+  const inputEdge = channel ? accent : INK;
+  const outputEdge = channel ? accent : INK;
+  const promiseEdge = promise ? accent : INK;
 
   return (
-    <Svg w={460} h={330} label="สองลูปซ้อนกัน: ลูปนอกรอคำถาม ลูปในรอครัว">
-      <SketchRect seedKey="p/outer" x={14} y={16} w={432} h={298} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={230} y={38}>ลูปนอก: รอคำถาม</T>
+    <Svg w={460} h={330} label="readline: คีย์บอร์ด → stdin → question() → Promise → await → ข้อความ และคำนำหน้า คุณ: ออกทาง stdout">
+      <SketchRect seedKey="r/keyboard" x={14} y={68} w={112} h={46} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={70} y={91}>
+        คีย์บอร์ด
+      </T>
+      <SketchArrow seedKey="r/in" x1={126} y1={91} x2={146} y2={91} stroke={inputEdge} strokeWidth={channel ? 2.6 : 1.8} head={8} />
 
-      <SketchRect seedKey="p/inner" x={48} y={70} w={364} h={188} rounded stroke={innerLit ? accent : INK} strokeWidth={innerLit ? 2.6 : 1.6} />
-      <T x={230} y={90} fill={innerLit ? accent : INK} weight={innerLit ? 600 : undefined}>
-        ลูปใน: รอครัว
+      <SketchRect seedKey="r/interface" x={150} y={32} w={180} h={108} rounded stroke={channel ? accent : INK} strokeWidth={channel ? 2.6 : 1.8} fill={channel ? accent : undefined} />
+      <T x={240} y={54} mono weight={700}>
+        readline
+      </T>
+      <T x={240} y={86} mono fill={inputEdge} weight={channel ? 600 : undefined}>
+        input: stdin
+      </T>
+      <T x={240} y={114} mono fill={outputEdge} weight={channel ? 600 : undefined}>
+        output: stdout
       </T>
 
-      {box(66, 104, 148, 42, 'chat()', step === 'request')}
-      {box(246, 104, 148, 42, 'runTool', step === 'run')}
-
-      <SketchArrow seedKey="p/fwd" x1={214} y1={125} x2={242} y2={125} stroke={INK} strokeWidth={1.8} />
-      <SketchArrow seedKey="p/back" x1={320} y1={162} x2={140} y2={162} stroke={step === 'run' ? accent : MUTED} strokeWidth={step === 'run' ? 2.4 : 1.6} />
-      <T x={230} y={182} fill={step === 'run' ? accent : MUTED}>
-        ยังขอ tool
+      <SketchArrow seedKey="r/out" x1={330} y1={86} x2={346} y2={86} stroke={outputEdge} strokeWidth={channel ? 2.6 : 1.8} head={8} />
+      <SketchRect seedKey="r/screen" x={350} y={62} w={96} h={58} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={398} y={80}>
+        จอ
+      </T>
+      <T x={398} y={104} mono fill={MUTED}>
+        คุณ: ▍
       </T>
 
-      {step === 'slips' ? (
-        <g>
-          <SketchRect seedKey="p/slip1" x={66} y={194} w={300} h={24} rounded stroke={success} strokeWidth={2} fill={success} />
-          <T x={216} y={206} mono size={16} weight={600}>
-            assistant + tool_calls
-          </T>
-          <SketchRect seedKey="p/slip2" x={66} y={224} w={300} h={24} rounded stroke={accent} strokeWidth={2} fill={accent} />
-          <T x={216} y={236} mono size={16} weight={600}>
-            tool + tool_call_id
-          </T>
-        </g>
-      ) : null}
+      <SketchArrow seedKey="r/down" x1={240} y1={140} x2={240} y2={162} stroke={promiseEdge} strokeWidth={promise ? 2.6 : 1.8} head={8} />
+      <SketchRect seedKey="r/question" x={120} y={166} w={240} h={46} rounded stroke={promise ? accent : INK} strokeWidth={promise ? 2.6 : 1.8} fill={promise ? accent : undefined} />
+      <T x={240} y={189} mono fill={promise ? accent : INK} weight={promise ? 600 : undefined}>
+        question("คุณ: ")
+      </T>
 
-      {step === 'exit' ? (
-        <g>
-          <SketchArrow seedKey="p/out" x1={100} y1={146} x2={100} y2={274} stroke={accent} strokeWidth={2.4} />
-          <T x={118} y={292} anchor="start" fill={accent} weight={600}>
-            ตอบแล้วออก
-          </T>
-        </g>
-      ) : null}
+      <SketchArrow seedKey="r/await1" x1={175} y1={212} x2={175} y2={232} stroke={promiseEdge} strokeWidth={promise ? 2.6 : 1.8} head={8} />
+      <SketchRect seedKey="r/promise" x={110} y={236} w={110} h={46} rounded stroke={promiseEdge} strokeWidth={promise ? 2.6 : 1.8} fill={promise ? accent : undefined} />
+      <T x={165} y={259} mono fill={promiseEdge} weight={promise ? 600 : undefined}>
+        Promise
+      </T>
+
+      <SketchArrow seedKey="r/await2" x1={220} y1={259} x2={286} y2={259} stroke={promiseEdge} strokeWidth={promise ? 2.6 : 1.8} head={8} />
+      <T x={253} y={243} fill={promiseEdge} weight={promise ? 600 : undefined}>
+        await
+      </T>
+      <SketchRect seedKey="r/string" x={290} y={236} w={120} h={46} rounded stroke={promiseEdge} strokeWidth={promise ? 2.6 : 1.8} fill={promise ? accent : undefined} />
+      <T x={350} y={259} mono fill={promiseEdge} weight={promise ? 600 : undefined}>
+        "ข้อความ"
+      </T>
     </Svg>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// PartMap: the four parts of a topic, one numbered row each, at a size a phone can still read.
-// (The template's Flow draws a wide row that shrinks under 12 px on a phone.)
+// ReadlineParts: the four pieces of the keyboard topic, one numbered row each, in the order the
+// learner meets them.
 
-export function PartMap({ labels }: { labels: string[] }) {
+const READLINE_PARTS = ['createInterface', 'question + await', 'ตรวจข้อความ', 'rl.close()'];
+
+export function ReadlineParts() {
   const accent = roleColour('accent');
   return (
-    <Svg w={460} h={330} label={`สี่ชิ้นของหัวข้อ: ${labels.join(', ')}`}>
-      {labels.map((label, index) => {
+    <Svg w={460} h={330} label={`สี่ชิ้นของ readline: ${READLINE_PARTS.join(' → ')}`}>
+      {READLINE_PARTS.map((label, index) => {
         const y = 14 + index * 74;
         return (
           <g key={label}>
-            <SketchRect seedKey={`m/row/${index}`} x={76} y={y} w={370} h={54} rounded stroke={INK} strokeWidth={1.8} />
-            <SketchEllipse seedKey={`m/n/${index}`} cx={44} cy={y + 27} w={34} h={34} stroke={accent} strokeWidth={2} fill={accent} fillStyle="solid" fillOpacity={1} />
-            <T x={44} y={y + 27} fill="#ffffff" weight={700} size={17}>
+            <SketchRect seedKey={`rp/row/${index}`} x={70} y={y} w={360} h={56} rounded stroke={INK} strokeWidth={1.8} />
+            <SketchEllipse seedKey={`rp/n/${index}`} cx={42} cy={y + 28} w={34} h={34} stroke={accent} strokeWidth={2} fill={accent} fillStyle="solid" fillOpacity={1} />
+            <T x={42} y={y + 28} fill="#ffffff" weight={700} size={17}>
               {index + 1}
             </T>
-            <T x={261} y={y + 27} mono size={17} weight={600}>
+            <T x={250} y={y + 28} mono={index !== 2} size={17} weight={600}>
               {label}
             </T>
-            {index < labels.length - 1 ? <SketchArrow seedKey={`m/arrow/${index}`} x1={261} y1={y + 54} x2={261} y2={y + 74} stroke={MUTED} strokeWidth={1.6} /> : null}
+            {index < READLINE_PARTS.length - 1 ? (
+              <SketchArrow seedKey={`rp/a/${index}`} x1={250} y1={y + 56} x2={250} y2={y + 72} stroke={MUTED} strokeWidth={1.6} head={7} />
+            ) : null}
           </g>
         );
       })}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// ClosePaths: the two ways out. exit/quit breaks; Ctrl+D closes stdin and turns the pending
+// question into an error that catch must take. Both paths end at rl.close().
+
+export function ClosePaths({ broken = false }: { broken?: boolean }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const busX = 320;
+
+  return (
+    <Svg w={460} h={330} label={broken ? 'ทางออกที่ไม่มี catch: Ctrl+D ทำให้ question โยน error แล้วโปรแกรมตาย' : 'ทางออกสองทาง: exit/quit และ Ctrl+D → catch → break → rl.close()'}>
+      {/* exit / quit */}
+      <SketchRect seedKey="c/exit" x={14} y={20} w={140} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={84} y={42} mono>
+        exit / quit
+      </T>
+      <SketchArrow seedKey="c/exitArrow" x1={154} y1={42} x2={192} y2={42} stroke={INK} strokeWidth={1.8} head={8} />
+      <SketchRect seedKey="c/break" x={196} y={20} w={104} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={248} y={42} mono>
+        break
+      </T>
+
+      {/* Ctrl+D */}
+      <Keycap x={14} y={100} w={140} h={44} label="Ctrl+D" fill={broken ? danger : MUTED} />
+      <SketchArrow seedKey="c/in" x1={154} y1={122} x2={192} y2={122} stroke={INK} strokeWidth={1.8} head={8} />
+      <SketchRect seedKey="c/closed" x={196} y={100} w={120} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={256} y={122}>
+        stdin ปิด
+      </T>
+      <SketchArrow seedKey="c/error" x1={316} y1={122} x2={332} y2={122} stroke={INK} strokeWidth={1.8} head={8} />
+      <SketchRect seedKey="c/question" x={336} y={88} w={110} h={60} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={391} y={106} mono>
+        question
+      </T>
+      <T x={391} y={132} fill={broken ? danger : INK} weight={broken ? 600 : undefined}>
+        โยน error
+      </T>
+
+      {/* the catch, or the missing catch */}
+      <SketchArrow seedKey="c/down" x1={391} y1={148} x2={391} y2={182} stroke={broken ? danger : INK} strokeWidth={1.8} head={8} />
+      {broken ? (
+        <g key="broken">
+          <SketchRect seedKey="c/nocatch" x={336} y={186} w={110} h={46} rounded stroke={danger} strokeWidth={2.4} dashed />
+          <T x={391} y={209} fill={danger} weight={600}>
+            ไม่มี catch
+          </T>
+        </g>
+      ) : (
+        <g key="catch">
+          <SketchRect seedKey="c/catch" x={336} y={184} w={110} h={48} rounded stroke={INK} strokeWidth={1.8} />
+          <T x={391} y={197} mono>
+            catch
+          </T>
+          <T x={391} y={221} mono weight={600}>
+            break
+          </T>
+          <SketchLine seedKey="c/join" x1={336} y1={208} x2={busX} y2={208} stroke={INK} strokeWidth={1.8} />
+        </g>
+      )}
+
+      {/* the break from exit/quit, and the catch, both reach rl.close */}
+      <SketchLine seedKey="c/busTop" x1={300} y1={42} x2={busX} y2={42} stroke={INK} strokeWidth={1.8} />
+      <SketchLine seedKey="c/busDown" x1={busX} y1={42} x2={busX} y2={262} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="c/toClose" x1={busX} y1={262} x2={314} y2={262} stroke={INK} strokeWidth={1.8} head={8} />
+
+      <SketchRect seedKey="c/close" x={130} y={240} w={180} h={44} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={220} y={262} mono weight={600}>
+        rl.close()
+      </T>
+      <T x={220} y={306} fill={accent} weight={600}>
+        shell กลับมา
+      </T>
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// History: the messages array as a slip, one row per message. The rows never move: turn 1 is
+// the first five, turn 2 adds four more below it, and the reset shows the slip rebuilt.
+
+export type HistoryStep = 'turn1' | 'turn2' | 'reset';
+
+type Message = { role: 'system' | 'user' | 'assistant' | 'tool'; text: string; mono?: boolean };
+
+const ROLE_COLOUR: Record<Message['role'], string> = {
+  system: 'secondary',
+  user: 'primary',
+  assistant: 'success',
+  tool: 'accent',
+};
+
+const MESSAGES: Message[] = [
+  { role: 'system', text: '"ตอบสั้น ๆ"' },
+  { role: 'user', text: '5 * 7 เท่ากับเท่าไร' },
+  { role: 'assistant', text: 'tool_calls: calculate', mono: true },
+  { role: 'tool', text: '35', mono: true },
+  { role: 'assistant', text: '5 × 7 = 35' },
+  { role: 'user', text: 'บวก 3 อีก' },
+  { role: 'assistant', text: 'tool_calls: calculate', mono: true },
+  { role: 'tool', text: '38', mono: true },
+  { role: 'assistant', text: '35 + 3 = 38' },
+];
+
+const ROW_TOP = 38;
+const ROW_H = 28;
+const ROW_STEP = 32;
+
+export function History({ step }: { step: HistoryStep }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const rows = step === 'turn2' ? MESSAGES : MESSAGES.slice(0, 5);
+  const count = step === 'turn2' ? 'messages: 9 ใบ' : 'messages: 5 ใบ';
+
+  return (
+    <Svg w={460} h={360} label={`ใบสั่ง messages: ${rows.map((message) => message.role).join(', ')}`}>
+      <T x={230} y={22} fill={MUTED} weight={600}>
+        {count}
+      </T>
+      {rows.map((message, index) => {
+        const y = ROW_TOP + index * ROW_STEP;
+        const lit = step === 'turn2' && index >= 5;
+        const colour = roleColour(ROLE_COLOUR[message.role]);
+        return (
+          <g key={index}>
+            <SketchRect seedKey={`h/tag/${index}`} x={12} y={y} w={104} h={ROW_H} rounded stroke={colour} strokeWidth={lit ? 2.8 : 2} fill={colour} fillOpacity={lit ? 0.28 : undefined} />
+            <T x={64} y={y + ROW_H / 2} mono fill={colour} weight={700}>
+              {message.role}
+            </T>
+            <SketchRect seedKey={`h/text/${index}`} x={122} y={y} w={326} h={ROW_H} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.4 : 1.6} fill={lit ? accent : undefined} />
+            <T x={128} y={y + ROW_H / 2} anchor="start" size={16} mono={message.mono} weight={lit ? 600 : undefined}>
+              {message.text}
+            </T>
+          </g>
+        );
+      })}
+      {step === 'turn1' ? (
+        <g key="next">
+          <SketchRect seedKey="h/next" x={12} y={198} w={436} h={124} rounded stroke={MUTED} strokeWidth={1.6} dashed />
+          <T x={230} y={240} fill={MUTED} weight={600}>
+            คำถามที่ 2: +4 ใบ
+          </T>
+          <T x={230} y={272} fill={MUTED}>
+            ยังไม่เกิด
+          </T>
+        </g>
+      ) : null}
+      {step === 'reset' ? (
+        <g key="reset">
+          <SketchRect seedKey="h/reset" x={12} y={198} w={436} h={124} rounded stroke={danger} strokeWidth={2.4} dashed />
+          <T x={230} y={240} fill={danger} weight={600}>
+            เริ่มใหม่ทุกเทิร์น
+          </T>
+          <T x={230} y={272} fill={danger}>
+            ไม่มี 35 ให้ครัวใช้
+          </T>
+        </g>
+      ) : null}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// TwoLoops: the outer loop that waits for a question and the inner loop that answers it. The
+// four rows are the four steps of the inner loop; a highlight lights the row the slide is about.
+
+export type LoopMark = 'inner' | 'tools' | 'run' | 'append';
+
+const LOOP_ROW = [84, 132, 200, 248];
+const LOOP_H = [36, 56, 36, 36];
+
+export function TwoLoops({ highlight }: { highlight?: LoopMark }) {
+  const accent = roleColour('accent');
+  const success = roleColour('success');
+  const rowBox = (index: number, lit: boolean, label: string) => {
+    const y = LOOP_ROW[index];
+    const h = LOOP_H[index];
+    return (
+      <g key={index}>
+        <SketchRect seedKey={`p/row/${index}`} x={62} y={y} w={336} h={h} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
+        {index === 1 ? (
+          <>
+            <T x={230} y={y + 18} mono weight={lit ? 600 : undefined}>
+              tool_calls?
+            </T>
+            <T x={230} y={y + 44} fill={success} weight={700}>
+              ไม่มี → พิมพ์คำตอบ
+            </T>
+          </>
+        ) : (
+          <T x={230} y={y + h / 2} mono weight={lit ? 600 : undefined}>
+            {label}
+          </T>
+        )}
+      </g>
+    );
+  };
+
+  return (
+    <Svg w={460} h={330} label="สองลูปซ้อนกัน: ลูปนอกรอคำถาม ลูปใน chat → tool_calls? → runTool → tool message">
+      <SketchRect seedKey="p/outer" x={14} y={12} w={432} h={306} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={230} y={32} weight={600}>
+        ลูปนอก: รอคำถาม
+      </T>
+      <SketchRect seedKey="p/inner" x={38} y={48} w={384} h={252} rounded stroke={highlight === 'inner' ? accent : INK} strokeWidth={highlight === 'inner' ? 2.8 : 1.6} fill={highlight === 'inner' ? accent : undefined} />
+      <T x={230} y={68} fill={highlight === 'inner' ? accent : INK} weight={highlight === 'inner' ? 700 : 600}>
+        ลูปใน: ตอบหนึ่งคำถาม
+      </T>
+
+      {rowBox(0, highlight === 'tools', 'chat(messages, tools)')}
+      {rowBox(1, false, '')}
+      {rowBox(2, highlight === 'run', 'runTool(toolCall)')}
+      {rowBox(3, highlight === 'append', 'tool message → วนกลับ chat')}
+
+      <SketchArrow seedKey="p/1" x1={230} y1={120} x2={230} y2={128} stroke={INK} strokeWidth={1.8} head={7} />
+      <SketchArrow seedKey="p/2" x1={230} y1={188} x2={230} y2={196} stroke={INK} strokeWidth={1.8} head={7} />
+      <SketchArrow seedKey="p/3" x1={230} y1={236} x2={230} y2={244} stroke={INK} strokeWidth={1.8} head={7} />
+
+      {/* the way back: out of the tool message, up the left side, into chat() */}
+      <SketchLine seedKey="p/back1" x1={62} y1={266} x2={50} y2={266} stroke={highlight === 'append' || highlight === 'inner' ? accent : MUTED} strokeWidth={highlight === 'append' || highlight === 'inner' ? 2.4 : 1.6} />
+      <SketchLine seedKey="p/back2" x1={50} y1={266} x2={50} y2={102} stroke={highlight === 'append' || highlight === 'inner' ? accent : MUTED} strokeWidth={highlight === 'append' || highlight === 'inner' ? 2.4 : 1.6} />
+      <SketchArrow seedKey="p/back3" x1={50} y1={102} x2={58} y2={102} stroke={highlight === 'append' || highlight === 'inner' ? accent : MUTED} strokeWidth={highlight === 'append' || highlight === 'inner' ? 2.4 : 1.6} head={7} />
     </Svg>
   );
 }

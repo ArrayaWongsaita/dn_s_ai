@@ -6,15 +6,15 @@ export const meta: PartMeta = {
   "slug": "similarity-metrics",
   "title": "วัดว่าสองข้อความใกล้กันแค่ไหน",
   "language": "th",
-  "slideCount": 40
+  "slideCount": 38
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'cosine', section: 'cosine: วัดมุมระหว่างสองลูกศร', title: 'cosine: วัดมุมระหว่างสองลูกศร', components: ['dot', 'norm', 'หาร', '−1..1'] },
-    { id: 'dot', section: 'dot: คูณแล้วบวก ไม่หาร', title: 'dot: คูณแล้วบวก ไม่หาร', components: ['ไม่หารด้วยความยาว', 'ไม่มีเพดาน'] },
-    { id: 'l2', section: 'L2: วัดระยะทางตรง', title: 'L2: วัดระยะทางตรง', components: ['ผลต่างกำลังสอง', 'น้อย = ใกล้'] },
-    { id: 'normalize', section: 'normalize: ทำให้สามสูตรให้คำตอบเดียวกัน', title: 'normalize: ทำให้สามสูตรให้คำตอบเดียวกัน', components: ['normalize', 'top-k'] },
+    { id: 'cosine', section: 'cosine: วัดมุมระหว่างสอง vector', title: 'cosine: วัดมุมระหว่างสอง vector', components: ['มุม', 'dot', 'ความยาว (norm)', 'หาร'] },
+    { id: 'dot', section: 'dot: คูณแล้วบวก ไม่หาร', title: 'dot: คูณแล้วบวก ไม่หาร', components: ['ไม่หารด้วยความยาว', 'โตตามความยาว'] },
+    { id: 'l2', section: 'L2: วัดระยะทางตรง', title: 'L2: วัดระยะทางตรง', components: ['ผลต่างยกกำลังสอง', 'ถอดราก', 'น้อย = ใกล้'] },
+    { id: 'normalize', section: 'normalize: ทำให้สามสูตรเรียงเหมือนกัน', title: 'normalize: ทำให้สามสูตรเรียงเหมือนกัน', components: ['normalize', 'top-k', 'L2² = 2 − 2·cos'] },
   ],
 };
 

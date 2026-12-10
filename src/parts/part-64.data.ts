@@ -8,22 +8,22 @@ export const meta: PartMeta = {
   "slug": "context-editing",
   "title": "ตัดผลลัพธ์เก่าเมื่อ context โต",
   "language": "th",
-  "slideCount": 26
+  "slideCount": 24
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'edit',
-      section: 'context editing: ตัดใบส่งของเก่า',
-      title: 'context editing: ตัดใบส่งของเก่า',
-      components: ['middleware + edits', 'trigger', 'keep', 'แผ่นปิด [cleared]'],
+      section: 'context editing: ตัด tool result เก่า',
+      title: 'context editing: ตัด tool result เก่า',
+      components: ['edits + ClearToolUsesEdit', 'trigger', 'keep', 'placeholder'],
     },
     {
       id: 'wrong',
       section: 'ตั้งค่าผิด: เงียบทั้งสองทาง',
       title: 'ตั้งค่าผิด: เงียบทั้งสองทาง',
-      components: ['defaults', 'keep ครอบทั้งหมด', 'keep 0'],
+      components: ['ค่าเริ่มต้น 100,000', 'keep 3', 'keep 0'],
     },
   ],
 };

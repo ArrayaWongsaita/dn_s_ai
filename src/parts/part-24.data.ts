@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "tool-retry",
   "title": "ให้ tool ที่ล้มเหลวลองใหม่เอง",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 34
 };
 
 export const topics: Topics = {

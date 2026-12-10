@@ -42,11 +42,12 @@ function Box({ seed, x, y, w, h, label, tone = 'plain', mono = false, dashed = f
 
 // ---------------------------------------------------------------------------------------------
 // Relay: our code calls the waiter; the waiter takes spoons from the kitchen pass and carries them
-// to the bowl. `both` sets invoke beside stream, `open` marks the call or the loop, `receipt` is
-// the usage LangChain asks for, and `limit` is where the restaurant stops matching.
+// to the bowl. `both` sets invoke beside stream, `open` marks the call or the loop, `limit` is where
+// the restaurant stops matching.
 
-export type RelayStep = 'both' | 'stream' | 'open' | 'receipt' | 'limit';
+export type RelayStep = 'both' | 'stream' | 'open' | 'limit';
 export type RelayMark = 'call' | 'loop';
+export type RelaySide = 'stream' | 'invoke';
 
 const SPOONS = [
   { text: 'มีชาย', y: 92 },
@@ -54,46 +55,50 @@ const SPOONS = [
   { text: 'หมอ', y: 172 },
 ];
 
-export function Relay({ step, highlight, danger }: { step: RelayStep; highlight?: RelayMark; danger?: boolean }) {
+export function Relay({ step, highlight, danger, mark }: { step: RelayStep; highlight?: RelayMark; danger?: boolean; mark?: RelaySide }) {
   const accent = roleColour('accent');
   const dangerColour = roleColour('danger');
 
   if (step === 'both') {
-    const row = (y: number, stream: boolean) => (
-      <g>
-        <Box seed={`rl/b/code/${y}`} x={8} y={y} w={96} h={52} label="โค้ดเรา" />
-        <Box seed={`rl/b/waiter/${y}`} x={176} y={y} w={116} h={52} label="LangChain" />
-        <Box seed={`rl/b/kitchen/${y}`} x={376} y={y} w={96} h={52} label="ครัว" />
-        <SketchArrow seedKey={`rl/b/a1/${y}`} x1={106} y1={y + 26} x2={172} y2={y + 26} stroke={MUTED} strokeWidth={1.8} />
-        <SketchArrow seedKey={`rl/b/a2/${y}`} x1={294} y1={y + 26} x2={372} y2={y + 26} stroke={MUTED} strokeWidth={1.8} />
-        <SketchLine seedKey={`rl/b/back/${y}`} x1={424} y1={y + 52} x2={424} y2={y + 88} stroke={stream ? accent : MUTED} strokeWidth={stream ? 2 : 1.6} dashed={!stream} />
-        <SketchArrow seedKey={`rl/b/ret/${y}`} x1={424} y1={y + 88} x2={132} y2={y + 88} stroke={stream ? accent : MUTED} strokeWidth={stream ? 2.2 : 1.6} dashed={!stream} />
-        <SketchRect
-          seedKey={`rl/b/result/${y}`}
-          x={8}
-          y={y + 62}
-          w={116}
-          h={60}
-          rounded
-          stroke={stream ? accent : INK}
-          strokeWidth={stream ? 2.4 : 1.6}
-          fill={stream ? accent : undefined}
-          dashed={!stream}
-        />
-        <T x={66} y={y + 80} mono={!stream} weight={600}>
-          {stream ? 'ก้อน' : 'AIMessage'}
-        </T>
-        <T x={66} y={y + 106} size={17} fill={stream ? INK : MUTED}>
-          {stream ? 'มาเรื่อย ๆ' : 'ตอนจบ'}
-        </T>
-      </g>
-    );
+    const row = (y: number, streaming: boolean) => {
+      const lit = mark === (streaming ? 'stream' : 'invoke');
+      const back = lit ? accent : MUTED;
+      return (
+        <g>
+          <Box seed={`rl/b/code/${y}`} x={8} y={y} w={96} h={52} label="โค้ดเรา" />
+          <Box seed={`rl/b/waiter/${y}`} x={176} y={y} w={116} h={52} label="LangChain" />
+          <Box seed={`rl/b/kitchen/${y}`} x={376} y={y} w={96} h={52} label="ครัว" />
+          <SketchArrow seedKey={`rl/b/a1/${y}`} x1={106} y1={y + 26} x2={172} y2={y + 26} stroke={MUTED} strokeWidth={1.8} />
+          <SketchArrow seedKey={`rl/b/a2/${y}`} x1={294} y1={y + 26} x2={372} y2={y + 26} stroke={MUTED} strokeWidth={1.8} />
+          <SketchLine seedKey={`rl/b/back/${y}`} x1={234} y1={y + 52} x2={234} y2={y + 78} stroke={back} strokeWidth={lit ? 2 : 1.6} dashed={!streaming} />
+          <SketchArrow seedKey={`rl/b/ret/${y}`} x1={234} y1={y + 78} x2={124} y2={y + 78} stroke={back} strokeWidth={lit ? 2.2 : 1.6} dashed={!streaming} />
+          <SketchRect
+            seedKey={`rl/b/result/${y}`}
+            x={8}
+            y={y + 56}
+            w={116}
+            h={60}
+            rounded
+            stroke={lit ? accent : INK}
+            strokeWidth={lit ? 2.4 : 1.6}
+            fill={lit ? accent : undefined}
+            dashed={!streaming}
+          />
+          <T x={66} y={y + 74} mono={!streaming} weight={600}>
+            {streaming ? 'ก้อน' : 'AIMessage'}
+          </T>
+          <T x={66} y={y + 102} size={17} fill={streaming ? INK : MUTED}>
+            {streaming ? 'มาเรื่อย ๆ' : 'ตอนจบ'}
+          </T>
+        </g>
+      );
+    };
     return (
       <Svg w={480} h={340} label="invoke รอ AIMessage ตอนจบ กับ stream ที่ได้ก้อนมาเรื่อย ๆ ผ่านพนักงาน LangChain">
-        <T x={8} y={26} anchor="start" fill={MUTED} weight={600}>invoke</T>
-        {row(40, false)}
-        <T x={8} y={180} anchor="start" fill={accent} weight={600}>stream</T>
-        {row(194, true)}
+        <T x={8} y={22} anchor="start" fill={mark === 'invoke' ? accent : MUTED} weight={600}>invoke</T>
+        {row(36, false)}
+        <T x={8} y={176} anchor="start" fill={mark === 'stream' ? accent : MUTED} weight={600}>stream</T>
+        {row(190, true)}
       </Svg>
     );
   }
@@ -120,15 +125,9 @@ export function Relay({ step, highlight, danger }: { step: RelayStep; highlight?
       <SketchRect seedKey="rl/waiter" x={176} y={78} w={112} h={92} rounded stroke={INK} strokeWidth={1.8} />
       <T x={232} y={106} weight={600}>LangChain</T>
       <T x={232} y={134} fill={MUTED}>พนักงาน</T>
+      <SketchArrow seedKey="rl/pickup" x1={158} y1={150} x2={173} y2={150} stroke={MUTED} strokeWidth={1.6} />
 
-      {step === 'receipt' ? (
-        <>
-          <SketchRect seedKey="rl/bill" x={186} y={178} w={92} h={30} rounded stroke={roleColour('primary')} strokeWidth={2.2} />
-          <T x={232} y={193} mono fill={roleColour('primary')} weight={600}>usage</T>
-        </>
-      ) : null}
-
-      {/* spoons on their way, the watches of a mistaken array, or the last spoon with the receipt */}
+      {/* spoons on their way, the array of a mistaken loop, or one chunk and the last receipt */}
       {danger ? (
         <>
           <SketchRect seedKey="rl/array" x={296} y={92} w={62} h={110} rounded stroke={dangerColour} strokeWidth={2.6} dashed />
@@ -148,6 +147,7 @@ export function Relay({ step, highlight, danger }: { step: RelayStep; highlight?
         </>
       ) : (
         <>
+          {step === 'stream' ? <T x={327} y={76} fill={MUTED}>ก้อน</T> : null}
           {SPOONS.map((spoon, index) => (
             <g key={spoon.text}>
               <SketchRect seedKey={`rl/sp/${index}`} x={296} y={spoon.y} w={62} h={30} rounded stroke={INK} strokeWidth={1.4} />
@@ -157,14 +157,14 @@ export function Relay({ step, highlight, danger }: { step: RelayStep; highlight?
           {highlight === 'loop' ? (
             <>
               <SketchRect seedKey="rl/brace" x={292} y={84} w={72} h={126} rounded stroke={accent} strokeWidth={2.4} dashed />
-              <T x={340} y={68} mono fill={accent} weight={600}>for await</T>
+              <T x={328} y={68} mono fill={accent} weight={600}>for await</T>
             </>
           ) : null}
         </>
       )}
 
       {/* the bowl keeps the text */}
-      {step !== 'limit' ? <SketchArrow seedKey="rl/to-bowl" x1={358} y1={190} x2={382} y2={232} stroke={MUTED} strokeWidth={1.6} /> : null}
+      {step !== 'limit' && !danger ? <SketchArrow seedKey="rl/to-bowl" x1={358} y1={190} x2={382} y2={232} stroke={MUTED} strokeWidth={1.6} /> : null}
       <SketchEllipse seedKey="rl/rim" cx={bowl.cx} cy={bowl.cy} w={126} h={28} stroke={INK} strokeWidth={1.8} />
       <SketchPath seedKey="rl/body" d={`M${bowl.cx - 63},${bowl.cy} Q${bowl.cx},${bowl.cy + 52} ${bowl.cx + 63},${bowl.cy}`} stroke={INK} strokeWidth={1.8} />
       <T x={bowl.cx} y={310}>ชามคำตอบ</T>
@@ -174,10 +174,10 @@ export function Relay({ step, highlight, danger }: { step: RelayStep; highlight?
 
 // ---------------------------------------------------------------------------------------------
 // Chunk: one AIMessageChunk as a card of four fields. `strip` shows three real chunks of a run,
-// `count` compares the number of chunks with the number of tokens, and `wrong` is the `choices`
-// a Part 6 reader looks for and will not find.
+// `count` compares the number of chunks with the number of tokens, `wrong` is the `choices`
+// a Part 6 reader looks for and will not find, and `skip` is the receipt a `continue` jumps over.
 
-export type ChunkStep = 'text' | 'source' | 'count' | 'strip' | 'empty' | 'reasoning' | 'usage' | 'wrong';
+export type ChunkStep = 'text' | 'source' | 'count' | 'strip' | 'empty' | 'reasoning' | 'usage' | 'wrong' | 'skip';
 export type ChunkMark = 'text' | 'source' | 'reasoning' | 'usage';
 
 const CARD = { x: 18, y: 10, w: 444, h: 310 };
@@ -185,6 +185,7 @@ const CARD = { x: 18, y: 10, w: 444, h: 310 };
 export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
+  const primary = roleColour('primary');
   const muted = MUTED;
 
   if (step === 'count') {
@@ -197,7 +198,7 @@ export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkM
       { x: 310, w: 44 },
     ];
     return (
-      <Svg w={480} h={330} label="ก้อนที่ได้จากสตรีมส่วนใหญ่ไม่มีข้อความ เทียบกับจำนวน token ของคำตอบ">
+      <Svg w={480} h={330} label="120 ก้อนที่ได้จากสตรีม มี 21 ก้อนที่มีข้อความ เทียบกับ 273 token ที่ได้กลับ">
         <T x={24} y={28} anchor="start" weight={600}>120 ก้อนที่ได้จากสตรีม</T>
         {boxes.map((box, index) => {
           const lit = index === 2;
@@ -209,11 +210,11 @@ export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkM
           );
         })}
         <T x={366} y={65} fill={muted}>…</T>
-        <T x={24} y={106} anchor="start" fill={muted}>21 ก้อนมีข้อความ</T>
+        <T x={24} y={106} anchor="start" fill={muted}>99 ก้อน text ว่าง · 21 ก้อนมี text</T>
 
-        <T x={24} y={144} anchor="start" weight={600}>273 token ของคำตอบ</T>
-        <SketchRect seedKey="ck/bar" x={24} y={164} w={432} h={34} rounded stroke={INK} strokeWidth={1.6} fill={roleColour('primary')} />
-        <T x={240} y={181} mono>output_tokens 273</T>
+        <T x={24} y={144} anchor="start" weight={600}>token ของทั้งครั้ง</T>
+        <SketchRect seedKey="ck/bar" x={24} y={164} w={432} h={34} rounded stroke={INK} strokeWidth={1.6} fill={primary} />
+        <T x={240} y={181} mono>output_tokens 273 · reasoning 213</T>
 
         <T x={24} y={238} anchor="start" weight={600}>1 ก้อน ≠ 1 คำ ≠ 1 token</T>
       </Svg>
@@ -243,16 +244,48 @@ export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkM
     );
   }
 
+  if (step === 'skip') {
+    return (
+      <Svg w={480} h={300} label="ก้อนใบเสร็จถูก continue ข้ามก่อนอ่าน usage">
+        <SketchRect seedKey="ck/k/card" x={20} y={20} w={300} h={240} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={34} y={44} anchor="start" mono weight={700}>AIMessageChunk</T>
+
+        <SketchRect seedKey="ck/k/text" x={34} y={62} w={120} h={48} rounded stroke={MUTED} strokeWidth={1.4} dashed />
+        <T x={46} y={80} anchor="start" mono fill={muted}>text</T>
+        <T x={94} y={98} mono fill={muted}>""</T>
+
+        <SketchRect seedKey="ck/k/usage" x={34} y={150} w={250} h={64} rounded stroke={accent} strokeWidth={2.6} fill={accent} />
+        <T x={46} y={170} anchor="start" mono weight={600}>usage_metadata</T>
+        <T x={159} y={196} mono weight={600}>input 42 · output 273</T>
+
+        <SketchLine seedKey="ck/k/path" x1={154} y1={86} x2={360} y2={86} stroke={danger} strokeWidth={2.2} dashed />
+        <SketchArrow seedKey="ck/k/down" x1={360} y1={86} x2={360} y2={250} stroke={danger} strokeWidth={2.2} />
+        <T x={372} y={70} anchor="start" mono fill={danger} weight={600}>continue</T>
+      </Svg>
+    );
+  }
+
   const empty = step === 'empty' || step === 'reasoning' || step === 'usage';
   const textLit = highlight === 'text';
   const sourceLit = step === 'source';
   const reasoningLit = step === 'reasoning' || highlight === 'reasoning';
   const usageLit = step === 'usage' || highlight === 'usage';
+  const wrong = step === 'wrong';
 
   return (
     <Svg w={480} h={330} label="หนึ่งก้อน AIMessageChunk กับการ์ดสี่ช่อง: text, content, additional_kwargs, usage_metadata">
       <SketchRect seedKey="ck/card" x={CARD.x} y={CARD.y} w={CARD.w} h={CARD.h} rounded stroke={INK} strokeWidth={1.8} />
       <T x={32} y={32} anchor="start" mono weight={700}>AIMessageChunk</T>
+
+      {/* a `choices` field that a Part 6 reader expects and this card does not have */}
+      {wrong ? (
+        <>
+          <SketchRect seedKey="ck/choices" x={300} y={14} w={146} h={28} rounded stroke={danger} strokeWidth={2.2} dashed />
+          <T x={392} y={28} mono fill={danger} weight={700}>choices</T>
+          <SketchLine seedKey="ck/wx1" x1={310} y1={18} x2={324} y2={38} stroke={danger} strokeWidth={2.6} />
+          <SketchLine seedKey="ck/wx2" x1={324} y1={18} x2={310} y2={38} stroke={danger} strokeWidth={2.6} />
+        </>
+      ) : null}
 
       {/* text */}
       <SketchRect seedKey="ck/text" x={32} y={46} w={170} h={80} rounded stroke={textLit || sourceLit ? accent : INK} strokeWidth={textLit || sourceLit ? 2.8 : 1.6} fill={textLit ? accent : undefined} dashed={empty} />
@@ -268,18 +301,9 @@ export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkM
       {/* additional_kwargs */}
       <SketchRect seedKey="ck/kwargs" x={32} y={140} w={414} h={76} rounded stroke={reasoningLit ? accent : INK} strokeWidth={reasoningLit ? 2.8 : 1.6} fill={reasoningLit ? accent : undefined} />
       <T x={44} y={160} anchor="start" mono weight={600}>additional_kwargs</T>
-      {step === 'wrong' ? (
-        <>
-          <SketchRect seedKey="ck/choices" x={150} y={176} w={176} h={34} rounded stroke={danger} strokeWidth={2.4} dashed />
-          <T x={214} y={193} mono fill={danger} weight={700}>choices?</T>
-          <SketchLine seedKey="ck/wx1" x1={292} y1={185} x2={306} y2={199} stroke={danger} strokeWidth={2.6} />
-          <SketchLine seedKey="ck/wx2" x1={306} y1={185} x2={292} y2={199} stroke={danger} strokeWidth={2.6} />
-        </>
-      ) : (
-        <T x={239} y={192} mono size={reasoningLit ? 17 : 18} fill={reasoningLit ? INK : muted} weight={reasoningLit ? 600 : undefined}>
-          {reasoningLit ? '{ reasoning_content: "We" }' : '{}'}
-        </T>
-      )}
+      <T x={239} y={192} mono size={reasoningLit ? 17 : 18} fill={reasoningLit ? INK : muted} weight={reasoningLit ? 600 : undefined}>
+        {reasoningLit ? '{ reasoning_content: "We" }' : '{}'}
+      </T>
 
       {/* usage_metadata */}
       <SketchRect seedKey="ck/usage" x={32} y={228} w={414} h={78} rounded stroke={usageLit ? accent : INK} strokeWidth={usageLit ? 2.8 : 1.6} fill={usageLit ? accent : undefined} />
@@ -293,30 +317,5 @@ export function Chunk({ step, highlight }: { step: ChunkStep; highlight?: ChunkM
         <T x={239} y={284} mono size={18} fill={muted}>undefined</T>
       )}
     </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Stack: numbered steps one under the other, each joined to the next by an arrow down (a row of
-// three is too small on a phone).
-
-export function Stack({ steps }: { steps: string[] }) {
-  const W = 360;
-  const BOX = 48;
-  const GAP = 26;
-  const H = 20 + steps.length * BOX + (steps.length - 1) * GAP;
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`st/${index}`} x={36} y={y} w={W - 72} h={BOX} rounded stroke={INK} strokeWidth={1.6} />
-            <T x={W / 2} y={y + BOX / 2} weight={600}>{step}</T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
-          </g>
-        );
-      })}
-    </svg>
   );
 }

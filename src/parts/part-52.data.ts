@@ -17,24 +17,24 @@ export const meta: PartMeta = {
   slug: 'fault-tolerance',
   title: 'กราฟล้มแล้วไปต่อได้',
   language: 'th',
-  slideCount: 27,
+  slideCount: 23,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'retry',
-      section: 'retryPolicy: ติดกฎลองใหม่ที่สถานี',
-      title: 'retryPolicy: ติดกฎลองใหม่ที่สถานี',
-      tagline: 'พังชั่วคราวให้ลองใหม่เอง ไม่ต้องเขียน try/catch',
-      components: ['ที่วางกฎ', 'maxAttempts', 'เวลารอ', 'retryOn'],
+      section: 'retryPolicy: แนบกฎลองใหม่ที่สถานี',
+      title: 'retryPolicy: แนบกฎลองใหม่ที่สถานี',
+      tagline: 'สถานีเดิมถูกเรียกซ้ำด้วยของเดิม จนผ่านหรือครบจำนวน',
+      components: ['อาร์กิวเมนต์ที่สาม', 'maxAttempts', 'เวลารอ', 'retryOn'],
     },
     {
       id: 'durability',
-      section: 'durability: เขียนลิ้นชักตอนไหน',
-      title: 'durability: เขียนลิ้นชักตอนไหน',
-      tagline: 'ช้าลงเพื่อแลกอะไร',
-      components: ['checkpointer', 'exit / async / sync', 'จังหวะจด'],
+      section: 'durability: จด state ตอนไหน',
+      title: 'durability: จด state ตอนไหน',
+      tagline: 'จะรอให้จดเสร็จก่อนไปต่อไหม',
+      components: ['checkpointer', 'exit / async / sync'],
     },
   ],
 };

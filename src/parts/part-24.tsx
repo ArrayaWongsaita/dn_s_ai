@@ -1,12 +1,11 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { Gate, Retry, StepStack, Timeline } from '../visuals/part-24';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Sources, Summary, Topic } from '../components';
+import { Gate, Retry, Signal, Slips, Tries } from '../visuals/part-24';
 import { listings, meta, outputs, topics } from './part-24.data';
 
 const RETRY = 'retry เกิดตรงไหน';
 const TIMING = 'กี่ครั้ง และรอนานแค่ไหน';
 const FILTER = 'error ไหนควรลองใหม่';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const PROBE = 'โค้ดทดลอง (ไม่อยู่ใน repo)';
+const PROBE = 'โค้ดทดลอง (ไม่อยู่ใน repo) · ผลจริง';
 
 export default function Part24() {
   return (
@@ -16,318 +15,284 @@ export default function Part24() {
         id="24-001"
         section="Opening"
         title={<>ให้ tool ที่ล้มเหลวลองใหม่เอง</>}
-        body={<>จบ Part นี้ คุณใส่ retry ให้ tool ที่ล้มเหลวชั่วคราวได้ และรู้ว่าเมื่อไรไม่ควรลองใหม่</>}
+        body={<>จบ Part นี้ คุณให้ด่านลองเรียก tool ที่ล้มเหลวชั่วคราวซ้ำได้ และตั้งได้ว่าลองกี่ครั้ง รอนานแค่ไหน</>}
       />
       <Explain
         id="24-002"
         section="Opening"
-        title={<>วันนี้: ครัวเป็นคนเขียนใบเบิกใหม่เอง</>}
-        body={<>tool โยน error → ได้ใบส่งของ (<C>ToolMessage</C>) ที่ <C>status: "error"</C> → ครัว (โมเดล) เขียนใบเบิกใหม่เอง</>}
+        title={<>tool ที่เรียก API ข้างนอกล้มเหลวชั่วคราวได้</>}
+        body={<>เน็ตสะดุดหรือปลายทางตอบช้า tool ก็โยน error ออกมา พลาดครั้งเดียว งานทั้งงานก็หยุด</>}
         visual={<Retry step="today" />}
       />
-      <Explain
+      <Compare
         id="24-003"
         section="Opening"
-        title={<>Part 23: middleware คือด่านที่แทรกในลูปของ agent</>}
-        body={<>ด่านตัวนี้ตั้งตรงขั้นรัน tool: ล้มเหลวแล้วลองเรียกซ้ำให้เอง ก่อนส่งผลกลับให้ครัว</>}
-        visual={<Retry step="middleware" />}
+        title={<>ทางเดิม กับทางของ Part นี้</>}
+        left={<><B>วันนี้</B>: ครัวได้ error แล้วเขียนใบเบิกใหม่เอง</>}
+        right={<><B>Part นี้</B>: ด่านลองใบเดิม ครัวได้ใบเดียว</>}
+        takeaway={<>ล้มเหลวชั่วคราว → ให้ด่านลอง</>}
       />
 
       {/* ---------------- Topic 1: where the retry happens ---------------- */}
-      <Topic id="24-004" section={RETRY} topic="retry" title={<>retry เกิดตรงไหน</>} body={<>ลองใหม่ที่ฝั่ง tool ไม่ใช่ที่ฝั่งครัว</>} visual={<Retry step="loop" />} />
+      <Topic id="24-004" section={RETRY} topic="retry" title={<>{RETRY}</>} body={<>ลองใหม่ที่ฝั่ง tool ไม่ใช่ที่ฝั่งครัว</>} visual={<Retry step="band" />} />
       <Explain
         id="24-005"
         section={RETRY}
         phase="know"
-        title={<>ใบเบิกใบเดิม วิ่งซ้ำที่เดิม</>}
-        body={<><C>wrapToolCall</C> ห่อการเรียก tool หนึ่งครั้ง ล้มเหลวแล้วเรียกฟังก์ชันเดิมซ้ำด้วย arguments เดิม — ไม่มีใบเบิกใหม่จากครัว</>}
-        visual={<Retry step="same-slip" />}
+        title={<>ด่านห่อการเรียก tool หนึ่งครั้ง</>}
+        body={<>ล้มเหลวแล้วด่านเรียกฟังก์ชันเดิมซ้ำด้วย arguments เดิม ครัวไม่เห็นสองครั้งที่พัง</>}
+        visual={<Retry step="same" />}
       />
       <Example
         id="24-006"
         section={RETRY}
         phase="know"
         title={<>โปรแกรมที่เล็กที่สุดที่ retry ทำงาน</>}
-        body={<>ตั้ง middleware สำเร็จรูป <C>toolRetryMiddleware</C> ตัวเดียวแล้ว invoke ตามปกติ — <C>flaky_lookup</C> ล้มเหลว 2 ครั้งแรกตั้งใจ</>}
+        body={<>ตั้ง 3 ค่าใน <C>toolRetryMiddleware</C> ใส่ใน <C>middleware</C> แล้ว invoke ตามปกติ — <C>flaky_lookup</C> ล้มเหลว 2 ครั้งแรกตั้งใจ</>}
         snippet="lesson"
         lines={[[34, 38], [51, 52]]}
       />
-      <Explain
+      <Code
         id="24-007"
         section={RETRY}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นที่ทำให้ retry ทำงาน</>}
-        body={<>ช่องที่ใส่ middleware, hook ที่ครอบการเรียก tool, และเงื่อนไขว่าอะไรคือ "ล้มเหลว"</>}
-        visual={<StepStack steps={['1 middleware: [...]', '2 wrapToolCall', '3 throw']} />}
+        title={<>ชิ้นที่ 1: middleware รับ array ของด่าน</>}
+        body={<>Part 23 ใช้ช่องนี้แล้ว วันนี้ใส่ <C>toolRetryMiddleware</C> เข้าไป หลายด่านเรียงตามลำดับที่เขียน</>}
+        snippet="lesson"
+        lines={[[40, 45]]}
+        highlight={[[44, 44]]}
       />
       <Explain
         id="24-008"
         section={RETRY}
         phase="parts"
-        title={<>ชิ้นที่ 1: middleware เป็น array ใน createAgent</>}
-        body={<><C>middleware</C> รับ array ใส่ได้หลายตัว และทำงานตามลำดับที่เขียนไว้</>}
-        visual={<Retry step="slot" />}
+        title={<>ชิ้นที่ 2: wrapToolCall คือ hook ที่ห่อการเรียก</>}
+        body={<>ด่านยืนตรงจุดที่โค้ดรัน tool จึงเรียกซ้ำได้เอง ก่อนผลจะกลับถึงครัว</>}
+        visual={<Retry step="hook" />}
       />
       <Explain
         id="24-009"
         section={RETRY}
         phase="parts"
-        title={<>ชิ้นที่ 2: wrapToolCall ครอบการเรียก tool</>}
-        body={<>hook นี้ห่อ "รอบการเรียก tool" หนึ่งครั้ง ด่านจึงลองซ้ำได้เองโดยไม่ต้องผ่านครัว</>}
-        visual={<Retry step="hook" />}
-      />
-      <Explain
-        id="24-010"
-        section={RETRY}
-        phase="parts"
-        title={<>ชิ้นที่ 3: ล้มเหลวคือ throw</>}
-        body={<>tool ต้องโยน error ออกมา ค่าที่ <C>return</C> ถือว่าสำเร็จเสมอ แม้ข้างในจะเขียนว่า error</>}
-        visual={<Retry step="swallow" />}
+        title={<>ชิ้นที่ 3: ล้มเหลวคือ throw เท่านั้น</>}
+        body={<>ค่าที่ tool <C>return</C> ออกมาถือว่าสำเร็จเสมอ อยากให้ด่านลองใหม่ tool ต้องโยน error ออกมา</>}
+        visual={<Signal step="throw" />}
       />
       <Example
-        id="24-011"
+        id="24-010"
         section={RETRY}
         phase="example"
-        title={<>ผลจริง: 3 ครั้งที่ tool แต่ 1 ใบส่งของ</>}
-        body={<>tool รัน 3 ครั้ง แต่ <C>ToolMessage</C> ใบเดียว — ครัวถูกเรียก 2 ครั้งเท่าเดิม (เขียนใบเบิก, สรุปผล)</>}
+        title={<>tool ถูกเรียก 3 ครั้ง แต่ครัวได้ใบเดียว</>}
+        body={<>3 ครั้งที่ tool ถูกเรียก แต่ <C>ToolMessage</C> 1 ใบ, ai 2 ใบ — ครัวไม่รู้ว่าสองครั้งแรกพัง</>}
         snippet="probeC"
-        lines={[[39, 40], [43, 45]]}
+        lines={[[29, 29], [43, 45]]}
         notice={PROBE}
       />
-      <Explain
-        id="24-012"
-        section={RETRY}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่ retry ไม่ทำงาน</>}
-        body={<>เรื่องที่เจอบ่อยที่สุด อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
       <Error
-        id="24-013"
+        id="24-011"
         section={RETRY}
         phase="watchout"
-        title={<>tool กลืน error แล้วคืน object: ไม่มี retry</>}
+        title={<>tool กลืน error: retry ไม่ทำงาน</>}
         symptom={<>ใส่ <C>maxRetries: 3</C> แต่ถูกเรียกครั้งเดียว</>}
         cause={<>ด่านเห็นแค่ error ที่ throw</>}
         fix={<>อย่า catch ใน tool — ปล่อยให้ throw</>}
-        visual={<Retry step="swallow" />}
+        visual={<Signal step="return" />}
       />
       <Example
-        id="24-014"
+        id="24-012"
         section={RETRY}
         phase="watchout"
-        title={<>ผลจริง: maxRetries 3 แต่ถูกเรียกครั้งเดียว</>}
-        body={<>tool คืน <C>{'{ ok: false }'}</C> แทนการ throw — ด่านถือว่าสำเร็จ</>}
+        title={<>ของจริง: ตั้ง 3 แต่ถูกเรียกครั้งเดียว</>}
+        body={<>tool คืน <C>{'{ ok: false }'}</C> แทนการ throw ด่านจึงถือว่าสำเร็จ ไม่มีการลองใหม่</>}
         snippet="probeB"
         lines={[[16, 17], [30, 30], [37, 38]]}
+        highlight={[[17, 17]]}
         notice={PROBE}
       />
 
       {/* ---------------- Topic 2: how many, and how long ---------------- */}
-      <Topic id="24-015" section={TIMING} topic="timing" title={<>กี่ครั้ง และรอนานแค่ไหน</>} body={<>maxRetries นับครั้งที่ลองใหม่ เวลารอเพิ่มทีละเท่า</>} visual={<Timeline step="count" />} />
+      <Topic id="24-013" section={TIMING} topic="timing" title={<>{TIMING}</>} body={<>maxRetries นับครั้งที่ลองใหม่ เวลารอเพิ่มขึ้นทีละเท่า</>} visual={<Tries step="whole" />} />
       <Explain
-        id="24-016"
+        id="24-014"
         section={TIMING}
         phase="know"
         title={<>maxRetries นับครั้งที่ลองใหม่ ไม่นับครั้งแรก</>}
-        body={<><C>maxRetries: 2</C> = ครั้งแรก + ลองใหม่ 2 = 3 ครั้ง; ค่าเริ่มต้น 2 · ใส่ 0 = ไม่ลองเลย</>}
-        visual={<Timeline step="count" />}
+        body={<><C>maxRetries: 2</C> = ครั้งแรก 1 + ลองใหม่ 2 = 3 ครั้ง; ค่าเริ่มต้น 2, ใส่ 0 = ไม่ลองเลย</>}
+        visual={<Tries step="count" />}
       />
       <Example
-        id="24-017"
+        id="24-015"
         section={TIMING}
         phase="know"
-        title={<>ผลจริง: หมดสิทธิ์แล้วได้อะไร</>}
-        body={<>ได้ <C>ToolMessage</C> ที่ status error — บอกชื่อ tool กับจำนวนครั้ง (<C>maxRetries: 2</C> → 3) ครัวจึงรู้ว่าล้มเหลว</>}
+        title={<>หมดสิทธิ์แล้วครัวได้อะไร</>}
+        body={<>ได้ <C>ToolMessage</C> ที่ status error พร้อมชื่อ tool และจำนวนครั้ง ครัวจึงรู้ว่าล้มเหลว</>}
         snippet="probeC1End"
         lines={[[42, 42], [46, 47]]}
         notice={PROBE}
       />
       <Explain
+        id="24-016"
+        section={TIMING}
+        phase="parts"
+        title={<>initialDelayMs: รอกี่ ms ก่อนลองใหม่ครั้งแรก</>}
+        body={<>ค่าเริ่มต้น 1000 ms — lesson ตั้ง 50 ms เพื่อให้เห็นผลเร็ว</>}
+        visual={<Tries step="first" />}
+      />
+      <Explain
+        id="24-017"
+        section={TIMING}
+        phase="parts"
+        title={<>backoffFactor: รอเพิ่มขึ้นทีละเท่า</>}
+        body={<><C>delay = initialDelayMs × backoffFactor^n</C> (n เริ่มที่ 0): 50 → 100 → 200 ms — exponential backoff</>}
+        visual={<Tries step="backoff" />}
+      />
+      <Explain
         id="24-018"
         section={TIMING}
         phase="parts"
-        title={<>ต่อไป: 4 ปุ่มของเวลา</>}
-        body={<>รอกี่ ms ก่อนครั้งแรก เพิ่มทีละเท่าแค่ไหน เพดานเท่าไร และสุ่มบวกลบไหม</>}
-        visual={<StepStack steps={['1 initialDelayMs', '2 backoffFactor', '3 maxDelayMs', '4 jitter']} />}
+        title={<>maxDelayMs: เพดานกันรอจนเกิน</>}
+        body={<>ค่าเริ่มต้น 60000 ms เวลารอโตเท่าไรก็ไม่เกินเพดานนี้</>}
+        visual={<Tries step="cap" />}
       />
       <Explain
         id="24-019"
         section={TIMING}
         phase="parts"
-        title={<>initialDelayMs: รอกี่ ms ก่อนลองใหม่ครั้งแรก</>}
-        body={<>ค่าเริ่มต้น 1000 ms — lesson ตั้ง 50 ms เพื่อให้เห็นผลเร็ว</>}
-        visual={<Timeline step="first" />}
-      />
-      <Explain
-        id="24-020"
-        section={TIMING}
-        phase="parts"
-        title={<>backoffFactor: เวลารอเพิ่มทีละเท่า</>}
-        body={<><C>delay = initialDelayMs × backoffFactor^ครั้งที่ลอง</C> (ครั้งแรกนับเป็น 0) 50 → 100 → 200 ms (exponential backoff)</>}
-        visual={<Timeline step="backoff" />}
-      />
-      <Explain
-        id="24-021"
-        section={TIMING}
-        phase="parts"
-        title={<>maxDelayMs: เพดานกันรอจนเกิน</>}
-        body={<>ค่าเริ่มต้น 60000 ms เวลารอโตเท่าไรก็ไม่เกินเพดานนี้</>}
-        visual={<Timeline step="cap" />}
-      />
-      <Explain
-        id="24-022"
-        section={TIMING}
-        phase="parts"
-        title={<>jitter: สุ่ม ±25% กันวิ่งชนกัน</>}
-        body={<>ค่าเริ่มต้น true — กัน client หลายตัวที่ลองใหม่พร้อมกันยิงชนกัน (thundering herd); lesson ปิดไว้ให้ตัวเลขนิ่ง</>}
-        visual={<Timeline step="jitter" />}
+        title={<>jitter: สุ่ม ±25% กันยิงชนกัน</>}
+        body={<>ค่าเริ่มต้น true — กัน client หลายตัวที่ลองใหม่พร้อมกัน (thundering herd); lesson ปิดไว้ให้ตัวเลขนิ่ง</>}
+        visual={<Tries step="jitter" />}
       />
       <Code
-        id="24-023"
+        id="24-020"
         section={TIMING}
         phase="example"
         title={<>ค่าที่ lesson 27 ใช้</>}
-        body={<><C>maxRetries: 3</C>, <C>initialDelayMs: 50</C>, <C>jitter: false</C> → รอ 50 ms (50×2⁰) แล้ว 100 ms (50×2¹) และสำเร็จครั้งที่ 3</>}
+        body={<><C>maxRetries: 3</C>, <C>initialDelayMs: 50</C>, <C>jitter: false</C> → รอ 50 ms แล้ว 100 ms และสำเร็จครั้งที่ 3</>}
         snippet="lesson"
         lines={[[34, 38]]}
       />
       <Error
-        id="24-024"
+        id="24-021"
         section={TIMING}
         phase="watchout"
         title={<>maxRetries นับต่อใบเบิก</>}
         symptom={<>ตั้ง 2 แต่ถูกเรียก 9 ครั้ง</>}
-        cause={<>ครัวเขียนใบเบิกใหม่เองหลังได้ error</>}
-        fix={<>บอกใน system prompt ให้รายงานผู้ใช้ถ้าล้มเหลว</>}
-        visual={<Timeline step="again" />}
+        cause={<>ครัวขอ tool ใหม่เองหลังได้ error จึงนับใหม่ทุกใบ</>}
+        fix={<>สั่งใน system prompt ว่าถ้าล้มเหลวให้รายงานผู้ใช้</>}
+        visual={<Slips />}
       />
       <Example
-        id="24-025"
+        id="24-022"
         section={TIMING}
         phase="watchout"
-        title={<>ผลจริง: 9 ครั้งจาก maxRetries 2</>}
-        body={<>3 ครั้งต่อใบเบิก × 3 ใบที่ครัวเขียน = 9 ครั้ง</>}
+        title={<>ของจริง: 9 ครั้งจาก maxRetries 2</>}
+        body={<>3 ครั้งต่อใบเบิก × 3 ใบที่ครัวเขียนเอง = 9 ครั้ง</>}
         snippet="probeC2"
         lines={[[56, 58], [61, 62]]}
+        highlight={[[57, 57]]}
         notice={PROBE}
       />
 
       {/* ---------------- Topic 3: which errors to retry ---------------- */}
-      <Topic id="24-026" section={FILTER} topic="filter" title={<>error ไหนควรลองใหม่</>} body={<>แล้วถ้าลองจนหมด จะเกิดอะไรขึ้น</>} visual={<Gate step="whole" />} />
+      <Topic id="24-023" section={FILTER} topic="filter" title={<>{FILTER}</>} body={<>ไม่ใช่ทุก error ที่ลองใหม่แล้วจะผ่าน</>} visual={<Gate step="whole" />} />
       <Explain
-        id="24-027"
+        id="24-024"
         section={FILTER}
         phase="know"
-        title={<>retryOn: ประตูคัด error</>}
-        body={<><C>maxRetries</C> คุมจำนวนครั้ง — <C>retryOn</C> คุมว่า error ไหนควรลอง; ค่าเริ่มต้น: ลองทุก error ที่ผู้ให้บริการไม่ได้ทำเครื่องหมายว่าถาวร</>}
+        title={<>ไม่ใช่ทุก error ที่ลองใหม่แล้วจะผ่าน</>}
+        body={<>เน็ตสะดุดลองใหม่ได้ แต่ API key ผิดลองกี่ครั้งก็ผิด — <C>retryOn</C> คือประตูที่คัดให้</>}
         visual={<Gate step="gate" />}
       />
       <Example
-        id="24-028"
+        id="24-025"
         section={FILTER}
         phase="know"
-        title={<>กรองให้เหลือแต่ error ที่ลองแล้วมีโอกาสผ่าน</>}
-        body={<><C>retryOn</C> รับฟังก์ชันหรือ array ของ constructor; กรองแล้ว AuthError ล้มเลิกทันที</>}
+        title={<>กรองให้เหลือแต่ error ที่มีโอกาสผ่าน</>}
+        body={<><C>retryOn</C> รับฟังก์ชันหรือ array ของ constructor — กรองแล้ว <C>AuthError</C> ล้มเลิกทันที</>}
         snippet="probeD2"
         lines={[[57, 62], [66, 66]]}
+        highlight={[[61, 61]]}
         notice={PROBE}
       />
       <Explain
-        id="24-029"
-        section={FILTER}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของการคัด error</>}
-        body={<>ประตูคัด, จำกัดเฉพาะบาง tool, และทางออกเมื่อหมดสิทธิ์</>}
-        visual={<StepStack steps={['1 retryOn', '2 tools', '3 onFailure']} />}
-      />
-      <Explain
-        id="24-030"
+        id="24-026"
         section={FILTER}
         phase="parts"
         title={<>ชิ้นที่ 1: retryOn รับฟังก์ชันหรือ array</>}
-        body={<>ฟังก์ชันได้ error คืน true/false; array ของ constructor เทียบด้วย <C>instanceof</C></>}
+        body={<>ฟังก์ชันได้ error แล้วคืน true/false; array ของ constructor เทียบด้วย <C>instanceof</C></>}
         visual={<Gate step="fn" />}
       />
       <Explain
-        id="24-031"
+        id="24-027"
         section={FILTER}
         phase="parts"
-        title={<>ชิ้นที่ 2: tools จำกัดเฉพาะบาง tool</>}
+        title={<>ชิ้นที่ 2: tools จำกัดแค่บาง tool</>}
         body={<>ใส่ชื่อ tool หรือตัว tool; ไม่ใส่ = ทุก tool ใน agent</>}
         visual={<Gate step="tools" />}
       />
       <Explain
-        id="24-032"
+        id="24-028"
         section={FILTER}
         phase="parts"
-        title={<>ชิ้นที่ 3: onFailure ตอนหมดสิทธิ์</>}
+        title={<>ชิ้นที่ 3: onFailure เมื่อหมดสิทธิ์</>}
         body={<><C>continue</C> (ค่าเริ่มต้น) คืน <C>ToolMessage</C>, <C>error</C> โยนออกมา, หรือฟังก์ชันคืนข้อความเอง</>}
         visual={<Gate step="after" />}
       />
       <Example
-        id="24-033"
+        id="24-029"
         section={FILTER}
         phase="example"
-        title={<>onFailure: "error" ทำให้โปรแกรมพังทันที</>}
-        body={<>ไม่มี <C>ToolMessage</C> กลับไปที่ครัว — error โยนออกมาที่ <C>invoke</C></>}
+        title={<>onFailure: &quot;error&quot; ทำให้ invoke พังทันที</>}
+        body={<>ไม่มี <C>ToolMessage</C> กลับถึงครัว error โยนออกมาที่ <C>invoke</C> ต้อง try/catch เอง</>}
         snippet="probeD3"
-        lines={[[76, 78], [83, 85]]}
+        lines={[[76, 78], [84, 85]]}
+        highlight={[[77, 77]]}
         notice={PROBE}
       />
       <Error
-        id="24-034"
+        id="24-030"
         section={FILTER}
         phase="watchout"
         title={<>error ถาวรก็ถูกลอง: เสียเวลาฟรี</>}
         symptom={<>AuthError ถูกเรียก 3 ครั้ง</>}
-        cause={<>AuthError ที่เราสร้างเองไม่ถูกทำเครื่องหมาย — retryOn จึงลองให้</>}
-        fix={<>กรองด้วย retryOn</>}
+        cause={<>error ที่เราสร้างเองไม่ถูกทำเครื่องหมายว่าถาวร <C>retryOn</C> ค่าเริ่มต้นจึงลองให้</>}
+        fix={<>กรองด้วย <C>retryOn</C></>}
         visual={<Gate step="wrong" />}
       />
       <Example
-        id="24-035"
+        id="24-031"
         section={FILTER}
         phase="watchout"
-        title={<>ผลจริง: ไม่กรอง = 3 ครั้ง</>}
-        body={<>tool ตัวเดียวกัน กรองแล้วเหลือ 1 ครั้ง (สไลด์ 24-028) ไม่กรอง 3 ครั้ง</>}
+        title={<>ของจริง: ไม่กรอง = 3 ครั้ง</>}
+        body={<>tool ตัวเดียวกับสไลด์ที่แล้ว ไม่กรองถูกเรียก 3 ครั้ง กรองแล้ว 1 ครั้ง</>}
         snippet="probeD1"
-        lines={[[38, 38], [43, 43], [46, 46]]}
+        lines={[[43, 43], [46, 46]]}
         notice={PROBE}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="24-036"
+        id="24-032"
         section="Closing"
-        title={<>retry ในโค้ด หรือปล่อยให้ครัวลองเอง</>}
-        left={<><B>โค้ด</B>: ลองซ้ำ หยุดที่ <C>maxRetries</C> ไม่เพิ่ม model call</>}
-        right={<><B>ครัว</B>: ไม่มีเพดานตายตัว args เปลี่ยนได้</>}
-        takeaway={<>ล้มเหลวชั่วคราว → ใช้ middleware</>}
-        visual={<Retry step="compare" />}
+        title={<>retry ที่โค้ด หรือที่ครัว</>}
+        left={<><B>โค้ด</B>: หยุดที่ <C>maxRetries</C> ไม่เพิ่มเที่ยวครัว</>}
+        right={<><B>ครัว</B>: ไม่มีเพดาน แต่จ่ายเที่ยวครัวเพิ่ม</>}
+        takeaway={<>ล้มเหลวชั่วคราว → ให้ด่านลองเอง</>}
       />
       <Summary
-        id="24-037"
+        id="24-033"
         section="Closing"
-        title={<>ตอนนี้คุณทำได้แล้ว</>}
+        title={<>คุณทำได้แล้ว</>}
         items={[
           <>ใส่ <C>toolRetryMiddleware</C> ใน <C>middleware</C></>,
-          <>อ่าน <C>maxRetries</C> กับเวลารอออก</>,
+          <>อ่าน <C>maxRetries</C> กับเวลารอ</>,
           <>กรอง error ด้วย <C>retryOn</C></>,
-          <>เลือก <C>onFailure</C> เมื่อหมดสิทธิ์</>,
-        ]}
-      />
-      <Summary
-        id="24-038"
-        section="Closing"
-        title={<>ต่อจากนี้</>}
-        items={[
-          <>retry ทำให้ agent "ลองอีก" ได้</>,
-          <>Part 25: <C>modelCallLimitMiddleware</C> ทำให้ agent "พอแล้ว" เมื่อวนเกิน</>,
+          <><C>onFailure</C> ตอนหมดสิทธิ์</>,
+          <>ต่อไป Part 25: จำกัดเที่ยวครัว</>,
         ]}
       />
       <Sources
-        id="24-039"
+        id="24-034"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

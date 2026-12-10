@@ -1,7 +1,7 @@
-// Part 80's drawing: our shop and the neighbouring MCP server, the stdio hatch between them,
-// the four beats of a client, and the card we copy into our own deck.
+// Part 80's drawings: our process and the neighbouring MCP server with the stdio pipe between them,
+// the three fields of one tool card, and the four beats of one client session.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#6b6b6b';
@@ -18,285 +18,309 @@ function T(props: {
 }) {
   const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
-function Card({
-  x,
-  y,
-  w,
-  h,
-  label,
-  stroke,
-  fill,
-  seedKey,
-  size = 17,
-  mono = false,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  label: string;
-  stroke: string;
-  fill?: string;
-  seedKey: string;
-  size?: number;
-  mono?: boolean;
-}) {
+function Svg({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <g>
-      <SketchRect seedKey={seedKey} x={x} y={y} w={w} h={h} rounded stroke={stroke} strokeWidth={stroke === INK ? 1.6 : 2.6} fill={fill} />
-      <T x={x + w / 2} y={y + h / 2} size={size} mono={mono} weight={fill ? 600 : undefined}>
-        {label}
-      </T>
-    </g>
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
   );
 }
 
-export type McpStep = 'deck' | 'two' | 'stdio' | 'beats' | 'call' | 'close' | 'wrap';
-export type McpMark = 'list' | 'server' | 'client' | 'pipe' | 'all' | 'valve' | 'result' | 'hatch' | 'deck' | 'name' | 'description' | 'schema';
-export type McpFault = 'stdout' | 'closed' | 'hang' | 'names';
+/* ------------------------------------------------------------------ */
+/* Our process, the neighbouring server, and the pipe between them      */
+/* ------------------------------------------------------------------ */
 
-export function McpDesk({ step, highlight, fault }: { step: McpStep; highlight?: McpMark; fault?: McpFault }) {
+export type ShopStep = 'deck' | 'server' | 'pipe' | 'copy';
+export type ShopMark = 'client' | 'deck' | 'server' | 'list' | 'pipe';
+
+/**
+ * Two shops across one dashed wall. `deck` is our process alone, `server` adds the neighbouring
+ * MCP server and the cards it declares, `pipe` draws the stdio pipe, `copy` drops the card we wrap
+ * into our own deck. `highlight` lights the one element the slide is about.
+ */
+export function Shops({ step, highlight }: { step: ShopStep; highlight?: ShopMark }) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const ok = roleColour('success');
-  const showServer = step !== 'deck';
-  const showPipe = step === 'stdio' || step === 'call' || step === 'close' || step === 'wrap';
-  const bigCard = step === 'wrap' || (step === 'call' && highlight === 'hatch');
-  const leftStroke = highlight === 'client' || highlight === 'deck' ? accent : INK;
-  const rightStroke = highlight === 'server' ? accent : fault === 'closed' ? MUTED : INK;
-  const listStroke = highlight === 'list' ? accent : fault === 'names' ? danger : INK;
-  const beats = ['1 connect', '2 listTools', '3 callTool', '4 close'];
-
-  if (step === 'beats') {
-    return (
-      <svg className="rs-figure" viewBox="0 0 480 300" role="img" aria-label="สี่จังหวะของ client: connect, listTools, callTool, close" fontFamily="var(--rs-font)">
-        {beats.map((label, index) => {
-          const y = 40 + index * 56;
-          const lit = highlight === 'all';
-          return (
-            <g key={label}>
-              <SketchRect seedKey={`md/beat/${index}`} x={122} y={y} w={236} h={42} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.6 : 1.8} fill={lit ? accent : undefined} />
-              <T x={240} y={y + 21} size={18} weight={lit ? 600 : undefined}>
-                {label}
-              </T>
-              {index < beats.length - 1 ? <SketchArrow seedKey={`md/beat/a/${index}`} x1={240} y1={y + 44} x2={240} y2={y + 54} stroke={MUTED} strokeWidth={1.6} /> : null}
-            </g>
-          );
-        })}
-      </svg>
-    );
-  }
+  const server = step !== 'deck';
+  const pipe = step === 'pipe' || step === 'copy';
+  const copy = step === 'copy';
+  const lit = (mark: ShopMark) => highlight === mark;
+  const ink = (mark: ShopMark) => (lit(mark) ? accent : INK);
+  const weight = (mark: ShopMark) => (lit(mark) ? 600 : undefined);
+  const deckCards = [
+    { key: 'calculate', label: 'calculate' },
+    { key: 'get_weather', label: 'get_weather' },
+  ];
 
   return (
-    <svg className="rs-figure" viewBox="0 0 480 300" role="img" aria-label="ร้านเรากับร้านข้างเคียง (server) คุยกันผ่านท่อ stdio" fontFamily="var(--rs-font)">
+    <Svg label="โปรเซสเรากับ MCP server ที่อยู่อีกโปรเซส คุยกันผ่านท่อ stdio">
       {/* our shop */}
-      <SketchRect seedKey="md/left" x={16} y={84} w={160} h={184} rounded stroke={leftStroke} strokeWidth={leftStroke === accent ? 2.8 : 1.8} />
-      <T x={96} y={58} size={18} weight={600}>
+      <SketchRect seedKey="shops/left" x={12} y={76} w={168} h={228} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={96} y={44} size={18} weight={600}>
         ร้านเรา
       </T>
-      <T x={96} y={106} size={17}>
-        agent + client
+      <T x={96} y={94} size={16} fill={MUTED}>
+        โปรเซสเรา
       </T>
-      {bigCard ? (
-        <>
-          <T x={96} y={136} size={17} fill={highlight === 'deck' ? accent : INK} weight={highlight === 'deck' ? 600 : undefined}>
-            กองบัตร
+      <T x={96} y={122} size={17} mono>
+        agent
+      </T>
+      <T x={96} y={150} size={17} mono fill={ink('client')} weight={weight('client')}>
+        client
+      </T>
+      <T x={96} y={176} size={17} fill={ink('deck')} weight={weight('deck')}>
+        กองบัตร
+      </T>
+      {deckCards.map((card, index) => (
+        <g key={card.key}>
+          <SketchRect seedKey={`shops/left/${card.key}`} x={30} y={198 + index * 34} w={132} h={30} rounded stroke={INK} strokeWidth={1.6} />
+          <T x={96} y={213 + index * 34} size={16} mono>
+            {card.label}
           </T>
-          <SketchRect seedKey="md/bigcard" x={28} y={148} w={136} h={112} rounded stroke={highlight === 'deck' ? accent : INK} strokeWidth={highlight === 'deck' ? 2.8 : 1.7} />
+        </g>
+      ))}
+      {copy ? (
+        <g>
+          <SketchRect seedKey="shops/left/mcp_add" x={30} y={266} w={132} h={30} rounded stroke={ink('deck')} strokeWidth={2.2} dashed />
+          <T x={96} y={281} size={16} mono fill={accent} weight={600}>
+            mcp_add
+          </T>
+        </g>
+      ) : null}
+
+      {server ? (
+        <>
+          <SketchRect
+            seedKey="shops/right"
+            x={292}
+            y={76}
+            w={156}
+            h={228}
+            rounded
+            stroke={ink('server')}
+            strokeWidth={lit('server') ? 2.8 : 1.8}
+          />
+          <T x={370} y={44} size={18} weight={600}>
+            ร้านข้างเคียง
+          </T>
+          <T x={370} y={100} size={16} mono fill={MUTED}>
+            MCP server
+          </T>
+          <T x={370} y={128} size={17} fill={ink('list')} weight={weight('list')}>
+            รายการบัตร
+          </T>
           {[
-            { key: 'name', y: 172, label: 'name mcp_add' },
-            { key: 'description', y: 200, label: 'desc บวกเลข' },
-            { key: 'schema', y: 228, label: 'schema a, b' },
-          ].map((line) => {
-            const lit = highlight === line.key;
-            return (
-              <g key={line.key}>
-                {lit ? <SketchRect seedKey={`md/line/${line.key}`} x={34} y={line.y - 13} w={124} h={26} rounded stroke={accent} strokeWidth={2} fill={accent} /> : null}
-                <T x={96} y={line.y} size={17} fill={lit ? INK : fault === 'names' && line.key === 'name' ? danger : INK} weight={lit || (fault === 'names' && line.key === 'name') ? 600 : undefined}>
-                  {line.label}
-                </T>
-              </g>
-            );
-          })}
-        </>
-      ) : (
-        <>
-          <T x={96} y={136} size={17}>
-            กองบัตร
-          </T>
-          {['calculate', 'get_weather'].map((label, index) => (
-            <g key={label}>
-              <SketchRect seedKey={`md/card/${label}`} x={34} y={150 + index * 38} w={124} h={30} rounded stroke={INK} strokeWidth={1.6} />
-              <T x={96} y={165 + index * 38} size={17}>
-                {label}
+            { key: 'add', y: 148 },
+            { key: 'multiply', y: 198 },
+          ].map((card) => (
+            <g key={card.key}>
+              <SketchRect
+                seedKey={`shops/right/${card.key}`}
+                x={304}
+                y={card.y}
+                w={132}
+                h={42}
+                rounded
+                stroke={ink('list')}
+                strokeWidth={lit('list') ? 2.2 : 1.6}
+                fill={lit('list') ? accent : undefined}
+              />
+              <T x={370} y={card.y + 21} size={16} mono>
+                {card.key}
               </T>
             </g>
           ))}
         </>
-      )}
-
-      {showServer ? (
-        <>
-          {/* the neighbouring server */}
-          <SketchRect seedKey="md/right" x={304} y={84} w={160} h={184} rounded stroke={rightStroke} strokeWidth={rightStroke === accent ? 2.8 : 1.8} dashed={fault === 'closed'} />
-          <T x={384} y={44} size={17} weight={600} fill={highlight === 'server' ? accent : INK}>
-            ร้านข้างเคียง
-          </T>
-          <T x={384} y={66} size={17} fill={MUTED}>
-            (server)
-          </T>
-          <T x={384} y={106} size={17} fill={highlight === 'list' ? accent : INK} weight={highlight === 'list' ? 600 : undefined}>
-            รายการบัตร
-          </T>
-          <Card x={324} y={124} w={120} h={44} label="add" stroke={listStroke} fill={highlight === 'list' ? accent : undefined} seedKey="md/right/add" size={17} mono />
-          <Card x={324} y={180} w={120} h={44} label="multiply" stroke={listStroke} fill={highlight === 'list' ? accent : undefined} seedKey="md/right/multiply" size={17} mono />
-
-          {step === 'wrap' && fault !== 'names' ? (
-            <>
-              <SketchArrow seedKey="md/copy" x1={322} y1={146} x2={168} y2={182} stroke={accent} strokeWidth={2.4} dashed />
-              <T x={244} y={116} size={17} fill={accent} weight={600}>
-                คัดลอก
-              </T>
-            </>
-          ) : null}
-        </>
       ) : (
         <>
-          {/* the wall of our process in the opening */}
-          <SketchLine seedKey="md/wall" x1={248} y1={60} x2={248} y2={282} stroke={MUTED} strokeWidth={2} dashed />
-          <T x={330} y={160} size={17} fill={MUTED}>
+          <SketchLine seedKey="shops/wall" x1={240} y1={64} x2={240} y2={300} stroke={MUTED} strokeWidth={2} dashed />
+          <T x={240} y={44} size={16} fill={MUTED}>
             โปรเซสอื่น
           </T>
         </>
       )}
 
-      {step === 'two' ? (
-        <T x={240} y={160} size={17} fill={MUTED}>
-          คนละโปรเซส
-        </T>
-      ) : null}
-
-      {showPipe ? (
+      {pipe ? (
         <>
-          <SketchRect seedKey="md/pipe" x={180} y={166} w={120} h={32} rounded stroke={highlight === 'pipe' || highlight === 'hatch' || highlight === 'valve' ? accent : INK} strokeWidth={highlight === 'pipe' || highlight === 'hatch' || highlight === 'valve' ? 2.8 : 1.8} />
-          {fault !== 'closed' && !(step === 'close' && fault !== 'hang') ? (
-            <T x={240} y={150} size={17} fill={highlight === 'pipe' ? accent : INK} weight={highlight === 'pipe' ? 600 : undefined}>
-              stdio
-            </T>
-          ) : null}
-          {step === 'stdio' && fault !== 'stdout' ? (
-            <>
-              <SketchLine seedKey="md/stderr" x1={270} y1={166} x2={270} y2={122} stroke={MUTED} strokeWidth={1.6} />
-              <T x={270} y={110} size={17} fill={MUTED}>
-                stderr
-              </T>
-            </>
-          ) : null}
-          {step === 'stdio' && fault !== 'stdout' && fault !== 'closed' ? (
-            <T x={240} y={218} size={17} fill={MUTED}>
-              JSON-RPC
-            </T>
-          ) : null}
-          {step === 'stdio' && fault !== 'closed' ? (
-            <>
-              <SketchArrow seedKey="md/in" x1={188} y1={176} x2={292} y2={176} stroke={MUTED} strokeWidth={1.6} />
-              <SketchArrow seedKey="md/out" x1={292} y1={190} x2={188} y2={190} stroke={MUTED} strokeWidth={1.6} />
-            </>
-          ) : null}
-          {step === 'call' && fault !== 'names' ? (
-            <>
-              <SketchArrow seedKey="md/slip" x1={188} y1={178} x2={292} y2={178} stroke={highlight === 'hatch' ? accent : INK} strokeWidth={highlight === 'hatch' ? 2.6 : 1.8} />
-              <T x={240} y={122} size={17} fill={MUTED}>
-                ใบเบิก
-              </T>
-            </>
-          ) : null}
-          {step === 'call' && fault !== 'names' ? (
-            <>
-              <SketchRect seedKey="md/result" x={188} y={222} w={104} h={34} rounded stroke={highlight === 'result' ? accent : INK} strokeWidth={highlight === 'result' ? 2.8 : 1.7} fill={highlight === 'result' ? accent : undefined} />
-              <T x={240} y={239} size={17} mono>
-                content
-              </T>
-            </>
-          ) : null}
-          {step === 'close' && fault !== 'hang' ? (
-            <>
-              <SketchLine seedKey="md/valve" x1={240} y1={160} x2={240} y2={204} stroke={highlight === 'valve' ? accent : danger} strokeWidth={3.2} />
-              <T x={240} y={150} size={17} fill={danger} weight={600}>
-                ปิด
-              </T>
-            </>
-          ) : null}
-          {fault === 'closed' ? (
-            <>
-              <SketchLine seedKey="md/closed" x1={240} y1={160} x2={240} y2={204} stroke={danger} strokeWidth={3.4} />
-              <T x={240} y={220} size={17} fill={danger} weight={600}>
-                ไม่ต่อ
-              </T>
-            </>
-          ) : null}
-          {fault === 'stdout' ? (
-            <>
-              <SketchPath seedKey="md/noise" d="M240 164 L232 150 L248 136 L232 122 L248 108" stroke={danger} strokeWidth={2.6} />
-              <T x={240} y={96} size={17} fill={danger} weight={600}>
-                console.log
-              </T>
-            </>
-          ) : null}
-          {fault === 'hang' ? (
-            <T x={240} y={252} size={17} fill={danger} weight={600}>
-              ยังไม่จบ
-            </T>
-          ) : null}
-        </>
-      ) : null}
-
-      {fault === 'names' ? (
-        <>
-          <SketchLine seedKey="md/names" x1={164} y1={182} x2={324} y2={146} stroke={danger} strokeWidth={2.2} dashed />
-          <T x={244} y={122} size={17} fill={danger} weight={600}>
-            ชื่อไม่ตรง
+          <SketchArrow seedKey="shops/in" x1={196} y1={166} x2={282} y2={166} stroke={ink('pipe')} strokeWidth={lit('pipe') ? 2.6 : 1.6} />
+          <SketchArrow seedKey="shops/out" x1={282} y1={196} x2={196} y2={196} stroke={ink('pipe')} strokeWidth={lit('pipe') ? 2.6 : 1.6} />
+          <T x={239} y={140} size={17} fill={ink('pipe')} weight={weight('pipe')}>
+            stdio
+          </T>
+          <T x={239} y={228} size={16} fill={MUTED}>
+            JSON-RPC
           </T>
         </>
       ) : null}
 
-      {step === 'call' && fault !== 'names' ? (
-        <T x={240} y={272} size={17} fill={highlight === 'result' ? accent : ok} weight={600}>
-          ผลจาก server
-        </T>
+      {copy ? (
+        <>
+          <SketchArrow seedKey="shops/copy" x1={300} y1={256} x2={176} y2={283} stroke={accent} strokeWidth={2.4} dashed />
+          <T x={242} y={308} size={16} fill={accent} weight={600}>
+            คัดลอก
+          </T>
+        </>
       ) : null}
-    </svg>
+    </Svg>
   );
 }
 
-/** Steps stacked top to bottom (a row of four is too small on a phone), each joined to the next by an arrow down. */
-export function Stack({ steps, highlight, mono = false }: { steps: string[]; highlight?: number; mono?: boolean }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 24;
-  const H = 24 + steps.length * BOX + (steps.length - 1) * GAP;
+/* ------------------------------------------------------------------ */
+/* One tool card and its three fields                                   */
+/* ------------------------------------------------------------------ */
+
+export type CardField = 'name' | 'description' | 'inputSchema';
+
+const CARDS: Record<'server' | 'ours', { title: string; values: Record<CardField, string> }> = {
+  server: {
+    title: 'บัตรของ server',
+    values: { name: 'add', description: 'บวกเลขสองจำนวน', inputSchema: 'a: number, b: number' },
+  },
+  ours: {
+    title: 'บัตรของเรา',
+    values: { name: 'mcp_add', description: 'บวกเลขผ่าน server', inputSchema: 'a: number, b: number' },
+  },
+};
+
+const FIELDS: CardField[] = ['name', 'description', 'inputSchema'];
+
+/** One card as the client reads it: the three fields the protocol carries, one of them lit. */
+export function Card({ whose, focus }: { whose: 'server' | 'ours'; focus?: CardField }) {
   const accent = roleColour('accent');
+  const card = CARDS[whose];
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 12 + index * (BOX + GAP);
-        const lit = highlight === index;
+    <Svg label={`บัตร ${card.values.name} มีสามช่อง: name, description, inputSchema`}>
+      <T x={230} y={30} size={17} weight={600}>
+        {card.title}
+      </T>
+      <SketchRect seedKey={`card/${whose}`} x={30} y={52} w={400} h={246} rounded stroke={INK} strokeWidth={1.8} />
+      {FIELDS.map((field, index) => {
+        const y = 112 + index * 64;
+        const on = focus === field;
         return (
-          <g key={index}>
-            <SketchRect seedKey={`md/st/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono={mono} weight={lit ? 600 : undefined} size={18}>
-              {step}
+          <g key={field}>
+            {on ? (
+              <SketchRect seedKey={`card/${whose}/${field}`} x={44} y={y - 24} w={372} h={48} rounded stroke={accent} strokeWidth={2} fill={accent} />
+            ) : null}
+            <T x={58} y={y} size={16} anchor="start" mono fill={on ? accent : MUTED} weight={on ? 600 : undefined}>
+              {field}
             </T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`md/st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
+            <T
+              x={196}
+              y={y}
+              size={16}
+              anchor="start"
+              mono={field !== 'description'}
+              weight={on ? 600 : undefined}
+            >
+              {card.values[field]}
+            </T>
           </g>
         );
       })}
-    </svg>
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The four beats of one client session                                 */
+/* ------------------------------------------------------------------ */
+
+const BEATS = ['1 connect', '2 listTools', '3 callTool', '4 close'];
+
+/** The four beats, top to bottom. `on` lights one (or all), `off` dashes the beat that never ran. */
+export function Beats({ on, off }: { on?: number | 'all'; off?: number }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  return (
+    <Svg label="สี่จังหวะของ client: connect, listTools, callTool, close">
+      {BEATS.map((beat, index) => {
+        const lit = on === 'all' || on === index;
+        const missed = off === index;
+        const stroke = missed ? danger : lit ? accent : INK;
+        const y = 42 + index * 66;
+        return (
+          <g key={beat}>
+            <SketchRect
+              seedKey={`beats/${index}`}
+              x={70}
+              y={y}
+              w={250}
+              h={48}
+              rounded
+              stroke={stroke}
+              strokeWidth={lit || missed ? 2.8 : 1.8}
+              fill={lit ? accent : undefined}
+              dashed={missed}
+            />
+            <T x={195} y={y + 24} size={18} weight={lit ? 600 : undefined}>
+              {beat}
+            </T>
+            {index < BEATS.length - 1 ? (
+              <SketchArrow seedKey={`beats/a/${index}`} x1={195} y1={y + 50} x2={195} y2={y + 64} stroke={MUTED} strokeWidth={1.6} />
+            ) : null}
+          </g>
+        );
+      })}
+      {off !== undefined ? (
+        <T x={330} y={42 + off * 66 + 24} size={16} anchor="start" fill={danger} weight={600}>
+          ไม่ได้เรียก
+        </T>
+      ) : null}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The two channels the server writes to                                */
+/* ------------------------------------------------------------------ */
+
+/** The MCP server writes the protocol on stdout and its own log on stderr; only one of them is the pipe. */
+export function ServerOut() {
+  const danger = roleColour('danger');
+  const ok = roleColour('success');
+  return (
+    <Svg label="MCP server เขียนสองทาง: stdout ส่ง JSON-RPC ไป client, stderr ส่ง log">
+      <SketchRect seedKey="out/server" x={20} y={96} w={150} h={140} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={95} y={166} size={17} mono>
+        MCP server
+      </T>
+      <SketchArrow seedKey="out/stdout" x1={174} y1={126} x2={300} y2={126} stroke={danger} strokeWidth={2.4} />
+      <T x={237} y={100} size={17} fill={danger} weight={600}>
+        stdout
+      </T>
+      <T x={237} y={152} size={16} fill={MUTED}>
+        JSON-RPC
+      </T>
+      <SketchRect seedKey="out/client" x={304} y={100} w={136} h={52} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={372} y={126} size={16} mono>
+        client
+      </T>
+      <SketchArrow seedKey="out/stderr" x1={174} y1={210} x2={300} y2={210} stroke={ok} strokeWidth={2.4} />
+      <T x={237} y={184} size={17} fill={ok} weight={600}>
+        stderr
+      </T>
+      <T x={237} y={238} size={16} fill={MUTED}>
+        log
+      </T>
+      <SketchRect seedKey="out/log" x={304} y={190} w={136} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={372} y={212} size={16} mono>
+        terminal
+      </T>
+    </Svg>
   );
 }

@@ -14,7 +14,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-state',
   title: 'แฟ้มออเดอร์: คืนแค่ช่องที่เปลี่ยน',
   language: 'th',
-  slideCount: 20,
+  slideCount: 19,
 };
 
 export const topics: Topics = {
@@ -23,8 +23,8 @@ export const topics: Topics = {
       id: 'update',
       section: 'คืนแค่ช่องที่เปลี่ยน',
       title: 'คืนแค่ช่องที่เปลี่ยน',
-      tagline: 'สถานีเขียนช่องไหน LangGraph เติมช่องนั้น',
-      components: ['คืนบางช่อง', 'เติมเฉพาะช่อง', 'ทับค่าเดิม'],
+      tagline: 'สถานีคืนช่องไหน LangGraph เติมช่องนั้น',
+      components: ['คืนเฉพาะช่อง', 'เติมเฉพาะช่อง', 'ทับค่าเดิม'],
     },
     {
       id: 'start',

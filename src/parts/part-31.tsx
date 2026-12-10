@@ -1,11 +1,14 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { ExpenseGate } from '../visuals/part-31';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Output, Pipeline, Sources, Summary, Topic } from '../components';
+import { ApprovalDesk, GatePath } from '../visuals/part-31';
 import { listings, meta, outputs, topics } from './part-31.data';
 
 const GATE = 'ประตูที่ล็อกไว้ที่ delete_expense';
 const PAUSE = 'หยุดก่อนลบ: อ่าน __interrupt__';
 const RESUME = 'อนุมัติแล้วลบจริง: resume + เก็บกวาด';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const SETTINGS = [
+  { label: 'interruptOn', note: 'delete_expense' },
+  { label: 'allowedDecisions', note: 'approve | reject' },
+];
 
 export default function Part31() {
   return (
@@ -15,268 +18,258 @@ export default function Part31() {
         id="31-001"
         section="Opening"
         title={<>อนุมัติก่อนลบรายการ</>}
-        body={<>จบ Part นี้ คุณทำให้ agent จดรายจ่ายหยุดก่อนลบ แถวยังอยู่ในสมุดจนได้อนุมัติ แล้วค่อยลบจริง</>}
+        body={<>จบ Part นี้ agent หยุดก่อนลบแถว รอ approve แล้วจึงลบจริง</>}
       />
       <Explain
         id="31-002"
         section="Opening"
-        title={<>Part 30: สั่งลบแล้วหายทันที</>}
-        body={<>CLI จดรายจ่ายของ Part 30 ใช้ <C>delete_expense</C> ได้เลย ไม่มีการถาม — แถวในสมุดหายก่อนเราเห็น</>}
-        visual={<ExpenseGate step="direct" />}
-      />
-      <Explain
-        id="31-003"
-        section="Opening"
-        title={<>อยากได้เคาน์เตอร์ก่อนลบ</>}
-        body={<>เอา HITL ของ Part 26 มาวางบนทางของ <C>delete_expense</C> ตัวเดียว: โมเดลขอลบ, แถวหยุดรอ, คนเซ็นแล้วจึงลบ</>}
-        visual={<ExpenseGate step="gate" />}
+        title={<>Part 30 ลบทันทีโดยไม่มีใครถาม</>}
+        body={<>พิมพ์ "ลบรายการกาแฟทิ้ง" แล้วแถวหายจากสมุดเลย — ไม่มีอะไรให้อนุมัติ</>}
+        visual={<GatePath step="direct" />}
       />
 
       {/* ---------------- Topic 1: the gate ---------------- */}
-      <Topic id="31-004" section={GATE} topic="gate" title={<>ประตูของ delete_expense</>} visual={<ExpenseGate step="gate" />} />
+      <Topic
+        id="31-003"
+        section={GATE}
+        topic="gate"
+        title={<>ประตูที่ล็อกไว้ที่ delete_expense</>}
+        body={<>วางประตู HITL ตรงใบเบิก delete_expense ใบเดียว</>}
+        visual={<GatePath step="gate" />}
+      />
+      <Compare
+        id="31-004"
+        section={GATE}
+        phase="know"
+        title={<>ห้า tool มีตัวเดียวที่ลบแถว</>}
+        left={<><B>add, list, update, summarize</B> — แถวยังอยู่</>}
+        right={<><B>delete_expense</B> — แถวหาย</>}
+        takeaway={<>ประตูล็อกเฉพาะใบนี้</>}
+      />
       <Explain
         id="31-005"
         section={GATE}
         phase="know"
-        title={<>ห้า tool แต่มีตัวเดียวที่ทำลายข้อมูล</>}
-        body={<>add/list/update/summarize ไม่ทำลายแถว; <C>delete_expense</C> เท่านั้นที่ทำให้แถวหายจากสมุด — ประตูจึงล็อกเฉพาะตัวนี้</>}
-        visual={<ExpenseGate step="tools" />}
+        title={<>ประตูจาก Part 26 ตั้งสองค่า</>}
+        body={<><C>humanInTheLoopMiddleware</C>: <C>interruptOn</C> ชี้ tool ที่หยุดรอ; <C>allowedDecisions</C> บอกคำตอบที่อนุญาต — approve กับ reject</>}
+        visual={<Pipeline stages={SETTINGS} />}
       />
       <Explain
         id="31-006"
         section={GATE}
-        phase="know"
-        title={<>ประตูคือ middleware ตัวเดิมจาก Part 26</>}
-        body={<>ด่านเดิมก่อนรัน tool; ต่างกันแค่ <C>interruptOn</C> ระบุ <C>delete_expense</C> — ลิ้นชัก (checkpointer) กับเลขโต๊ะ (thread_id) ต้องมี</>}
-        visual={<ExpenseGate step="counter" />}
+        phase="parts"
+        title={<>ทำไมเปิดแค่ approve กับ reject</>}
+        body={<><C>edit</C> ให้ผู้ตรวจแก้ args — อาจแก้ id เป็นแถวอื่น; <C>respond</C> ใช้ตอบแทน tool ที่ถามผู้ใช้</>}
       />
-      <Explain
+      <Code
         id="31-007"
         section={GATE}
-        phase="parts"
-        title={<>ต่างจาก Part 26 ตรงไหน</>}
-        body={<>ล็อกเฉพาะใบ delete; อีก 4 tools ผ่าน — <C>allowedDecisions</C> มีแค่ approve/reject เพราะ edit จะลบผิดแถว และ respond ใช้กับ tool ถามผู้ใช้</>}
-        visual={<ExpenseGate step="rules" />}
+        phase="example"
+        title={<>ประตูหนึ่งก้อนในโค้ด</>}
+        body={<><C>interruptOn</C> มี key เป็นชื่อ tool; ที่นี่มีใบเดียวคือ <C>delete_expense</C></>}
+        snippet="lesson"
+        lines={[[29, 36]]}
+        highlight={[[30, 31]]}
       />
       <Code
         id="31-008"
         section={GATE}
         phase="example"
-        title={<>ตั้งประตูในโค้ดจริง</>}
-        body={<>middleware หนึ่งก้อน + agent ที่มี checkpointer; สร้างแถวทดสอบไว้ก่อน</>}
+        title={<>เสียบ middleware กับ checkpointer</>}
+        body={<><C>middleware</C> เปิดประตู; <C>checkpointer</C> (ลิ้นชัก) เก็บ state ที่หยุดไว้</>}
         snippet="lesson"
-        lines={[[29, 36], [38, 38], [43, 45]]}
-        highlight={[[29, 30]]}
-      />
-      <Explain
-        id="31-009"
-        section={GATE}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่พลาดตอนติดประตู</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        lines={[[38, 40], [43, 45]]}
+        highlight={[[43, 44]]}
       />
       <Error
-        id="31-010"
+        id="31-009"
         section={GATE}
         phase="watchout"
         title={<>ลืมติดประตู: ลบทันที</>}
         symptom={<>ไม่มี <C>__interrupt__</C> และแถวหายจากสมุด</>}
         cause={<>agent ใช้ <C>expenseTools</C> ตรง ๆ แบบ Part 30</>}
-        fix={<>ใส่ middleware ใน <C>createAgent</C></>}
-        visual={<ExpenseGate step="direct" danger />}
+        fix={<>ใส่ <C>middleware</C> ใน <C>createAgent</C></>}
       />
       <Output
-        id="31-011"
+        id="31-010"
         section={GATE}
         phase="watchout"
         title={<>ผลจริง: สั่งลบแล้วแถวหาย</>}
-        body={<><C>__interrupt__</C> เป็น undefined; โมเดลรายงานลบสำเร็จ — ไม่มีอะไรให้อนุมัติ</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบางบรรทัด</>}
+        body={<><C>__interrupt__</C> undefined; โมเดลตอบว่าลบแล้ว — ไม่มีอะไรให้อนุมัติ</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
         snippet="noGate"
       />
 
       {/* ---------------- Topic 2: the pause ---------------- */}
-      <Topic id="31-012" section={PAUSE} topic="pause" title={<>หยุดก่อนลบ</>} visual={<ExpenseGate step="gate" />} />
-      <Explain
+      <Topic
+        id="31-011"
+        section={PAUSE}
+        topic="pause"
+        title={<>หยุดก่อนลบ: อ่าน __interrupt__</>}
+        body={<>แถวยังอยู่ระหว่างรอคำตอบ</>}
+        visual={<ApprovalDesk step="paused" />}
+      />
+      <Code
+        id="31-012"
+        section={PAUSE}
+        phase="know"
+        title={<>invoke ครั้งแรกหยุดที่ประตู</>}
+        body={<><C>config</C> ผูก <C>thread_id</C> (เลขโต๊ะ) ครั้งเดียว; ผลที่ได้เป็น state ที่หยุดรอ ไม่ใช่คำตอบ</>}
+        snippet="lesson"
+        lines={[[47, 47], [50, 55]]}
+        highlight={[[50, 50]]}
+      />
+      <Output
         id="31-013"
         section={PAUSE}
         phase="know"
-        title={<>invoke ครั้งแรกหยุดก่อน tool รัน</>}
-        body={<>ผลที่ได้มี <C>__interrupt__</C> แทนคำตอบ; แถวยังอยู่ในสมุดจนกว่าเราจะสั่งต่อ</>}
-        visual={<ExpenseGate step="paused" />}
+        title={<>ผลจริง: ตอนหยุดแถวยังอยู่</>}
+        body={<><C>interrupt: true</C> และแถวยังอยู่ — หยุดไม่ใช่ลบ</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
+        snippet="pauseProof"
       />
       <Output
         id="31-014"
         section={PAUSE}
         phase="know"
-        title={<>ผลจริง: ตอนหยุดแถวยังอยู่</>}
-        body={<>interrupt: true และ findUnique ยังเจอแถว — การหยุดไม่ใช่การลบ</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
-        snippet="pauseProof"
-      />
-      <Output
-        id="31-015"
-        section={PAUSE}
-        phase="know"
-        title={<>ทวน Part 26: __interrupt__ มีสองชิ้น</>}
-        body={<><C>actionRequests</C> = ใบเบิก; <C>reviewConfigs</C> = คำตอบที่อนุญาต — นี่คือ <C>delete_expense</C></>}
-        notice={<>ผลจริง lesson 35 · ตัด id และย่อบรรทัด (…)</>}
+        title={<>ใน __interrupt__ มีสองส่วน</>}
+        body={<><C>actionRequests</C> = ใบเบิก (มี description); <C>reviewConfigs</C> = approve/reject ที่เปิดไว้</>}
+        notice={<>ผลจริง lesson 35 · ตัด id และย่อบรรทัด</>}
         snippet="interrupt"
       />
       <Explain
+        id="31-015"
+        section={PAUSE}
+        phase="parts"
+        title={<>ไม่มี __interrupt__ = ไม่ต้อง resume</>}
+        body={<>โมเดลอาจตอบเฉย ๆ ไม่เรียก delete; พิมพ์คำตอบแล้วจบ อย่า resume</>}
+        visual={<ApprovalDesk step="guard" />}
+      />
+      <Code
         id="31-016"
         section={PAUSE}
         phase="parts"
-        title={<>ก่อน resume: เช็ก __interrupt__ ก่อน</>}
-        body={<>ถ้าโมเดลไม่ได้เรียก delete (เช่นถามยอดรวม) จะไม่มี <C>__interrupt__</C>; พิมพ์คำตอบโมเดลแล้วจบ ไม่ต้อง resume</>}
-        visual={<ExpenseGate step="noInterrupt" />}
-      />
-      <Code
-        id="31-017"
-        section={PAUSE}
-        phase="example"
         title={<>guard ในโค้ดจริง</>}
-        body={<>ถ้าไม่มี <C>__interrupt__</C> ให้พิมพ์คำตอบโมเดลแล้วจบ; ไม่เรียก resume</>}
+        body={<>ถ้าไม่มี <C>__interrupt__</C> ให้พิมพ์คำตอบโมเดลแล้วจบ; ไม่เรียก <C>resume</C></>}
         snippet="lesson"
         lines={[[57, 60]]}
         highlight={[[57, 57]]}
       />
-      <Explain
+      <Error
+        id="31-017"
+        section={PAUSE}
+        phase="watchout"
+        title={<>resume ตอนไม่มีใบ: เงียบ</>}
+        symptom={<>ไม่มี error แต่ไม่มีอะไรเกิดขึ้น</>}
+        cause={<>ไม่มีงานค้างให้ตอบ</>}
+        fix={<>เช็ก <C>__interrupt__?.length</C> ก่อน resume</>}
+      />
+      <Output
         id="31-018"
         section={PAUSE}
         phase="watchout"
-        title={<>ต่อไป: พลาดตอนอ่านผล</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="31-019"
-        section={PAUSE}
-        phase="watchout"
-        title={<>resume ทั้งที่ไม่มี __interrupt__: เงียบ</>}
-        symptom={<>ไม่มี error แต่ไม่มีอะไรเกิดขึ้น</>}
-        cause={<>ไม่มีงานค้างให้ตอบ</>}
-        fix={<>เช็ก <C>__interrupt__?.length</C> ก่อนทุกครั้ง</>}
-        visual={<ExpenseGate step="noInterrupt" danger />}
-      />
-      <Output
-        id="31-020"
-        section={PAUSE}
-        phase="watchout"
-        title={<>ผลจริง: ข้อความเดิมกลับมา ไม่มีอะไรเปลี่ยน</>}
-        body={<><C>__interrupt__</C> undefined ทั้งสองรอบ; messages ยังมี 2 ใบ</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบางบรรทัด</>}
+        title={<>ผลจริง: resume แล้วเงียบ</>}
+        body={<><C>__interrupt__</C> undefined ทั้งสองรอบ; <C>messages</C> ยังมี 2 ใบ</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
         snippet="noInterrupt"
       />
 
       {/* ---------------- Topic 3: resume + cleanup ---------------- */}
-      <Topic id="31-021" section={RESUME} topic="resume" title={<>อนุมัติแล้วลบจริง</>} visual={<ExpenseGate step="paused" />} />
+      <Topic
+        id="31-019"
+        section={RESUME}
+        topic="resume"
+        title={<>อนุมัติแล้วลบจริง: resume + เก็บกวาด</>}
+        body={<>approve แล้วแถวหาย; reject แถวยังอยู่</>}
+        visual={<ApprovalDesk step="approve" />}
+      />
       <Explain
-        id="31-022"
+        id="31-020"
         section={RESUME}
         phase="know"
-        title={<>resume = คำตอบกลับเลขโต๊ะเดิม</>}
-        body={<>Part 26: <C>Command</C> กลับไปที่เลขโต๊ะเดิม — บทนี้ดูว่าสมุดเปลี่ยนอะไร</>}
-        visual={<ExpenseGate step="resume" />}
-      />
-      <Output
-        id="31-023"
-        section={RESUME}
-        phase="parts"
-        title={<>reject: ไม่รัน แถวยังอยู่</>}
-        body={<><C>allowedDecisions</C> เปิด reject; tool ไม่ทำงาน, คำปฏิเสธกลับเป็น feedback — แถวยังอยู่</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบางบรรทัด</>}
-        snippet="reject"
-      />
-      <Explain
-        id="31-024"
-        section={RESUME}
-        phase="parts"
-        title={<>เก็บกวาด: deleteMany ลบ 0 แถวได้</>}
-        body={<>แถวอาจหายไปแล้วตอน approve; <C>deleteMany</C> คืน <C>{'{ count: 0 }'}</C> ไม่ error — ต่างจาก <C>delete</C> ที่ throw</>}
-        visual={<ExpenseGate step="cleanup" />}
+        title={<>resume คือคำตอบกลับ thread เดิม</>}
+        body={<><C>Command</C> กลับไปที่ <C>thread_id</C> เดิม; approve แล้ว <C>delete_expense</C> จึงได้รัน</>}
       />
       <Code
-        id="31-025"
-        section={RESUME}
-        phase="parts"
-        title={<>โค้ดเก็บกวาดจริง</>}
-        body={<><C>deleteMany</C> ตาม id แล้ว list 5 แถวสุดท้าย</>}
-        snippet="lesson"
-        lines={[[73, 80]]}
-        highlight={[[74, 74]]}
-      />
-      <Code
-        id="31-026"
+        id="31-021"
         section={RESUME}
         phase="example"
-        title={<>อนุมัติในโค้ดจริง</>}
-        body={<>resume ด้วย approve ใบเดียวที่เลขโต๊ะเดิม</>}
+        title={<>อนุมัติด้วย approve ใบเดียว</>}
+        body={<>resume ด้วย <C>approve</C> ใบเดียวที่ <C>config</C> เดิม; tool จึงได้รัน</>}
         snippet="lesson"
         lines={[[64, 71]]}
         highlight={[[66, 66]]}
       />
       <Output
-        id="31-027"
+        id="31-022"
         section={RESUME}
         phase="example"
         title={<>ผลจริง: ลบแล้ว เหลือ []</>}
         body={<>AI รายงานแถวที่ลบ; <C>listExpenses</C> ไม่เหลือแถวทดสอบ</>}
-        notice={<>ผลจริง lesson 35 · ตัดบางบรรทัด (…)</>}
+        notice={<>ผลจริง lesson 35 · ตัดบางบรรทัด</>}
         snippet="lessonRun"
       />
-      <Explain
-        id="31-028"
+      <Output
+        id="31-023"
         section={RESUME}
-        phase="watchout"
-        title={<>ต่อไป: พลาดตอนเก็บกวาด</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        phase="example"
+        title={<>reject: tool ไม่รัน แถวยังอยู่</>}
+        body={<>คำปฏิเสธกลับไปให้โมเดลอ่าน; แถวยังอยู่ในสมุด</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
+        snippet="reject"
+      />
+      <Code
+        id="31-024"
+        section={RESUME}
+        phase="example"
+        title={<>เก็บกวาด: deleteMany ลบ 0 แถวได้</>}
+        body={<>แถวอาจหายไปแล้วตอน approve; <C>deleteMany</C> คืน <C>{'{ count: 0 }'}</C> ไม่ error — <C>delete</C> กลับ throw</>}
+        snippet="lesson"
+        lines={[[73, 80]]}
+        highlight={[[74, 74]]}
       />
       <Error
-        id="31-029"
+        id="31-025"
         section={RESUME}
         phase="watchout"
         title={<>เก็บกวาดด้วย delete: P2025</>}
-        symptom={<>PrismaClientKnownRequestError P2025</>}
-        cause={<>แถวถูกลบไปแล้วตอน approve; <C>delete</C> ต้องเจอแถวจึงทำงาน</>}
-        fix={<>ใช้ <C>deleteMany</C> หรือเช็กก่อน</>}
-        visual={<ExpenseGate step="cleanup" danger />}
+        symptom={<><C>PrismaClientKnownRequestError</C> P2025</>}
+        cause={<>แถวถูกลบตอน approve; <C>delete</C> ต้องเจอแถวจึงทำงาน</>}
+        fix={<>ใช้ <C>deleteMany</C> หรือเช็กแถวก่อน</>}
       />
       <Output
-        id="31-030"
+        id="31-026"
         section={RESUME}
         phase="watchout"
         title={<>ผลจริง: P2025 หลังลบสำเร็จ</>}
-        body={<>แถวหายแล้ว; <C>delete</C> พยายามลบซ้ำจึงไม่เจอ</>}
+        body={<>แถวหายไปแล้ว; <C>delete</C> พยายามลบซ้ำจึงไม่เจอแถว</>}
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบรรทัด</>}
         snippet="p2025"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="31-031"
+        id="31-027"
         section="Closing"
-        title={<>มีประตูกับไม่มี ต่างกันตรงไหน</>}
+        title={<>ต่างกันตรงไหนเมื่อมีประตู</>}
         left={<><B>ไม่มี</B>: <C>delete_expense</C> ลบทันที</>}
         right={<><B>มี</B>: หยุดที่ <C>__interrupt__</C> จนได้ approve/reject</>}
-        takeaway={<>งานที่ทำลายสมุดควรมีประตู และเช็กทั้งสองทาง</>}
+        takeaway={<>งานที่ลบแถวควรมีประตู</>}
       />
       <Summary
-        id="31-032"
+        id="31-028"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>ล็อกประตูที่ delete ตัวเดียว</>,
-          <>อ่าน <C>__interrupt__</C> + guard</>,
-          <>approve/reject ที่เลขโต๊ะเดิม</>,
-          <>เก็บกวาดด้วย <C>deleteMany</C></>,
+          <>ล็อกประตู <C>delete_expense</C> ตัวเดียว</>,
+          <><C>__interrupt__</C> + guard</>,
+          <><C>approve/reject</C> ที่ thread เดิม</>,
+          <><C>deleteMany</C> ลบ 0 แถวได้</>,
           <>ต่อไป Part 32: CLI ถาม y/n</>,
         ]}
       />
       <Sources
-        id="31-033"
+        id="31-029"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

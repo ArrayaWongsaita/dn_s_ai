@@ -8,7 +8,7 @@ export const meta: PartMeta = {
   "slug": "rag-semantic",
   "title": "RAG แบบความหมาย",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 35
 };
 
 export const topics: Topics = {

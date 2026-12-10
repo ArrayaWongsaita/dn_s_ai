@@ -1,6 +1,6 @@
-// Part 6's drawings, all in the restaurant from Parts 1–5:
-// Service (the pass window serves spoon by spoon), Wire (the SSE line on a conveyor),
-// Bowl (the answer collects the fragments) and Stop (the cancel signal to the kitchen).
+// Part 6's drawings, all in the restaurant of Parts 1–5:
+// Pass (the kitchen serves spoon by spoon), Wire (the SSE line and its readers),
+// Bowl (the answer collects the fragments) and Stop (the cancel signal into the kitchen).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
 
@@ -15,507 +15,314 @@ function Svg({ w, h, label, children }: { w: number; h: number; label: string; c
   );
 }
 
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
+function T({ x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono }: {
+  x: number; y: number; children: ReactNode; size?: number; fill?: string;
+  anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean;
+}) {
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
       {children}
     </text>
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-// Service: the kitchen's pass window. Wait = a closed hatch and a covered plate; stream = the
-// hatch is open and spoons of the answer come across to the bowl, one fragment at a time.
+/** The kitchen: its pass window (dashed) and the counter under it, with the label over both. */
+function Kitchen({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <>
+      <SketchRect seedKey={`k/${x}/${y}/wall`} x={x} y={y} w={w} h={h} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={x + w / 2} y={y + 22} size={20} weight={700}>ครัว</T>
+      <SketchRect seedKey={`k/${x}/${y}/window`} x={x + 14} y={y + 44} w={w - 28} h={h - 92} rounded stroke={MUTED} strokeWidth={1.2} dashed />
+      <SketchLine seedKey={`k/${x}/${y}/counter`} x1={x + 14} y1={y + h - 22} x2={x + w - 14} y2={y + h - 22} stroke={INK} strokeWidth={1.6} />
+    </>
+  );
+}
 
-export type ServiceStep = 'wait' | 'stream' | 'piece' | 'ticket' | 'both' | 'limit';
-export type ServiceMark = 'piece' | 'ticket' | 'switch';
+/** A bowl: the rim seen at an angle, the deep body under it, and the name of the variable under the bowl. */
+function BowlShape({ seed, cx, y, w, label }: { seed: string; cx: number; y: number; w: number; label?: string }) {
+  const rim = w * 0.19;
+  const dip = y + w * 0.4;
+  return (
+    <>
+      <SketchEllipse seedKey={`${seed}/rim`} cx={cx} cy={y} w={w} h={rim} stroke={INK} strokeWidth={1.8} />
+      <SketchPath seedKey={`${seed}/body`} d={`M${cx - w / 2},${y} Q${cx},${y + (dip - y) * 2} ${cx + w / 2},${y}`} stroke={INK} strokeWidth={1.8} />
+      {label ? <T x={cx} y={dip + 26} mono>{label}</T> : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pass: the kitchen's pass window. Waiting, a covered plate is the only thing on the table; with a
+// stream, spoons of the answer cross the pass one fragment at a time and land in the bowl.
+
+export type PassStep = 'wait' | 'stream' | 'full' | 'piece';
+export type PassMark = 'switch' | 'piece';
 
 const SPOONS = [
-  { text: 'วัน', y: 110 },
-  { text: 'นี้', y: 146 },
-  { text: 'อากาศ', y: 182 },
+  { text: 'อากาศ', y: 104 },
+  { text: 'ดี', y: 148 },
+  { text: 'มาก', y: 192 },
 ];
 
-export function Service({ step, highlight, receipt = true }: { step: ServiceStep; highlight?: ServiceMark; receipt?: boolean }) {
+export function Pass({ step, highlight }: { step: PassStep; highlight?: PassMark }) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
-
-  if (step === 'both') {
-    return (
-      <Svg w={480} h={300} label="ซ้าย: รอจานครบ ขวา: สตรีมเสิร์ฟทีละคำ">
-        <SketchRect seedKey="sv/both/l" x={8} y={20} w={222} h={262} rounded stroke={MUTED} strokeWidth={1.4} dashed />
-        <T x={119} y={42} weight={700}>รอทั้งจาน</T>
-        <SketchRect seedKey="sv/both/lwin" x={28} y={62} w={182} h={126} rounded stroke={INK} strokeWidth={1.6} />
-        <T x={119} y={82} weight={600}>ครัว</T>
-        <SketchRect seedKey="sv/both/lopen" x={40} y={100} w={158} h={70} rounded stroke={MUTED} strokeWidth={1.2} dashed />
-        <SketchRect seedKey="sv/both/lshut" x={40} y={130} w={158} h={12} rounded stroke={INK} strokeWidth={1.6} fill={INK} fillStyle="solid" fillOpacity={1} />
-        <SketchEllipse seedKey="sv/both/lplate" cx={119} cy={214} w={104} h={18} stroke={INK} strokeWidth={1.6} />
-        <SketchPath seedKey="sv/both/ldome" d="M67,214 Q119,178 171,214" stroke={INK} strokeWidth={1.6} />
-        <T x={119} y={252} size={17}>จานคำตอบ</T>
-
-        <SketchRect seedKey="sv/both/r" x={250} y={20} w={222} h={262} rounded stroke={MUTED} strokeWidth={1.4} dashed />
-        <T x={361} y={42} weight={700}>สตรีม</T>
-        <SketchRect seedKey="sv/both/rwin" x={270} y={62} w={182} h={126} rounded stroke={INK} strokeWidth={1.6} />
-        <T x={361} y={82} weight={600}>ครัว</T>
-        <SketchRect seedKey="sv/both/ropen" x={282} y={100} w={158} h={70} rounded stroke={MUTED} strokeWidth={1.2} dashed />
-        <SketchRect seedKey="sv/both/rup" x={282} y={96} w={158} h={10} rounded stroke={INK} strokeWidth={1.4} fill={INK} fillStyle="solid" fillOpacity={1} />
-        <SketchRect seedKey="sv/both/ra" x={290} y={124} w={62} h={26} rounded stroke={INK} strokeWidth={1.4} />
-        <T x={321} y={137} size={17}>วัน</T>
-        <SketchRect seedKey="sv/both/rb" x={290} y={158} w={62} h={26} rounded stroke={INK} strokeWidth={1.4} />
-        <T x={321} y={171} size={17}>นี้</T>
-        <SketchArrow seedKey="sv/both/rarrow" x1={392} y1={168} x2={430} y2={196} stroke={accent} strokeWidth={2.2} />
-        <SketchEllipse seedKey="sv/both/rbowl" cx={393} cy={212} w={112} h={22} stroke={INK} strokeWidth={1.6} />
-        <SketchPath seedKey="sv/both/rbody" d="M337,212 Q393,262 449,212" stroke={INK} strokeWidth={1.6} />
-        <T x={393} y={252} size={17}>ชามคำตอบ</T>
-      </Svg>
-    );
-  }
-
   const waiting = step === 'wait';
-  const limited = step === 'limit';
+  const switched = step === 'full' || step === 'piece';
+  const litSwitch = highlight === 'switch';
   return (
-    <Svg w={480} h={300} label="ครัวส่งคำตอบทีละท่อนผ่านหน้าต่างมาลงชาม">
-      {/* the order's switch */}
-      {!waiting ? (
+    <Svg w={440} h={300} label={waiting ? 'ครัวยกจานที่ปิดฝามาทีเดียว ต้องรอ' : 'ครัวตักเสิร์ฟทีละท่อนลงชามคำตอบ'}>
+      {switched ? (
         <>
-          <SketchRect
-            seedKey="sv/switch"
-            x={16}
-            y={12}
-            w={124}
-            h={28}
-            rounded
-            stroke={highlight === 'switch' ? accent : MUTED}
-            strokeWidth={highlight === 'switch' ? 2.6 : 1.2}
-            fill={highlight === 'switch' ? accent : undefined}
-          />
-          <T x={78} y={26} size={17} mono fill={highlight === 'switch' ? INK : MUTED}>stream: true</T>
+          <SketchRect seedKey="p/switch" x={12} y={10} w={136} h={32} rounded
+            stroke={litSwitch ? accent : MUTED} strokeWidth={litSwitch ? 2.8 : 1.2}
+            fill={litSwitch ? accent : undefined} />
+          <T x={80} y={26} size={16} mono fill={litSwitch ? INK : MUTED}>stream: true</T>
         </>
       ) : null}
 
-      {/* kitchen window */}
-      <SketchRect seedKey="sv/win" x={14} y={48} w={190} h={198} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={109} y={70} weight={700}>ครัว</T>
-      <SketchRect seedKey="sv/open" x={26} y={108} w={166} h={84} rounded stroke={MUTED} strokeWidth={1.2} dashed />
-      {waiting ? (
-        <SketchRect seedKey="sv/shut" x={26} y={140} w={166} h={14} rounded stroke={INK} strokeWidth={1.8} fill={INK} fillStyle="solid" fillOpacity={1} />
-      ) : (
-        <SketchRect seedKey="sv/up" x={26} y={104} w={166} h={10} rounded stroke={INK} strokeWidth={1.4} fill={INK} fillStyle="solid" fillOpacity={1} />
-      )}
-      <SketchLine seedKey="sv/counter" x1={14} y1={210} x2={204} y2={210} stroke={INK} strokeWidth={1.6} />
+      <Kitchen x={12} y={70} w={136} h={164} />
 
-      {/* the clock only while waiting */}
       {waiting ? (
         <>
-          <SketchEllipse seedKey="sv/clock" cx={408} cy={54} w={52} h={52} stroke={accent} strokeWidth={2.4} />
-          <SketchLine seedKey="sv/h1" x1={408} y1={54} x2={408} y2={38} stroke={accent} strokeWidth={2} />
-          <SketchLine seedKey="sv/h2" x1={408} y1={54} x2={420} y2={61} stroke={accent} strokeWidth={2} />
-          <T x={408} y={94} size={17} fill={accent} weight={600}>รอ</T>
+          <SketchEllipse seedKey="p/plate" cx={332} cy={224} w={130} h={16} stroke={INK} strokeWidth={1.8} />
+          <SketchPath seedKey="p/dome" d="M267,224 Q332,140 397,224" stroke={INK} strokeWidth={1.8} />
+          <SketchEllipse seedKey="p/knob" cx={332} cy={178} w={16} h={12} stroke={INK} strokeWidth={1.6} />
+          <T x={332} y={262}>คำตอบ</T>
+          <SketchEllipse seedKey="p/clock" cx={332} cy={96} w={48} h={48} stroke={accent} strokeWidth={2.2} />
+          <SketchLine seedKey="p/hour" x1={332} y1={96} x2={332} y2={82} stroke={accent} strokeWidth={2} />
+          <SketchLine seedKey="p/min" x1={332} y1={96} x2={344} y2={102} stroke={accent} strokeWidth={2} />
+          <T x={368} y={96} size={17} anchor="start" fill={accent} weight={600}>รอ</T>
         </>
       ) : (
         <>
-          {/* the bill arrives at the end */}
-          {receipt ? (
-            <>
-              <SketchRect
-                seedKey="sv/receipt"
-                x={330}
-                y={24}
-                w={124}
-                h={50}
-                rounded
-                stroke={highlight === 'ticket' ? accent : MUTED}
-                strokeWidth={highlight === 'ticket' ? 2.6 : 1.2}
-                fill={highlight === 'ticket' ? accent : undefined}
-              />
-              <T x={392} y={42} size={17} weight={highlight === 'ticket' ? 700 : undefined} fill={highlight === 'ticket' ? INK : MUTED}>
-                ใบเสร็จ
-              </T>
-              <T x={392} y={62} size={17} mono fill={MUTED}>46/97/143</T>
-            </>
-          ) : null}
-        </>
-      )}
-
-      {/* the table and the bowl (or the covered plate) */}
-      <SketchLine seedKey="sv/table" x1={280} y1={248} x2={466} y2={248} stroke={INK} strokeWidth={1.6} />
-      {waiting ? (
-        <>
-          <SketchEllipse seedKey="sv/plate" cx={366} cy={218} w={150} h={20} stroke={INK} strokeWidth={1.6} />
-          <SketchPath seedKey="sv/dome" d="M291,218 Q366,146 441,218" stroke={INK} strokeWidth={1.6} />
-          <T x={366} y={280} size={17}>จานคำตอบ</T>
-        </>
-      ) : (
-        <>
-          <SketchEllipse seedKey="sv/rim" cx={366} cy={204} w={150} h={36} stroke={INK} strokeWidth={1.6} />
-          <SketchPath seedKey="sv/body" d="M291,204 Q366,246 441,204" stroke={INK} strokeWidth={1.6} />
-          <T x={366} y={224} size={17}>วันนี้</T>
-          <T x={366} y={282} size={17}>ชามคำตอบ</T>
-        </>
-      )}
-
-      {/* the spoons crossing the pass */}
-      {!waiting && !limited ? (
-        <>
-          <SketchArrow seedKey="sv/serve" x1={206} y1={214} x2={288} y2={214} stroke={accent} strokeWidth={2.2} />
+          <SketchArrow seedKey="p/serve" x1={150} y1={152} x2={166} y2={152} stroke={accent} strokeWidth={2.2} />
           {SPOONS.map((spoon, index) => {
-            const lit = highlight === 'piece' && index === 1;
+            const lit = highlight === 'piece' && index === 0;
             return (
               <g key={spoon.text}>
-                <SketchRect
-                  seedKey={`sv/spoon/${index}`}
-                  x={214}
-                  y={spoon.y}
-                  w={64}
-                  h={28}
-                  rounded
-                  stroke={lit ? accent : INK}
-                  strokeWidth={lit ? 2.8 : 1.4}
-                  fill={lit ? accent : undefined}
-                />
-                <T x={246} y={spoon.y + 14} size={17} weight={lit ? 600 : undefined}>
-                  {spoon.text}
-                </T>
+                <SketchRect seedKey={`p/spoon/${index}`} x={170} y={spoon.y} w={80} h={30} rounded
+                  stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.4} fill={lit ? accent : undefined} />
+                <T x={210} y={spoon.y + 15} weight={lit ? 600 : undefined}>{spoon.text}</T>
               </g>
             );
           })}
-          {highlight === 'piece' ? (
-            <T x={300} y={146} anchor="start" size={17} fill={accent} weight={600}>ท่อนใหม่</T>
-          ) : null}
+          {highlight === 'piece' ? <T x={210} y={80} size={17} fill={accent} weight={600}>ท่อนใหม่</T> : null}
+          <BowlShape seed="p/bowl" cx={332} y={168} w={146} label="answer" />
+          <T x={332} y={202}>วันนี้</T>
         </>
-      ) : null}
-
-      {limited ? (
-        <>
-          <SketchArrow seedKey="sv/back" x1={330} y1={204} x2={230} y2={142} stroke={danger} strokeWidth={2.4} />
-          <SketchLine seedKey="sv/x1" x1={270} y1={184} x2={292} y2={204} stroke={danger} strokeWidth={2.6} />
-          <SketchLine seedKey="sv/x2" x1={270} y1={204} x2={292} y2={184} stroke={danger} strokeWidth={2.6} />
-          <T x={366} y={112} size={17} fill={danger} weight={600}>เอากลับไม่ได้</T>
-        </>
-      ) : null}
+      )}
     </Svg>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// Wire: the SSE line on a conveyor. Every packet has a data: label; the last one is [DONE].
+// Wire: the SSE line. Four pictures of what reading it takes: the events one after another, a
+// line cut in two and joined again, a body that arrives whole as one string, and [DONE] at parse.
 
-export type WireStep = 'full' | 'lines' | 'tap' | 'cut' | 'data' | 'buffered' | 'done';
+export type WireStep = 'full' | 'split' | 'buffered' | 'done';
 
-const PACKETS = [52, 158, 264, 370];
-const PW = 94;
-const PY = 132;
-const PH = 44;
+const EVENTS = [
+  { x: 14, text: 'data: {…}' },
+  { x: 151, text: 'data: {…}' },
+  { x: 288, text: '[DONE]' },
+];
 
 export function Wire({ step }: { step: WireStep }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const muted = MUTED;
-  const litValve = step === 'tap' || step === 'full';
-  const buffered = step === 'buffered';
-  const done = step === 'done';
-  const data = step === 'data';
+
+  if (step === 'full') {
+    return (
+      <Svg w={440} h={210} label="สายข้อมูล: แต่ละบรรทัดคือหนึ่ง event จบด้วย [DONE]">
+        {EVENTS.map((event, index) => (
+          <g key={index}>
+            <SketchRect seedKey={`w/event/${index}`} x={event.x} y={76} w={118} h={38} rounded
+              stroke={index === 0 ? accent : INK} strokeWidth={index === 0 ? 2.8 : 1.4}
+              fill={index === 0 ? accent : undefined} dashed={index === 2} />
+            <T x={event.x + 59} y={95} size={17} mono>{event.text}</T>
+          </g>
+        ))}
+        <SketchArrow seedKey="w/a1" x1={134} y1={95} x2={149} y2={95} stroke={INK} strokeWidth={1.8} />
+        <SketchArrow seedKey="w/a2" x1={271} y1={95} x2={286} y2={95} stroke={INK} strokeWidth={1.8} />
+        <T x={73} y={146} size={17} fill={accent} weight={600}>1 event</T>
+      </Svg>
+    );
+  }
+
+  if (step === 'split') {
+    return (
+      <Svg w={440} h={300} label="ข้อมูลมาถึงสองก้อนตัดกลางบรรทัด readline รอจนครบแล้วส่งหนึ่งบรรทัด">
+        <SketchRect seedKey="w/front" x={24} y={34} w={176} h={38} rounded stroke={INK} strokeWidth={1.6} />
+        <T x={112} y={53} size={17} mono>{'data: {"cho'}</T>
+        <SketchRect seedKey="w/back" x={240} y={34} w={176} h={38} rounded stroke={INK} strokeWidth={1.6} />
+        <T x={328} y={53} size={17} mono>{'ices":…}'}</T>
+        <SketchLine seedKey="w/cut" x1={220} y1={24} x2={220} y2={80} stroke={MUTED} strokeWidth={1.2} dashed />
+        <T x={220} y={14} size={16} fill={MUTED}>ตัด</T>
+
+        <SketchArrow seedKey="w/in1" x1={112} y1={76} x2={176} y2={116} stroke={INK} strokeWidth={1.6} />
+        <SketchArrow seedKey="w/in2" x1={328} y1={76} x2={266} y2={116} stroke={INK} strokeWidth={1.6} />
+        <SketchRect seedKey="w/readline" x={130} y={120} w={180} h={52} rounded stroke={accent} strokeWidth={2.4} />
+        <T x={220} y={146} size={19} mono fill={accent} weight={600}>readline</T>
+
+        <SketchArrow seedKey="w/out" x1={220} y1={174} x2={220} y2={212} stroke={accent} strokeWidth={2} />
+        <SketchRect seedKey="w/line" x={120} y={216} w={200} h={40} rounded stroke={INK} strokeWidth={1.6} />
+        <T x={220} y={236} size={18} mono>data: {'{…}'}</T>
+      </Svg>
+    );
+  }
+
+  if (step === 'buffered') {
+    return (
+      <Svg w={440} h={250} label="รอจนจบ 2.5 วินาที แล้วได้ทั้ง body เป็น string ก้อนเดียว">
+        <SketchEllipse seedKey="w/clock" cx={48} cy={40} w={44} h={44} stroke={danger} strokeWidth={2.2} />
+        <SketchLine seedKey="w/h1" x1={48} y1={40} x2={48} y2={27} stroke={danger} strokeWidth={2} />
+        <SketchLine seedKey="w/h2" x1={48} y1={40} x2={59} y2={45} stroke={danger} strokeWidth={2} />
+        <T x={80} y={40} size={17} anchor="start" fill={danger} weight={600}>รอ 2.5 วิ</T>
+
+        <SketchRect seedKey="w/string" x={40} y={92} w={360} h={130} rounded stroke={danger} strokeWidth={2.2} fill={danger} />
+        <T x={220} y={144} size={20} mono fill={danger} weight={600}>string</T>
+        <SketchLine seedKey="w/l1" x1={90} y1={178} x2={350} y2={178} stroke={danger} strokeWidth={1.2} />
+        <SketchLine seedKey="w/l2" x1={90} y1={194} x2={350} y2={194} stroke={danger} strokeWidth={1.2} />
+        <SketchLine seedKey="w/l3" x1={90} y1={210} x2={350} y2={210} stroke={danger} strokeWidth={1.2} />
+      </Svg>
+    );
+  }
 
   return (
-    <Svg w={480} h={300} label="สาย SSE: ถาด data: หลายถาดจบด้วย [DONE]">
-      {[[20, 52], [146, 158], [252, 264], [358, 370]].map(([x1, x2], index) => (
-        <SketchLine key={index} seedKey={`w/line/${index}`} x1={x1} y1={154} x2={x2} y2={154} stroke={INK} strokeWidth={2} />
-      ))}
+    <Svg w={440} h={230} label="บรรทัด [DONE] เข้า JSON.parse ไม่ได้ จึงได้ SyntaxError">
+      <SketchRect seedKey="w/done" x={24} y={80} w={124} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={86} y={102} size={19} mono>[DONE]</T>
+      <SketchArrow seedKey="w/to-parse" x1={152} y1={102} x2={250} y2={102} stroke={danger} strokeWidth={2.2} />
+      <SketchLine seedKey="w/x1" x1={193} y1={94} x2={209} y2={110} stroke={danger} strokeWidth={2.6} />
+      <SketchLine seedKey="w/x2" x1={193} y1={110} x2={209} y2={94} stroke={danger} strokeWidth={2.6} />
+      <SketchRect seedKey="w/parse" x={250} y={80} w={166} h={48} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={333} y={104} size={19} mono>JSON.parse</T>
+      <T x={333} y={168} fill={danger} weight={600}>SyntaxError</T>
+    </Svg>
+  );
+}
 
-      {/* the valve that lets the body through instead of buffering it */}
-      <SketchEllipse
-        seedKey="w/valve"
-        cx={28}
-        cy={154}
-        w={26}
-        h={26}
-        stroke={buffered ? danger : litValve ? accent : INK}
-        strokeWidth={buffered || litValve ? 2.8 : 1.6}
-        fill={buffered ? danger : litValve ? accent : undefined}
-      />
-      <SketchLine seedKey="w/lever" x1={28} y1={154} x2={40} y2={142} stroke={buffered ? danger : litValve ? accent : INK} strokeWidth={2} />
-      {buffered ? <SketchLine seedKey="w/close" x1={20} y1={142} x2={36} y2={166} stroke={danger} strokeWidth={2.6} /> : null}
-      {step !== 'lines' && step !== 'cut' && step !== 'data' ? (
-        <T x={16} y={108} anchor="start" size={17} mono fill={step === 'tap' ? accent : MUTED}>responseType</T>
-      ) : null}
+// ---------------------------------------------------------------------------------------------
+// Bowl: the fragments land in one bowl. delta is the fragment that just arrived; one wrong field
+// name, or `=` in place of `+=`, and the bowl keeps only the last fragment.
 
-      {/* packets: three data lines and the [DONE] sign */}
-      {PACKETS.map((x, index) => {
-        const last = index === 3;
-        const bad = last && done;
-        const cut = step === 'cut' && index === 2;
-        const first = index === 0;
-        const box = (xx: number, w: number) => (
-          <SketchRect
-            seedKey={`w/p/${index}/${xx}`}
-            x={xx}
-            y={PY}
-            w={w}
-            h={PH}
-            rounded
-            stroke={bad ? danger : (data && first) || (step === 'lines' && first) ? accent : INK}
-            strokeWidth={bad || ((data || step === 'lines') && first) ? 2.6 : 1.4}
-            fill={bad ? danger : (data || step === 'lines') && first ? accent : undefined}
-          />
-        );
-        if (cut) {
-          return (
-            <g key="cutpacket">
-              {box(x, 46)}
-              {box(x + 48, 46)}
-              <T x={x + 23} y={PY + 22} size={17} mono>data:</T>
-              <T x={x + 71} y={PY + 22} size={17} mono>{'{…}'}</T>
-            </g>
-          );
-        }
+export type BowlStep = 'fill' | 'delta' | 'wrong' | 'last';
+
+const FRAGMENTS = [
+  { text: 'วัน', x: 52 },
+  { text: 'นี้', x: 136 },
+  { text: 'อากาศ', x: 220 },
+  { text: 'ดี', x: 304 },
+  { text: 'มาก', x: 388 },
+];
+
+export function Bowl({ step, highlight }: { step: BowlStep; highlight?: 'piece' }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const rim = 180;
+
+  if (step === 'wrong') {
+    return (
+      <Svg w={440} h={340} label="ในท่อนมี delta ไม่มี message">
+        <SketchRect seedKey="b/delta" x={44} y={40} w={150} h={42} rounded stroke={accent} strokeWidth={2.6} fill={accent} />
+        <T x={119} y={61} size={18} mono weight={600}>delta</T>
+        <SketchRect seedKey="b/message" x={246} y={40} w={150} h={42} rounded stroke={danger} strokeWidth={2.2} dashed />
+        <T x={314} y={61} size={18} mono fill={danger}>message</T>
+        <SketchLine seedKey="b/mx1" x1={358} y1={46} x2={374} y2={66} stroke={danger} strokeWidth={2.4} />
+        <SketchLine seedKey="b/mx2" x1={358} y1={66} x2={374} y2={46} stroke={danger} strokeWidth={2.4} />
+
+        <SketchArrow seedKey="b/drop" x1={119} y1={86} x2={186} y2={140} stroke={accent} strokeWidth={2} dashed />
+        <BowlShape seed="b" cx={220} y={rim} w={300} label="answer" />
+        <T x={220} y={rim + 66}>วันนี้</T>
+      </Svg>
+    );
+  }
+
+  return (
+    <Svg w={440} h={340} label="เศษข้อความหลายท่อนตกลงชามคำตอบเดียวกัน">
+      {FRAGMENTS.map((fragment, index) => {
+        const lit = highlight === 'piece' && index === 2;
+        const lost = step === 'last' && index < 4;
         return (
-          <g key={x}>
-            {box(x, PW)}
-            {last ? (
-              <T x={x + PW / 2} y={PY + PH / 2} size={17} mono fill={bad ? danger : INK}>[DONE]</T>
-            ) : (
+          <g key={fragment.text}>
+            <SketchRect seedKey={`b/f/${index}`} x={fragment.x - 38} y={56} w={76} h={34} rounded
+              stroke={lit ? accent : lost ? MUTED : INK} strokeWidth={lit ? 2.8 : lost ? 1.2 : 1.6}
+              fill={lit ? accent : undefined} dashed={lost} />
+            <T x={fragment.x} y={73} size={18} fill={lost ? MUTED : INK} weight={lit ? 600 : undefined}>{fragment.text}</T>
+            {lost ? (
               <>
-                <T x={x + 8} y={PY + PH / 2} anchor="start" size={17} mono fill={(data || step === 'lines') && first ? INK : MUTED}>data:</T>
-                <T x={x + 62} y={PY + PH / 2} anchor="start" size={17} mono>{'{…}'}</T>
+                <SketchLine seedKey={`b/x/${index}`} x1={fragment.x + 18} y1={52} x2={fragment.x + 36} y2={70} stroke={danger} strokeWidth={2.2} />
+                <SketchLine seedKey={`b/y/${index}`} x1={fragment.x + 18} y1={70} x2={fragment.x + 36} y2={52} stroke={danger} strokeWidth={2.2} />
               </>
-            )}
+            ) : null}
           </g>
         );
       })}
 
-      {/* scissors and tape: a chunk can cut a line, readline waits for the rest */}
-      <SketchLine seedKey="w/cutline" x1={311} y1={116} x2={311} y2={186} stroke={step === 'cut' ? accent : muted} strokeWidth={step === 'cut' ? 2 : 1.2} dashed />
-      <T x={311} y={92} size={17} fill={step === 'cut' ? accent : MUTED}>ตัด</T>
+      {step === 'last' ? <T x={186} y={132} size={28} mono fill={danger} weight={700}>=</T> : null}
+      <SketchArrow seedKey="b/dropf" x1={220} y1={94} x2={220} y2={146} stroke={highlight === 'piece' ? accent : MUTED}
+        strokeWidth={highlight === 'piece' ? 2.2 : 1.6} dashed />
 
-      {/* the parser under the line */}
-      {step !== 'cut' ? (
-        <>
-          <SketchRect
-            seedKey="w/parse"
-            x={250}
-            y={216}
-            w={140}
-            h={50}
-            rounded
-            stroke={done ? danger : data ? accent : INK}
-            strokeWidth={done || data ? 2.6 : 1.4}
-          />
-          <T x={320} y={241} size={17} mono>JSON.parse</T>
-        </>
-      ) : null}
+      <BowlShape seed="b" cx={220} y={rim} w={300} label="answer" />
 
-      {/* readline joins the two cut halves into one line */}
-      {step === 'cut' ? (
-        <>
-          <SketchArrow seedKey="w/join/1" x1={287} y1={180} x2={248} y2={206} stroke={accent} strokeWidth={2.2} />
-          <SketchArrow seedKey="w/join/2" x1={335} y1={180} x2={302} y2={206} stroke={accent} strokeWidth={2.2} />
-          <SketchRect seedKey="w/readline" x={150} y={208} w={180} h={58} rounded stroke={accent} strokeWidth={2.6} />
-          <T x={240} y={227} size={17} mono fill={accent} weight={600}>readline</T>
-          <T x={240} y={250} size={17}>รอจนครบบรรทัด</T>
-          <SketchArrow seedKey="w/joined" x1={332} y1={237} x2={348} y2={237} stroke={accent} strokeWidth={2.2} />
-          <SketchRect seedKey="w/joined-box" x={348} y={208} w={112} h={58} rounded stroke={INK} strokeWidth={1.6} />
-          <T x={404} y={237} size={17} mono>data: {'{…}'}</T>
-        </>
-      ) : null}
-      {data ? <SketchArrow seedKey="w/to-parse" x1={99} y1={178} x2={250} y2={226} stroke={accent} strokeWidth={2.2} /> : null}
-      {done ? (
-        <>
-          <SketchArrow seedKey="w/done-arrow" x1={413} y1={178} x2={368} y2={216} stroke={danger} strokeWidth={2.2} />
-        </>
-      ) : null}
-
-      {/* a buffered body lands in a string bucket */}
-      {buffered ? (
-        <>
-          <SketchArrow seedKey="w/to-bucket" x1={38} y1={170} x2={70} y2={214} stroke={danger} strokeWidth={2.2} dashed />
-          <SketchRect seedKey="w/bucket" x={28} y={216} w={126} h={50} rounded stroke={danger} strokeWidth={2.4} fill={danger} />
-          <T x={91} y={241} size={17} mono fill={danger}>string</T>
-        </>
-      ) : null}
-
-      {step === 'lines' ? <T x={99} y={108} size={17} fill={accent} weight={600}>1 บรรทัด</T> : null}
-    </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Bowl: the fragments fall into one bowl. delta is one spoon; += keeps them; = replaces them.
-
-export type BowlStep = 'fill' | 'delta' | 'sum' | 'done' | 'last';
-export type BowlMark = 'content' | 'plus' | 'piece';
-
-const FRAGMENTS = [
-  { text: 'วัน', x: 90, y: 62 },
-  { text: 'นี้', x: 165, y: 96 },
-  { text: 'อากาศ', x: 240, y: 62 },
-  { text: 'ดี', x: 315, y: 96 },
-  { text: 'มาก', x: 390, y: 62 },
-];
-
-export function Bowl({ step, highlight, wrong }: { step: BowlStep; highlight?: BowlMark; wrong?: 'message' }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const ok = roleColour('success');
-  const last = step === 'last';
-
-  return (
-    <Svg w={480} h={340} label="ชามคำตอบ: แต่ละท่อนคือช้อนหนึ่งคันที่เทลงชามเดิม">
-      {!last && step !== 'done' ? (
-        <>
-          {FRAGMENTS.map((fragment, index) => {
-            const lit = (step === 'delta' && index === 2) || (highlight === 'piece' && index === 2);
-            return (
-              <g key={fragment.text}>
-                <SketchRect
-                  seedKey={`b/spoon/${index}`}
-                  x={fragment.x - 31}
-                  y={fragment.y - 14}
-                  w={62}
-                  h={28}
-                  rounded
-                  stroke={lit ? accent : INK}
-                  strokeWidth={lit ? 2.8 : 1.4}
-                  fill={lit ? accent : undefined}
-                />
-                <T x={fragment.x} y={fragment.y} size={17} weight={lit ? 600 : undefined}>
-                  {fragment.text}
-                </T>
-              </g>
-            );
-          })}
-          <SketchArrow seedKey="b/drop" x1={240} y1={120} x2={240} y2={172} stroke={highlight === 'plus' ? accent : MUTED} strokeWidth={highlight === 'plus' ? 2.4 : 1.6} dashed />
-        </>
-      ) : null}
-
-      {last ? (
-        <>
-          <SketchRect seedKey="b/last" x={359} y={48} w={62} h={28} rounded stroke={INK} strokeWidth={1.6} />
-          <T x={390} y={62} size={17}>มาก</T>
-          {[0, 1, 2, 3].map((index) => {
-            const fragment = FRAGMENTS[index];
-            return (
-              <g key={fragment.text}>
-                <SketchRect seedKey={`b/gone/${index}`} x={fragment.x - 31} y={fragment.y - 14} w={62} h={28} rounded stroke={MUTED} strokeWidth={1.2} dashed />
-                <T x={fragment.x} y={fragment.y} size={17} fill={MUTED}>{fragment.text}</T>
-                <SketchLine seedKey={`b/x/${index}`} x1={fragment.x - 22} y1={fragment.y - 11} x2={fragment.x + 22} y2={fragment.y + 11} stroke={danger} strokeWidth={2.2} />
-              </g>
-            );
-          })}
-          <T x={240} y={118} size={26} mono fill={danger} weight={700}>=</T>
-          <T x={240} y={142} size={17} fill={danger} weight={600}>ทับของเดิม</T>
-        </>
-      ) : null}
-
-      {/* the bowl */}
-      <SketchEllipse seedKey="b/rim" cx={240} cy={180} w={300} h={44} stroke={INK} strokeWidth={1.8} />
-      <SketchPath seedKey="b/body" d="M90,180 Q240,310 390,180" stroke={INK} strokeWidth={1.8} />
-      {step === 'done' ? (
-        <>
-          <T x={240} y={228} size={17} weight={600}>วันนี้อากาศ</T>
-          <T x={240} y={258} size={17} weight={600}>ดีมาก</T>
-          <T x={240} y={326} size={17} mono>answer</T>
-          <SketchEllipse seedKey="b/check" cx={414} cy={205} w={40} h={40} stroke={ok} strokeWidth={2.4} />
-          <T x={414} y={205} size={20} fill={ok} weight={700}>✓</T>
-        </>
-      ) : last ? (
-        <>
-          <T x={240} y={230} size={17} fill={danger} weight={600}>" มาก"</T>
-          <T x={240} y={326} size={17} mono fill={danger}>answer</T>
-        </>
-      ) : (
-        <>
-          <T x={240} y={230} size={17}>วันนี้</T>
-          {step === 'sum' ? <T x={240} y={258} size={17}>อากาศ</T> : null}
-          <T x={240} y={326} size={17} mono>answer</T>
-        </>
+      {step === 'last' ? (
+        <T x={220} y={rim + 68} fill={danger} weight={600}>{' มาก'}</T>
+      ) : step === 'fill' ? null : (
+        <T x={220} y={rim + 66}>วันนี้</T>
       )}
 
-      {step === 'delta' || highlight === 'content' ? (
-        <T x={240} y={28} size={17} fill={accent} weight={600}>{highlight === 'content' ? 'delta.content' : 'delta'}</T>
-      ) : null}
-      {highlight === 'plus' ? <T x={270} y={150} size={22} mono fill={accent} weight={700}>+=</T> : null}
-      {wrong === 'message' ? (
-        <>
-          <SketchRect seedKey="b/message" x={322} y={112} w={138} h={38} rounded stroke={danger} strokeWidth={2.4} fill={danger} />
-          <T x={391} y={131} size={17} mono fill={danger}>message?</T>
-        </>
-      ) : null}
+      {highlight === 'piece' ? <T x={220} y={26} size={17} fill={accent} weight={600}>delta</T> : null}
     </Svg>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// Stop: the controller sends the signal down the line; abort cuts it, and the bowl keeps what came.
+// Stop: the controller holds the signal that goes with the request; abort cuts the line, and the
+// bowl keeps what already came.
 
-export type StopStep = 'signal' | 'stop' | 'abort';
-export type StopMark = 'controller' | 'wire' | 'button';
+export type StopStep = 'signal' | 'abort';
+export type StopMark = 'controller' | 'wire';
 
 export function Stop({ step, highlight }: { step: StopStep; highlight?: StopMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const pressed = step === 'stop' || step === 'abort';
   const cut = step === 'abort';
+  const litController = highlight === 'controller';
+  const litWire = highlight === 'wire';
 
   return (
-    <Svg w={480} h={300} label="controller ส่ง signal ไปครัว; abort ตัดกลางทาง แต่ชามยังมีข้อความที่มาแล้ว">
-      {/* controller */}
-      <SketchRect
-        seedKey="sp/box"
-        x={14}
-        y={64}
-        w={170}
-        h={150}
-        rounded
-        stroke={highlight === 'controller' ? accent : INK}
-        strokeWidth={highlight === 'controller' ? 2.8 : 1.8}
-      />
-      <T x={99} y={88} size={17} mono fill={highlight === 'controller' ? accent : INK} weight={600}>controller</T>
-      <SketchEllipse
-        seedKey="sp/button"
-        cx={99}
-        cy={160}
-        w={64}
-        h={64}
-        stroke={pressed || highlight === 'button' ? accent : INK}
-        strokeWidth={pressed || highlight === 'button' ? 2.8 : 1.6}
-        fill={pressed ? accent : undefined}
-      />
-      <T x={99} y={160} size={17} mono weight={pressed ? 700 : undefined}>abort()</T>
+    <Svg w={440} h={330} label="controller ส่ง signal ไปครัว; abort ตัดกลางทาง แต่ชามยังมีข้อความที่มาแล้ว">
+      <T x={91} y={26} size={17} mono fill={litController ? accent : MUTED} weight={litController ? 700 : undefined}>controller</T>
+      <SketchRect seedKey="s/box" x={12} y={50} w={158} h={150} rounded
+        stroke={litController ? accent : INK} strokeWidth={litController ? 2.8 : 1.8} />
+      <SketchEllipse seedKey="s/button" cx={91} cy={125} w={92} h={88}
+        stroke={cut ? danger : INK} strokeWidth={cut ? 2.8 : 1.8} fill={cut ? danger : undefined} />
+      <T x={91} y={125} size={16} mono weight={cut ? 700 : undefined}>abort()</T>
 
-      {/* the signal line */}
       {cut ? (
         <>
-          <SketchLine seedKey="sp/w1" x1={184} y1={160} x2={232} y2={160} stroke={accent} strokeWidth={2.4} />
-          <SketchLine seedKey="sp/w2" x1={248} y1={160} x2={292} y2={160} stroke={MUTED} strokeWidth={1.6} dashed />
-          <SketchLine seedKey="sp/x1" x1={230} y1={148} x2={250} y2={172} stroke={danger} strokeWidth={2.6} />
-          <SketchLine seedKey="sp/x2" x1={230} y1={172} x2={250} y2={148} stroke={danger} strokeWidth={2.6} />
+          <SketchLine seedKey="s/w1" x1={170} y1={125} x2={208} y2={125} stroke={danger} strokeWidth={2.4} />
+          <SketchLine seedKey="s/w2" x1={232} y1={125} x2={272} y2={125} stroke={MUTED} strokeWidth={1.4} dashed />
+          <SketchLine seedKey="s/x1" x1={211} y1={115} x2={229} y2={135} stroke={danger} strokeWidth={2.6} />
+          <SketchLine seedKey="s/x2" x1={211} y1={135} x2={229} y2={115} stroke={danger} strokeWidth={2.6} />
         </>
       ) : (
-        <SketchLine seedKey="sp/wire" x1={184} y1={160} x2={292} y2={160} stroke={highlight === 'wire' || step === 'stop' ? accent : INK} strokeWidth={highlight === 'wire' || step === 'stop' ? 2.6 : 1.8} />
+        <SketchLine seedKey="s/wire" x1={170} y1={125} x2={272} y2={125}
+          stroke={litWire ? accent : INK} strokeWidth={litWire ? 2.8 : 1.8} />
       )}
-      <SketchArrow seedKey="sp/arrow" x1={292} y1={160} x2={304} y2={160} stroke={cut ? MUTED : INK} strokeWidth={1.8} />
-      <T x={238} y={136} size={17} mono fill={highlight === 'wire' ? accent : MUTED}>signal</T>
+      <T x={220} y={101} size={16} mono fill={litWire ? accent : MUTED} weight={litWire ? 700 : undefined}>signal</T>
 
-      {/* kitchen window */}
-      <SketchRect seedKey="sp/win" x={296} y={64} w={170} h={150} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={381} y={88} weight={700}>ครัว</T>
-      <SketchRect seedKey="sp/open" x={308} y={108} w={146} h={76} rounded stroke={MUTED} strokeWidth={1.2} dashed />
-      {pressed ? (
-        <>
-          <SketchRect seedKey="sp/flag" x={336} y={126} w={90} h={38} rounded stroke={danger} strokeWidth={2.4} fill={danger} />
-          <T x={381} y={145} size={17} weight={600} fill={danger}>พอแล้ว</T>
-        </>
+      <SketchRect seedKey="s/kitchen" x={276} y={50} w={150} h={150} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={351} y={112} size={20} weight={700}>ครัว</T>
+      {cut ? (
+        <T x={351} y={168} size={17} fill={danger} weight={600}>พอแล้ว</T>
       ) : (
-        <T x={381} y={146} size={17} fill={MUTED}>รอคำตอบ</T>
+        <T x={351} y={168} size={17} fill={MUTED}>รอคำตอบ</T>
       )}
 
-      {/* the bowl keeps what already came */}
-      <SketchEllipse seedKey="sp/rim" cx={381} cy={224} w={140} h={34} stroke={INK} strokeWidth={1.6} />
-      <SketchPath seedKey="sp/body" d="M311,224 Q381,276 451,224" stroke={INK} strokeWidth={1.6} />
-      <T x={358} y={240} size={17}>วัน</T>
-      <T x={404} y={240} size={17}>นี้</T>
-      <T x={381} y={286} size={17}>ชามคำตอบ</T>
+      <BowlShape seed="s" cx={351} y={236} w={150} label="answer" />
+      {cut ? <T x={351} y={266} size={17}>วันนี้</T> : null}
     </Svg>
   );
 }
@@ -535,7 +342,7 @@ export function Stack({ steps, highlight, mono = false }: { steps: string[]; hig
         return (
           <g key={index}>
             <SketchRect seedKey={`st/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono={mono} weight={lit ? 600 : undefined}>
+            <T x={W / 2} y={y + BOX / 2} size={18} mono={mono} weight={lit ? 600 : undefined}>
               {step}
             </T>
             {index < steps.length - 1 ? (

@@ -8,27 +8,21 @@ export const meta: PartMeta = {
   "slug": "dynamic-system-prompt",
   "title": "system prompt เปลี่ยนตามบริบท",
   "language": "th",
-  "slideCount": 29
+  "slideCount": 28
 };
 
 export const topics: Topics = {
   topics: [
     {
-      id: 'dynamic',
-      section: 'system prompt ที่ไม่คงที่',
-      title: 'system prompt ที่ไม่คงที่',
-      components: ['โน้ตคงที่', 'โต๊ะ th/en', 'โน้ตใหม่ทุกเที่ยว'],
-    },
-    {
       id: 'middleware',
       section: 'dynamicSystemPromptMiddleware',
-      title: 'dynamic system prompt',
+      title: 'ด่านที่เขียนโน้ตใหม่',
       components: ['contextSchema', 'fn(state, runtime)', 'middleware: [...]', 'context'],
     },
     {
       id: 'sources',
       section: 'ข้อมูลจาก context หรือ state',
-      title: 'ข้อมูลจาก context หรือ state',
+      title: 'ข้อความโน้ตมาจากไหน',
       components: ['runtime.context', 'state.messages', 'contextSchema'],
     },
   ],

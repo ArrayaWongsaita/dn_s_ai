@@ -1,13 +1,12 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { PiiLimit, PiiPass, ScanDesk, Stack, StampDesk } from '../visuals/part-68';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Objectives, Output, Sources, Summary, Topic } from '../components';
+import { PersonTrace, PiiLimit, PiiPass, ScanDesk, StampDesk, Switches } from '../visuals/part-68';
 import { listings, meta, outputs, topics } from './part-68.data';
 
-const PII = 'PII: ข้อมูลที่ต้องปิดก่อนถึงครัว';
-const MIDDLE = 'piiMiddleware: ด่านหน้าครัว';
+const PII = 'PII: ข้อมูลที่ปิดก่อนถึงโมเดล';
+const GATE = 'piiMiddleware: ด่านหน้าโมเดล';
 const STRAT = 'strategy: จะทับด้วยอะไร';
 const DETECT = 'detector: หาอะไรได้บ้าง';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const PROBE_NOTICE = 'ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)';
+const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part68() {
   return (
@@ -17,258 +16,295 @@ export default function Part68() {
         id="68-001"
         section="Opening"
         title={<>Guardrails: ซ่อนข้อมูลส่วนตัวก่อนถึงโมเดล</>}
-        body={<>จบ Part นี้ คุณใส่ด่าน (guardrail) ปิดอีเมล/เบอร์โทรก่อนถึงโมเดล และเลือกได้ว่าด่านจะทำอะไรกับข้อมูล</>}
+        body={<>จบ Part นี้ คุณจะติดด่านที่ปิดอีเมลและเบอร์โทรก่อนถึงโมเดล และเลือกได้ว่าด่านจะทำอะไรกับค่าที่เจอ</>}
       />
       <Explain
         id="68-002"
         section="Opening"
-        title={<>ทุกใบสั่งที่ส่งไป ครัวอ่านหมด</>}
-        body={<>agent ส่งข้อความทั้งกองไปโมเดลทุกครั้ง (Part 15) — อีเมล เบอร์โทร เลขบัตร จึงออกจากร้านไปด้วยถ้าเราไม่คัด</>}
-        visual={<PiiPass step="leak" />}
+        title={<>ทุกครั้งที่ agent ตอบ มันส่งประวัติทั้งก้อนไป</>}
+        body={<>Part 15: agent ส่ง history ทั้งชุดไปโมเดลทุกเที่ยว — อีเมลที่ลูกค้าพิมพ์ไว้จึงออกจากเครื่องเราไปด้วย</>}
+      />
+      <Objectives
+        id="68-003"
+        section="Opening"
+        title={<>จบ Part นี้คุณทำได้</>}
+        items={[
+          <>ข้อมูลไหนต้องปิด รั่วไปทางไหน</>,
+          <>ใส่ด่านให้ agent หนึ่งใบ</>,
+          <>redact · mask · hash · block</>,
+          <>เขียนตัวตรวจเบอร์โทรเอง</>,
+          <>ขอบเขตที่ด่านยังปิดไม่ถึง</>,
+        ]}
       />
 
       {/* ---------------- Topic 1: PII ---------------- */}
-      <Topic id="68-003" section={PII} topic="pii" title={<>PII: ข้อมูลที่ต้องปิดก่อนถึงครัว</>} body={<>ข้อมูลลูกค้าที่ไม่จำเป็นกับงาน</>} visual={<PiiPass step="leak" />} />
-      <Explain
+      <Topic
         id="68-004"
         section={PII}
-        phase="know"
-        title={<>PII คือข้อมูลที่บอกได้ว่าเป็นใคร</>}
-        body={<>อีเมล เบอร์โทร เลขบัตร ที่อยู่ IP — ใช้ระบุหรือติดต่อคนคนหนึ่งได้; งานไม่ต้องใช้ ก็ไม่ต้องส่ง</>}
-        visual={<PiiPass step="leak" highlight="fields" />}
+        topic="pii"
+        title={<>PII: ข้อมูลที่ปิดก่อนถึงโมเดล</>}
+        body={<>ข้อมูลที่ชี้ตัวคนได้ และทางที่มันออกไป</>}
+        visual={<PiiPass step="leak" />}
       />
       <Explain
         id="68-005"
         section={PII}
         phase="know"
-        title={<>รั่วได้สามทาง</>}
-        body={<>ขาเข้า: ข้อความเรา · ขาออก: คำตอบโมเดล · ใบส่งของ: ผลจาก tool — ด่านต้องถูกบอกว่าจะตรวจทางไหน</>}
-        visual={<PiiPass step="leak" highlight="paths" />}
+        title={<>PII คือข้อมูลที่บอกได้ว่าเป็นใคร</>}
+        body={<>อีเมล เบอร์โทร เลขบัตร ที่อยู่ IP — ใช้ระบุหรือติดต่อคนหนึ่งคนได้ ถ้างานไม่ต้องใช้ ก็ไม่ต้องส่ง</>}
+        visual={<PersonTrace />}
       />
       <Explain
         id="68-006"
         section={PII}
-        phase="watchout"
-        title={<>ต่อไป: คิดว่าปลอดภัยแล้ว</>}
-        body={<>หนึ่งความเข้าใจผิด: ปิดตอนคำตอบกลับมา แล้วคิดว่าข้อมูลไม่เคยออกไป</>}
-        visual={<Flow steps={WATCH} />}
+        phase="know"
+        title={<>ค่าจริงรั่วได้สามทาง</>}
+        body={<>ขาเข้า: ข้อความผู้ใช้ · ขาออก: คำตอบโมเดล · ผลจาก tool: ข้อมูลที่ดึงมา — ด่านต้องถูกบอกว่าจะตรวจทางไหน</>}
+        visual={<PiiPass step="leak" paths />}
       />
       <Explain
         id="68-007"
         section={PII}
+        phase="know"
+        title={<>ด่านที่ดีต้องปิดก่อนสร้าง request</>}
+        body={<>ถ้าแก้ข้อความใน state ก่อนประกอบ request โมเดลจะเห็นแต่ค่าที่ถูกทับ ไม่เคยเห็นของจริง</>}
+        visual={<PiiPass step="input" />}
+      />
+      <Error
+        id="68-008"
+        section={PII}
         phase="watchout"
-        title={<>ระวัง: ปิดขาออกอย่างเดียวไม่พอ</>}
-        body={<>ถ้าปิดแค่ขาออก ค่าจริงออกจากร้านไปตั้งแต่ request แรก — ต้องปิดที่ขาเข้า</>}
-        visual={<PiiPass step="gate" danger="input" />}
+        title={<>ปิดแค่คำตอบกลับ ไม่ช่วยอะไร</>}
+        symptom={<>คำตอบสะอาด แต่ค่าจริงถึงโมเดลไปแล้ว</>}
+        cause={<>ขาเข้าคือทางที่ค่าจริงออกไป ปิดขาออกไม่ย้อนเวลา</>}
+        fix={<>เปิด <C>applyToInput</C> (ค่าเริ่มต้นเปิดอยู่)</>}
+        visual={<PiiPass step="input" danger="input" />}
       />
 
       {/* ---------------- Topic 2: piiMiddleware ---------------- */}
-      <Topic id="68-008" section={MIDDLE} topic="middleware" title={<>piiMiddleware: ด่านหน้าครัว</>} body={<>ด่านที่ LangChain ให้มา</>} visual={<PiiPass step="gate" />} />
-      <Explain
+      <Topic
         id="68-009"
-        section={MIDDLE}
-        phase="know"
-        title={<>ด่านที่แก้ข้อความในมือเรา</>}
-        body={<>piiMiddleware ตรวจข้อความก่อนสร้าง request และแก้ข้อความใน state — ผู้ให้บริการไม่เคยเห็นค่าจริง</>}
-        visual={<PiiPass step="gate" highlight="gate" />}
+        section={GATE}
+        topic="middleware"
+        title={<>piiMiddleware: ด่านหน้าโมเดล</>}
+        body={<>ด่านที่ LangChain ให้มา ใช้ในไม่กี่บรรทัด</>}
+        visual={<PiiPass step="gate" />}
       />
-      <Code
+      <Explain
         id="68-010"
-        section={MIDDLE}
+        section={GATE}
         phase="know"
-        title={<>ห้าบรรทัดที่เปิดด่าน</>}
-        body={<>ชนิดข้อมูล, วิธีทับ, และสองสวิตช์ว่าตรวจขาเข้า/ขาออก</>}
-        snippet="lesson"
-        lines={[[15, 19]]}
+        title={<>มันคือ middleware ที่แก้ messages ใน state</>}
+        body={<>สร้างจากชื่อชนิดข้อมูลกับตัวเลือกไม่กี่ตัว แล้วใส่ใน <C>createAgent</C> เหมือนด่านที่เขียนเองใน Part 27</>}
       />
-      <Output
+      <Explain
         id="68-011"
-        section={MIDDLE}
-        phase="know"
-        title={<>ผลจริง: โมเดลเห็น [REDACTED_EMAIL]</>}
-        body={<>โมเดลยืนยันว่าอีเมลที่เห็นคือ [REDACTED_EMAIL] — ค่าจริงไม่เคยถึงครัว</>}
-        snippet="lesson"
+        section={GATE}
+        phase="parts"
+        title={<>สามสวิตช์บอกว่าจะตรวจใบไหน</>}
+        body={<>applyToInput ตรวจข้อความผู้ใช้ · applyToOutput ตรวจคำตอบ · applyToToolResults ตรวจผลจาก tool</>}
+        visual={<Switches />}
       />
       <Explain
         id="68-012"
-        section={MIDDLE}
+        section={GATE}
         phase="parts"
-        title={<>ต่อไป: 3 สวิตช์บอกว่าตรวจตรงไหน</>}
-        body={<>middleware = ด่านใน createAgent (Part 23/27); 3 สวิตช์บอกว่าตรวจขาเข้า/ออก/tool</>}
-        visual={<Stack steps={['1 applyToInput', '2 applyToOutput', '3 applyToToolResults']} />}
+        title={<><C>applyToInput</C>: เปิดอยู่แล้ว</>}
+        body={<>ค่าเริ่มต้นเป็น true; ด่านสแกน HumanMessage ใบสุดท้ายก่อนส่งให้โมเดล</>}
+        visual={<Switches on="input" />}
       />
       <Explain
         id="68-013"
-        section={MIDDLE}
+        section={GATE}
         phase="parts"
-        title={<>สวิตช์ 1: applyToInput เปิดอยู่แล้ว</>}
-        body={<>ค่าเริ่มต้น true; สแกน HumanMessage ใบสุดท้ายก่อนเรียกโมเดล</>}
-        visual={<PiiPass step="input" highlight="input" />}
+        title={<><C>applyToOutput</C>: ปิดไว้ ต้องเปิดเอง</>}
+        body={<>ค่าเริ่มต้นเป็น false; ถ้าไม่เปิด คำตอบที่โมเดลสะท้อนอีเมลกลับมาจะผ่านถึงผู้ใช้ตามเดิม</>}
+        visual={<Switches on="output" />}
       />
       <Explain
         id="68-014"
-        section={MIDDLE}
+        section={GATE}
         phase="parts"
-        title={<>สวิตช์ 2: applyToOutput ปิดโดยค่าเริ่มต้น</>}
-        body={<>ต้องเปิดเอง; สแกน AIMessage ใบสุดท้ายหลังโมเดลตอบ</>}
-        visual={<PiiPass step="output" highlight="output" />}
+        title={<><C>applyToToolResults</C>: ปิดไว้เช่นกัน</>}
+        body={<>ค่าเริ่มต้นเป็น false; ผลจาก tool มักมีอีเมลหรือที่อยู่ของลูกค้าติดมาด้วย</>}
+        visual={<Switches on="tool" />}
       />
-      <Explain
+      <Code
         id="68-015"
-        section={MIDDLE}
-        phase="parts"
-        title={<>สวิตช์ 3: applyToToolResults ปิดโดยค่าเริ่มต้น</>}
-        body={<>สแกน ToolMessage หลัง AI ใบสุดท้าย — ผลจากฐานข้อมูลมักมีอีเมล/ที่อยู่</>}
-        visual={<PiiPass step="tool" highlight="tool" />}
+        section={GATE}
+        phase="example"
+        title={<>ด่านห้าบรรทัด</>}
+        body={<>ชื่อชนิด, strategy, และสวิตช์สองตัว — เท่านี้ก็ได้ด่านหนึ่งใบ</>}
+        snippet="lesson"
+        lines={[[15, 19]]}
       />
       <Code
         id="68-016"
-        section={MIDDLE}
+        section={GATE}
         phase="example"
-        title={<>ประกอบเข้า agent</>}
-        body={<>ใส่ middleware ใน createAgent แล้ว invoke ตามปกติ</>}
+        title={<>เสียบด่านเข้าไปใน agent</>}
+        body={<>middleware เป็น array: ใส่ใบเดียวหรือหลายใบก็ได้</>}
         snippet="lesson"
-        lines={[[21, 26], [28, 29]]}
+        lines={[[21, 26]]}
         highlight={[[25, 25]]}
       />
-      <Error
+      <Output
         id="68-017"
-        section={MIDDLE}
+        section={GATE}
+        phase="example"
+        title={<>ผลจริง: โมเดลเห็น [REDACTED_EMAIL]</>}
+        body={<>โมเดลตอบยืนยันว่ามันเห็นแค่ค่าที่ถูกทับ — อีเมลจริงไม่เคยไปถึง</>}
+        snippet="lesson"
+      />
+      <Error
+        id="68-018"
+        section={GATE}
         phase="watchout"
-        title={<>ไม่เปิด applyToOutput: อีเมลกลับมา</>}
+        title={<>ลืมเปิด applyToOutput: อีเมลกลับมา</>}
         symptom={<>คำตอบมีอีเมลจริง</>}
-        cause={<>ค่าเริ่มต้น false</>}
-        fix={<>ใส่ <C>applyToOutput: true</C> · ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
-        blocks={[outputs.outputOff]}
+        cause={<>ค่าเริ่มต้นคือ false ด่านจึงไม่ตรวจคำตอบ</>}
+        fix={<>ใส่ <C>applyToOutput: true</C></>}
         visual={<PiiPass step="output" danger="output" />}
+      />
+      <Output
+        id="68-019"
+        section={GATE}
+        phase="watchout"
+        title={<>ผลจริง: เปิดกับไม่เปิด ต่างกันแค่นี้</>}
+        body={<>ไม่เปิด: อีเมลจริงกลับมาถึงผู้ใช้ · เปิด: เหลือ [REDACTED_EMAIL]</>}
+        notice={PROBE}
+        snippet="outputOff"
       />
 
       {/* ---------------- Topic 3: strategy ---------------- */}
-      <Topic id="68-018" section={STRAT} topic="strategy" title={<>strategy: จะทับด้วยอะไร</>} body={<>อีเมลเดียว สี่วิธี</>} visual={<StampDesk step="redact" />} />
-      <Explain
-        id="68-019"
-        section={STRAT}
-        phase="know"
-        title={<>ตราประทับสี่แบบ</>}
-        body={<>redact (ค่าเริ่มต้น), mask, hash, block — เลือกตามว่าปลายทางต้องอ่านค่าจริงได้แค่ไหน</>}
-        visual={<StampDesk step="redact" all />}
-      />
-      <Explain
+      <Topic
         id="68-020"
         section={STRAT}
-        phase="parts"
-        title={<>ต่อไป: 4 ตราของ strategy</>}
-        body={<>อ่านทีละดวง: ทับทั้งค่า, เก็บบางส่วน, ให้รหัสเดิม, หรือไม่รับเลย</>}
-        visual={<Stack steps={['1 redact', '2 mask', '3 hash', '4 block']} />}
+        topic="strategy"
+        title={<>strategy: จะทับด้วยอะไร</>}
+        body={<>อีเมลเดียว สี่วิธีจัดการ</>}
+        visual={<StampDesk step="redact" all />}
       />
       <Explain
         id="68-021"
         section={STRAT}
-        phase="parts"
-        title={<>redact: ทับทั้งค่า</>}
-        body={<><C>[REDACTED_EMAIL]</C> — รู้ว่ามีค่า แต่ไม่รู้ค่า; ค่าเริ่มต้น</>}
-        visual={<StampDesk step="redact" />}
+        phase="know"
+        title={<>เจอแล้วทำอะไรกับค่านั้น</>}
+        body={<>strategy บอกวิธีตอบเมื่อเจอ PII: ทับทั้งค่า เก็บบางส่วน ให้รหัสเดิม หรือไม่รับข้อความนั้นเลย</>}
       />
       <Explain
         id="68-022"
         section={STRAT}
         phase="parts"
-        title={<>mask: เก็บบางส่วน</>}
-        body={<><C>s***@example.com</C> — โดเมนยังอยู่; เหมาะกับ UI ที่คนต้องจำลูกค้าได้</>}
-        visual={<StampDesk step="mask" />}
+        title={<>redact: ทับทั้งค่า</>}
+        body={<>ได้ <C>[REDACTED_EMAIL]</C> — รู้ว่ามีอีเมล แต่ไม่รู้ว่าของใคร; เป็นค่าเริ่มต้น</>}
+        visual={<StampDesk step="redact" />}
       />
       <Explain
         id="68-023"
         section={STRAT}
         phase="parts"
-        title={<>hash: รหัสลูกค้าประจำตัว</>}
-        body={<><C>{'<email_hash:39bc8cc0>'}</C> — อีเมลเดิมได้รหัสเดิม; เหมาะกับ analytics/debug</>}
-        visual={<StampDesk step="hash" />}
+        title={<>mask: เก็บบางส่วนไว้</>}
+        body={<>ได้ <C>s***@example.com</C> — พอให้คนจำลูกค้าได้ เหมาะกับหน้าที่ต้องอ้างอิงลูกค้า</>}
+        visual={<StampDesk step="mask" />}
       />
       <Explain
         id="68-024"
         section={STRAT}
         phase="parts"
-        title={<>block: ไม่รับใบสั่ง</>}
-        body={<>โยน <C>PIIDetectionError</C> — ใช้เมื่อแอปต้องไม่รับ PII เลย</>}
+        title={<>hash: อีเมลเดิมได้รหัสเดิม</>}
+        body={<>ได้ <C>{'<email_hash:39bc8cc0>'}</C> — เขียนลง log และ analytics ได้โดยไม่เก็บอีเมลจริง</>}
+        visual={<StampDesk step="hash" />}
+      />
+      <Explain
+        id="68-025"
+        section={STRAT}
+        phase="parts"
+        title={<>block: ไม่รับข้อความนั้น</>}
+        body={<>โยน <C>PIIDetectionError</C> ทันที — ใช้เมื่อแอปนี้ห้ามรับ PII เด็ดขาด</>}
         visual={<StampDesk step="block" />}
       />
       <Output
-        id="68-025"
+        id="68-026"
         section={STRAT}
         phase="example"
         title={<>ผลจริง: อีเมลเดียว สี่แบบ</>}
-        body={<>redact / mask / hash / block จากตัวแปลงจริง</>}
-        notice={<>{PROBE_NOTICE}</>}
+        body={<>บรรทัดแรกว่าเจอ 1 จุด; สี่บรรทัดถัดมาคือผลของแต่ละ strategy</>}
+        notice={PROBE}
         snippet="strategies"
+      />
+      <Error
+        id="68-027"
+        section={STRAT}
+        phase="watchout"
+        title={<>block โยน error ไม่ได้คืนข้อความ</>}
+        symptom={<>run หยุดด้วย <C>PIIDetectionError</C></>}
+        cause={<>block ตั้งใจให้ throw ไม่ได้คืนข้อความ</>}
+        fix={<>ครอบ <C>invoke</C> ด้วย try/catch แล้วบอกผู้ใช้</>}
       />
 
       {/* ---------------- Topic 4: detector ---------------- */}
-      <Topic id="68-026" section={DETECT} topic="detector" title={<>detector: หาอะไรได้บ้าง</>} body={<>สิ่งที่ด่านรู้จัก และสิ่งที่ยังมองไม่เห็น</>} visual={<ScanDesk step="types" />} />
-      <Explain
-        id="68-027"
-        section={DETECT}
-        phase="know"
-        title={<>ห้าชนิดที่ด่านรู้จัก</>}
-        body={<>detector = ตัวบอกว่าข้อความช่วงไหนเป็น PII; ชนิดสำเร็จรูปมี email, credit_card, ip, mac_address, url</>}
-        visual={<ScanDesk step="types" highlight="email" />}
-      />
-      <Explain
+      <Topic
         id="68-028"
         section={DETECT}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ detector</>}
-        body={<>ชนิดสำเร็จรูป, การตรวจเพิ่ม และช่องเขียน detector เอง</>}
-        visual={<Stack steps={['1 5 ชนิด', '2 ตรวจเพิ่ม', '3 custom detector']} />}
+        topic="detector"
+        title={<>detector: หาอะไรได้บ้าง</>}
+        body={<>ชนิดที่ด่านรู้จัก และช่องสำหรับเขียนเอง</>}
+        visual={<ScanDesk step="custom" />}
       />
       <Explain
         id="68-029"
         section={DETECT}
-        phase="parts"
-        title={<>ตัวตรวจไม่ได้จับตามชื่อ</>}
-        body={<>credit_card ตรวจ Luhn (สูตรเลขบัตร); ip ตรวจ 0–255; url ต้องมี http(s):// หรือ www. — example.com ไม่ถูกจับ</>}
-        visual={<ScanDesk step="types" highlight="checks" />}
+        phase="know"
+        title={<>ห้าชนิดที่ LangChain ให้มา</>}
+        body={<>email, credit_card, ip, mac_address, url — ส่งชื่อเป็น string ตัวแรกของ piiMiddleware</>}
+        visual={<ScanDesk step="types" />}
       />
       <Explain
         id="68-030"
         section={DETECT}
-        phase="parts"
-        title={<>ชนิดที่ด่านไม่รู้จัก: เบอร์โทรไทย</>}
-        body={<><C>piiMiddleware("phone")</C> โยน Unknown PII type — detector รับ regex string, RegExp หรือฟังก์ชัน; ต้องใส่เอง</>}
-        visual={<ScanDesk step="custom" />}
+        phase="know"
+        title={<>ด่านดูที่รูปร่าง ไม่ได้ดูที่ชื่อ</>}
+        body={<>credit_card ต้องผ่าน Luhn (สูตรเลขบัตร) · ip ต้องอยู่ใน 0–255 · url ต้องมี http(s):// หรือ www. — example.com จึงไม่ถูกจับ</>}
+        visual={<ScanDesk step="types" highlight="checks" />}
       />
       <Code
         id="68-031"
         section={DETECT}
         phase="parts"
-        title={<>เขียน detector เอง</>}
-        body={<>regex <C>0[0-9]{'{9}'}</C> สำหรับเบอร์มือถือไทย; placeholder ใช้ชื่อชนิดที่เราตั้ง</>}
+        title={<>ชื่อที่ไม่มีในรายการ: phone</>}
+        body={<>error เกิดตั้งแต่ตอนสร้างด่าน ยังไม่ทันเรียกโมเดล</>}
         snippet="phoneProbe"
-        lines={[[16, 21]]}
+        lines={[[10, 14]]}
+        highlight={[[11, 11]]}
       />
-      <Output
+      <Code
         id="68-032"
         section={DETECT}
-        phase="example"
-        title={<>ผลจริง: ชนิดที่ไม่รู้จักพังตั้งแต่สร้าง</>}
-        body={<>ใส่ detector แล้วได้ [REDACTED_PHONE]; ชื่อที่ไม่มีในรายการหยุดตั้งแต่สร้าง</>}
-        notice={<>{PROBE_NOTICE}</>}
-        snippet="phone"
+        phase="parts"
+        title={<>ใส่ detector เองได้</>}
+        body={<>detector รับ regex เป็น string, เป็น RegExp หรือเป็นฟังก์ชัน — ที่นี่ใช้เบอร์มือถือไทย 10 หลัก</>}
+        snippet="phoneProbe"
+        lines={[[16, 21]]}
+        highlight={[[17, 17]]}
       />
-      <Explain
+      <Output
         id="68-033"
         section={DETECT}
-        phase="watchout"
-        title={<>ต่อไป: 2 เรื่องที่ detector ยังไม่เห็น</>}
-        body={<>รูปร่างไม่ใช่ความหมาย และประวัติเก่าที่อยู่นอกด่าน</>}
-        visual={<Flow steps={WATCH} />}
+        phase="example"
+        title={<>ผลจริง: พังตอนสร้าง ผ่านเมื่อมี detector</>}
+        body={<>บรรทัดแรกคือ error ตอนไม่ใส่ detector; บรรทัดที่สองคือคำตอบเมื่อใส่ 0[0-9]{'{9}'}</>}
+        notice={PROBE}
+        snippet="phone"
       />
-      <Explain
+      <Error
         id="68-034"
         section={DETECT}
         phase="watchout"
-        title={<>ระวัง: detector จับตามรูปร่าง</>}
-        body={<>เลข 16 หลักทั่วไปไม่ถูกจับเพราะ Luhn ไม่ผ่าน; เลขที่ผ่าน Luhn อาจเป็นเลขอื่น — ทดสอบกับข้อมูลจริง</>}
+        title={<>เลข 16 หลัก ที่ไม่ใช่บัตร</>}
+        symptom={<>เลขที่ไม่ผ่าน Luhn เล็ดลอดถึงโมเดล</>}
+        cause={<>credit_card ตรวจแค่สูตร Luhn ไม่ได้บอกว่าเป็นบัตรจริง</>}
+        fix={<>ทดสอบกับข้อมูลจริงของร้าน</>}
         visual={<ScanDesk step="types" danger />}
       />
       <Error
@@ -276,18 +312,18 @@ export default function Part68() {
         section={DETECT}
         phase="watchout"
         title={<>ด่านอ่านแค่ใบสุดท้าย</>}
-        symptom={<>อีเมลเก่า/system prompt ไม่ถูกปิด</>}
-        cause={<>สแกนเฉพาะใบสุดท้าย</>}
-        fix={<>ปิดก่อนเก็บ history; เปิด tool results</>}
+        symptom={<>อีเมลในข้อความเก่ายังถึงโมเดล</>}
+        cause={<>สแกนเฉพาะ HumanMessage ใบสุดท้าย; system prompt ไม่ถูกสแกน</>}
+        fix={<>ปิดก่อนเก็บลง history หรือเขียนด่านกวาดทุกใบ</>}
         visual={<PiiLimit />}
       />
       <Output
         id="68-036"
         section={DETECT}
         phase="watchout"
-        title={<>ผลจริง: อีเมลเก่าไม่ถูกปิด</>}
-        body={<>อีเมลใน HumanMessage เก่ายังไปถึงโมเดลและกลับมาในคำตอบ</>}
-        notice={<>{PROBE_NOTICE}</>}
+        title={<>ผลจริง: อีเมลเก่ายังไม่ถูกปิด</>}
+        body={<>อีเมลอยู่ในข้อความก่อนหน้า ด่านจึงไม่แตะ แล้วโมเดลก็อ่านมันออกมาในคำตอบ</>}
+        notice={PROBE}
         snippet="lastMessage"
       />
 
@@ -295,21 +331,22 @@ export default function Part68() {
       <Compare
         id="68-037"
         section="Closing"
-        title={<>ปิดต้นทาง vs ปิดปลายทาง</>}
-        left={<><B>ปิดขาเข้า</B>: ครัวไม่เคยเห็นค่า</>}
-        right={<><B>ปิดขาออก</B>: ค่าไปถึงครัวแล้ว</>}
-        takeaway={<>ปิดทั้งสองทาง; งานที่ต้องใช้ค่าจริงเก็บที่ tool/service</>}
+        title={<>ปิดต้นทาง กับ ปิดปลายทาง</>}
+        left={<><B>ปิดขาเข้า</B> — โมเดลไม่เคยเห็นค่าจริง</>}
+        right={<><B>ปิดขาออก</B> — ค่าจริงถึงโมเดลแล้ว</>}
+        takeaway={<>เปิดทั้งสองทาง และเก็บค่าจริงไว้ที่ service</>}
       />
       <Summary
         id="68-038"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>piiMiddleware + <C>applyTo*</C></>,
-          <>redact / mask / hash / block</>,
-          <>detector สำหรับเบอร์โทรไทย</>,
-          <>ขอบเขต: ใบสุดท้าย, system prompt</>,
-          <>ต่อไป Part 69: prompt injection</>,
+          <>ติด <C>piiMiddleware</C></>,
+          <>เปิดสวิตช์ <C>applyTo*</C> ให้ถูก</>,
+          <>redact · mask · hash · block</>,
+          <>detector เบอร์โทร</>,
+          <>ขอบเขตของด่าน</>,
+          <>Part 69: prompt injection</>,
         ]}
       />
       <Sources

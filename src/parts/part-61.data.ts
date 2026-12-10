@@ -16,14 +16,14 @@ export const meta: PartMeta = {
   "slug": "rag-hybrid",
   "title": "RAG แบบผสม: keyword + vector ด้วย RRF",
   "language": "th",
-  "slideCount": 40
+  "slideCount": 33
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'twolists', section: 'สองอันดับที่เก่งคนละเรื่อง', title: 'สองอันดับที่เก่งคนละเรื่อง', components: ['คะแนน keyword', 'ระยะ vector', 'จุดที่ไม่ตรงกัน'] },
-    { id: 'rrf', section: 'RRF: รวมอันดับ ไม่รวมคะแนน', title: 'RRF: รวมอันดับ ไม่รวมคะแนน', components: ['1/(k + rank)', 'k = 60', 'บวกสะสมข้ามลิสต์', 'เรียงแล้วตัด'] },
-    { id: 'hybrid', section: 'ประกอบเป็น RAG แบบผสม', title: 'ประกอบเป็น RAG แบบผสม', components: ['ลิสต์ชนิดเดียวกัน', 'slice(0, 2)', 'context จากกองที่รวม'] },
+    { id: 'twolists', section: 'สองอันดับที่เก่งคนละเรื่อง', title: 'สองอันดับที่เก่งคนละเรื่อง', components: ['keyword score', 'distance', 'อันดับที่สลับกัน'] },
+    { id: 'rrf', section: 'RRF: รวมอันดับ ไม่รวมคะแนน', title: 'RRF: รวมอันดับ ไม่รวมคะแนน', components: ['1/(k + rank)', 'k = 60', 'บวกสะสม', 'slice(0, 2)'] },
+    { id: 'hybrid', section: 'ประกอบเป็น RAG แบบผสม', title: 'ประกอบเป็น RAG แบบผสม', components: ['context [1] [2]', 'ลิสต์ชนิดเดียวกัน', 'กรอง score > 0'] },
   ],
 };
 

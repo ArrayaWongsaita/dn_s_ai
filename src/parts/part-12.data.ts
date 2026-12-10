@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "langchain-tools",
   "title": "ให้โมเดลเรียก tool ด้วย LangChain",
   "language": "th",
-  "slideCount": 41
+  "slideCount": 29
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'tool', section: 'tool(): ห่อฟังก์ชันเป็นบัตร', title: 'tool(): ห่อฟังก์ชันเป็นบัตร', components: ['ฟังก์ชันจริง', 'name', 'description', 'schema'] },
     { id: 'bindtools', section: 'bindTools(): ยื่นบัตรให้ครัว', title: 'bindTools(): ยื่นบัตรให้ครัว', components: ['tools array', 'llmWithTools', 'tool_calls'] },
-    { id: 'invoke', section: 'tool.invoke: วิ่งไปหยิบของ', title: 'tool.invoke: วิ่งไปหยิบของ', components: ['toolCall', 'schema', 'calculate', 'ToolMessage'] },
+    { id: 'invoke', section: 'tool.invoke(): วิ่งไปหยิบของ', title: 'tool.invoke(): วิ่งไปหยิบของ', components: ['toolCall', 'schema', 'calculate', 'ToolMessage'] },
   ],
 };
 

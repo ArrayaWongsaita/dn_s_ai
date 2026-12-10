@@ -1,9 +1,9 @@
-import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary } from '../components';
-import { CommandMap } from '../visuals/part-40';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary } from '../components';
+import { Declare, StationMap } from '../visuals/part-40';
 import { listings, meta, outputs, topics } from './part-40.data';
 
 const TOPIC = 'Command: update + goto';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part40() {
   return (
@@ -13,14 +13,14 @@ export default function Part40() {
         id="40-001"
         section="Opening"
         title={<>Command: เขียน state แล้วเลือกทางในก้าวเดียว</>}
-        body={<>จบ Part นี้ คุณให้สถานีเขียน state และเลือกสถานีถัดไปในใบเดียว และรู้ว่าลืมอะไรแล้วกราฟไม่ผ่าน compile</>}
+        body={<>จบ Part นี้ คุณให้สถานีเขียน state และเลือกสถานีถัดไปในใบเดียว และรู้ทันทีว่าอะไรทำให้กราฟไม่ผ่าน compile</>}
       />
       <Explain
         id="40-002"
         section="Opening"
-        title={<>Part 37 ทำงานสองจังหวะ</>}
-        body={<>สถานีเขียนแฟ้มก่อน แล้วป้ายทางแยกค่อยอ่านแฟ้มเลือกสถานี — สองคนสองที่ ต้องต่อสายให้ตรงกัน</>}
-        visual={<CommandMap step="split" />}
+        title={<>Part 37: สองจังหวะ สองที่</>}
+        body={<>สถานีเขียนแฟ้ม แล้วป้ายทางแยกที่อยู่อีกที่หนึ่งอ่านแฟ้มเลือกสถานี — คนที่รู้ว่าตัวเองเขียนอะไร ไม่ใช่คนเลือกทาง</>}
+        visual={<StationMap step="split" />}
       />
 
       {/* ---------------- Topic: Command ---------------- */}
@@ -28,196 +28,171 @@ export default function Part40() {
         id="40-003"
         section={TOPIC}
         phase="know"
-        title={<>Command ยุบสองจังหวะไว้ที่สถานี</>}
-        body={<><C>Command</C> ตัวเดียวกับที่ใช้ resume ใน Part 26 — คราวนี้ใส่ <C>update</C> กับ <C>goto</C> กราฟจึงไม่ต้องมีป้ายทางแยก</>}
-        visual={<CommandMap step="merged" />}
+        title={<>Command: ใบเดียวที่สถานีคืนเอง</>}
+        body={<><C>Command</C> ตัวเดียวกับที่ใช้ resume ใน Part 26 — ใส่ <C>update</C> กับ <C>goto</C> แล้วคืนจากสถานี ไม่ต้องมีป้ายทางแยก</>}
+        visual={<StationMap step="one" />}
       />
       <Explain
         id="40-004"
         section={TOPIC}
-        phase="know"
-        title={<>ไล่ค่า 0 ผ่านสองสถานี</>}
-        body={<>start เขียน 1 แล้วชี้ finish; finish อ่าน 1 บวก 10 เขียน 11 — invoke ครั้งเดียวจบ</>}
-        visual={<CommandMap step="trace" />}
+        phase="parts"
+        title={<>ชิ้นที่ 1: update คือของที่จะเขียน</>}
+        body={<>ใส่ช่องที่จะเขียนเหมือนตอนคืน object เดิม ไม่ใส่ <C>goto</C> ก็ได้ — เส้นตายตัว (<C>addEdge</C>) พาไปต่อเอง</>}
+        visual={<StationMap step="update" />}
       />
-      <Explain
+      <Example
         id="40-005"
         section={TOPIC}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ Command</>}
-        body={<><C>update</C> กับ <C>goto</C> อยู่ในใบที่ node คืน ส่วน <C>ends</C> อยู่ที่ <C>addNode</C> — แต่ละชิ้นมีสไลด์ของตัวเอง</>}
-        visual={<Flow steps={['1 update', '2 goto', '3 ends']} />}
+        title={<>รันจริง: update อย่างเดียว</>}
+        body={<>start เขียน 5 แล้ว <C>addEdge</C> จาก start ไป finish พาไปบวก 10 — invoke ครั้งเดียว</>}
+        snippet="updateOnly"
+        lines={[[8, 10], [13, 13], [17, 17]]}
+        notice={PROBE}
       />
       <Explain
         id="40-006"
         section={TOPIC}
         phase="parts"
-        title={<>ชิ้นที่ 1: update เขียนแฟ้ม</>}
-        body={<>ใส่ช่องที่จะเขียนเหมือนคืน object เดิม ใส่ตัวเดียวไม่มี <C>goto</C> ก็ได้ เส้นตายตัวพาไปต่อเอง</>}
-        visual={<CommandMap step="update" />}
+        title={<>ชิ้นที่ 2: goto บอกสถานีถัดไป</>}
+        body={<>ในใบเดียวกับที่เขียน: ใส่ชื่อสถานี หรือ <C>END</C>; คิดจาก state ที่เพิ่งอ่านได้ เหมือนป้ายทางแยกที่ย้ายเข้ามาอยู่ในสถานี</>}
+        visual={<StationMap step="goto" />}
       />
       <Example
         id="40-007"
         section={TOPIC}
         phase="parts"
-        title={<>ของจริง: Command ที่มีแค่ update</>}
-        body={<>ไม่มี goto — เส้นตายตัวพาไปต่อ</>}
-        snippet="updateOnly"
-        lines={[[8, 10], [12, 14], [17, 17]]}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
-      />
-      <Explain
-        id="40-008"
-        section={TOPIC}
-        phase="parts"
-        title={<>ชิ้นที่ 2: goto บอกสถานีถัดไป</>}
-        body={<>เหมือน conditional edge ที่ตัดสินใจในสถานี: ใส่ชื่อสถานี หรือ <C>END</C>; รับ <C>Send</C> ของ Part 39 ได้ด้วย ยังไม่ต้องใช้</>}
-        visual={<CommandMap step="goto" />}
-      />
-      <Example
-        id="40-009"
-        section={TOPIC}
-        phase="parts"
-        title={<>ของจริง: goto คิดจากค่าที่เพิ่งอ่าน</>}
-        body={<>350 ไป auto, 2500 ไป manager — โปรแกรมเดียวตัดสินจาก state</>}
+        title={<>goto คิดจากค่าในแฟ้ม</>}
+        body={<>350 ไป auto, 2500 ไป manager — ฟังก์ชัน <C>decide</C> ตัวเดียวใช้ทั้ง update และ goto</>}
         snippet="gotoFromState"
         lines={[[12, 15], [23, 24]]}
         highlight={[[13, 14]]}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        notice={PROBE}
       />
       <Anatomy
+        id="40-008"
+        section={TOPIC}
+        phase="parts"
+        title={<>สองช่องของใบ Command</>}
+        body={<>สองช่องที่ใช้บ่อยที่สุดของใบนี้:</>}
+        pieces={[
+          { text: 'new Command({ ' },
+          { text: 'update: { value: 1 }', n: 1 },
+          { text: ', ' },
+          { text: 'goto: "finish"', n: 2 },
+          { text: ' })' },
+        ]}
+        items={[<>ช่องที่จะเขียนลงแฟ้ม</>, <>ชื่อสถานีที่จะไปต่อ</>]}
+      />
+      <Explain
+        id="40-009"
+        section={TOPIC}
+        phase="parts"
+        title={<>ชิ้นที่ 3: ends อยู่ที่ addNode</>}
+        body={<>กราฟต้องรู้ล่วงหน้าว่าใบ <C>Command</C> ของสถานีนี้จะชี้ไปไหนได้ — จึงประกาศที่อาร์กิวเมนต์ที่สามของ <C>addNode</C> ไม่ใช่บนใบ</>}
+        visual={<Declare step="ends" />}
+      />
+      <Code
         id="40-010"
         section={TOPIC}
         phase="parts"
-        title={<>ชิ้นที่ 3: ends อยู่ที่ addNode ไม่ใช่ที่ Command</>}
-        body={<>อาร์กิวเมนต์ที่สามของ <C>addNode</C></>}
-        pieces={[
-          { text: '.addNode(' },
-          { text: '"start", ', n: 1 },
-          { text: '() => ' },
-          { text: 'new Command({ … }), ', n: 2 },
-          { text: '{ ends: ["finish"] },', n: 3 },
-          { text: ')' },
-        ]}
-        items={[
-          <>ชื่อสถานี</>,
-          <>ฟังก์ชันที่คืน <C>Command</C></>,
-          <>รายชื่อทางที่ชี้ไปได้</>,
-        ]}
+        title={<>ของจริง: addNode ที่ประกาศ ends</>}
+        body={<><C>ends</C> เป็นอาร์กิวเมนต์ที่สาม ต่อจากชื่อสถานีและฟังก์ชันที่คืน <C>Command</C></>}
+        snippet="lesson"
+        lines={[[23, 32]]}
+        highlight={[[31, 31]]}
       />
+
+      {/* ---------------- The whole program ---------------- */}
       <Explain
         id="40-011"
         section={TOPIC}
-        phase="parts"
-        title={<>ทำไมต้องประกาศ ends</>}
-        body={<>กราฟตรวจตอน compile ว่าทุกสถานีมีทางเข้า <C>ends</C> คือรายชื่อที่บอกว่าสถานีนี้ชี้ไปไหนได้ และยังใช้วาดผัง</>}
-        visual={<CommandMap step="ends" />}
+        phase="example"
+        title={<>ไล่ค่า 0 ผ่านสองสถานี</>}
+        body={<>start เขียน 1 แล้วชี้ finish; finish อ่าน 1 บวก 10 เขียน 11 — invoke ครั้งเดียวจบ</>}
+        visual={<StationMap step="trace" />}
       />
-      <Explain
+      <Example
         id="40-012"
         section={TOPIC}
         phase="example"
-        title={<>ต่อไป: โปรแกรมเต็มที่รันได้</>}
-        body={<>สองสไลด์: สถานี start ที่คืน Command กับส่วนที่เหลือของกราฟและ invoke</>}
-        visual={<Flow steps={['1 สถานี start', '2 ที่เหลือ + invoke']} />}
-      />
-      <Code
-        id="40-013"
-        section={TOPIC}
-        phase="example"
-        title={<>สถานี start คืน Command พร้อม ends</>}
-        body={<><C>addNode</C> รับฟังก์ชันที่คืน <C>Command</C> และประกาศ <C>ends</C> เป็นอาร์กิวเมนต์ที่สาม</>}
-        snippet="lesson"
-        lines={[[24, 32]]}
-        highlight={[[31, 31]]}
-      />
-      <Example
-        id="40-014"
-        section={TOPIC}
-        phase="example"
-        title={<>ที่เหลือของกราฟกับผลจริง</>}
-        body={<>finish บวก 10, invoke ครั้งเดียว, ได้ <C>{'{ value: 11 }'}</C></>}
+        title={<>รันจริง: ได้ {`{ value: 11 }`}</>}
+        body={<>finish ต่อจาก start ใน invoke เดียว แล้วพิมพ์ผลจริง</>}
         snippet="run"
         lines={[[33, 36], [38, 39]]}
         highlight={[[38, 38]]}
       />
-      <Explain
-        id="40-015"
-        section={TOPIC}
-        phase="watchout"
-        title={<>ต่อไป: 2 จุดที่พลาดง่าย</>}
-        body={<>ทั้งคู่เป็นเรื่องของเส้นทาง ไม่ใช่วิธีเขียนฟังก์ชัน อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
+
+      {/* ---------------- What goes wrong ---------------- */}
       <Error
-        id="40-016"
+        id="40-013"
         section={TOPIC}
         phase="watchout"
         title={<>ลืม ends: พังตั้งแต่ compile</>}
         symptom={<>ขึ้น <C>UnreachableNodeError</C></>}
         cause={<>ชี้ไป finish แต่ไม่ได้ประกาศว่าสถานีนี้ไปถึงได้</>}
-        fix={<>ใส่ <C>{'{ ends: ["finish"] }'}</C> ที่ addNode</>}
-        visual={<CommandMap step="noEnds" />}
+        fix={<>ใส่ <C>{`{ ends: ["finish"] }`}</C> เป็นอาร์กิวเมนต์ที่สาม</>}
+        visual={<Declare step="missing" />}
       />
       <Output
-        id="40-017"
+        id="40-014"
         section={TOPIC}
         phase="watchout"
         title={<>ของจริง: UnreachableNodeError</>}
-        body={<>ยังไม่ทัน invoke ก็ throw ตอน compile() และข้อความบอกวิธีแก้ไว้แล้ว</>}
+        body={<>ยังไม่ทัน invoke ก็ throw ตอน <C>compile()</C> และข้อความบอกวิธีแก้ไว้แล้ว</>}
         snippet="noEnds"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัด stack ด้วย …</>}
+        notice={<>{PROBE} · ตัด stack ด้วย …</>}
       />
       <Error
-        id="40-018"
+        id="40-015"
         section={TOPIC}
         phase="watchout"
         title={<>วาง addEdge ไว้ด้วย: วิ่งสองทาง</>}
         symptom={<>ไม่มี error แต่ผลมีของทางอื่นปน</>}
-        cause={<><C>Command</C> เป็นเส้นเพิ่ม ไม่ได้แทนเส้นตายตัว</>}
-        fix={<>ถ้าให้ <C>Command</C> เลือกทาง ตัด <C>addEdge</C> ออกจากสถานีนั้น</>}
-        visual={<CommandMap step="twoRoads" />}
+        cause={<><C>Command</C> เป็นเส้นเพิ่ม ไม่แทนเส้นตายตัว</>}
+        fix={<>ถ้าให้ <C>Command</C> เลือกทาง ตัด <C>addEdge</C> จากสถานีนั้นออก</>}
+        visual={<Declare step="two" />}
       />
       <Output
-        id="40-019"
+        id="40-016"
         section={TOPIC}
         phase="watchout"
         title={<>ของจริง: สองทางรันทั้งคู่</>}
-        body={<>start, audit, finish รันหมด และได้ seen จากทางที่ไม่ควรไป</>}
+        body={<>start, audit, finish รันหมด และได้ <C>seen</C> จากทางที่ไม่ควรไป</>}
         snippet="twoRoads"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        notice={PROBE}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="40-020"
+        id="40-017"
         section="Closing"
         title={<>Command หรือ conditional edge</>}
-        left={<><B>addConditionalEdges</B>: node เขียน state, ป้ายเลือกทาง</>}
+        left={<><B>addConditionalEdges</B>: สถานีเขียน state, ป้ายเลือกทาง</>}
         right={<><B>Command</B>: เขียนและเลือกในใบเดียว</>}
         takeaway={<>ทางเดียวง่าย ๆ router อ่านง่ายกว่า</>}
       />
       <Compare
-        id="40-021"
+        id="40-018"
         section="Closing"
-        title={<>ครัวจริงกับ Command ต่างกันตรงไหน</>}
-        left={<><B>ครัวจริง</B>: คนเขียนแฟ้มไม่ใช่คนเลือกสถานี</>}
-        right={<><B>Command</B>: สั่งจากใน tool หรือ resume หลัง interrupt ได้</>}
-        takeaway={<>สองอย่างนี้ร้านอาหารไม่มีภาพให้</>}
+        title={<>ครัวจริงกับ Command</>}
+        left={<><B>ครัวจริง</B>: คนเขียนแฟ้มกับคนเลือกสถานีเป็นคนละคน</>}
+        right={<><B>Command</B>: สถานีเดียวทำทั้งสองอย่าง</>}
+        takeaway={<>จุดที่ภาพไม่ตรง: ครัวจริงไม่มีสถานีที่เลือกทางเอง</>}
       />
       <Summary
-        id="40-022"
+        id="40-019"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>คืน <C>new Command({'{ update, goto }'})</C> จากสถานี</>,
+          <>คืน <C>Command</C> จากสถานี พร้อม <C>update</C> และ <C>goto</C></>,
           <>ประกาศ <C>ends</C> ให้ครบทุกปลายทาง</>,
-          <>แยกได้ว่าพังตอน compile หรือเงียบ</>,
+          <>รู้ว่าพังตอน compile หรือเงียบ</>,
           <>ต่อไป Part 41: เก็บ state ข้ามโปรเซส</>,
         ]}
       />
       <Sources
-        id="40-023"
+        id="40-020"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

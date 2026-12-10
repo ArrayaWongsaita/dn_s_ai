@@ -4,23 +4,25 @@ export const meta: PartMeta = {
   course: 'llm-api',
   part: 41,
   slug: 'langgraph-persistence',
-  title: 'กราฟจำ state ด้วย checkpointer',
+  title: 'กราฟที่เราประกอบเองจำ state',
   language: 'th',
-  slideCount: 18,
+  slideCount: 21,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'mem',
-      section: 'checkpointer + thread_id',
-      title: 'checkpointer + thread_id',
+      section: 'ให้กราฟจำ state',
+      title: 'ให้กราฟจำ state: checkpointer + thread_id',
+      tagline: 'ติดลิ้นชักตอน compile แล้วเปิดช่องด้วย thread_id',
       components: ['checkpointer', 'MemorySaver', 'thread_id'],
     },
     {
       id: 'read',
       section: 'เปิดดูลิ้นชักของกราฟ',
       title: 'เปิดดูลิ้นชักของกราฟ',
+      tagline: 'อ่าน state ล่าสุดและทุกสำเนาที่เก็บไว้',
       components: ['getState', 'getStateHistory'],
     },
   ],

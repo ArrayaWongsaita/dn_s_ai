@@ -13,7 +13,7 @@ export const meta: PartMeta = {
   slug: 'store-memory',
   title: 'store: ความจำข้าม thread',
   language: 'th',
-  slideCount: 27,
+  slideCount: 25,
 };
 
 export const topics: Topics = {

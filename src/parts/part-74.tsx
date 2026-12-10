@@ -1,11 +1,12 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { EvalDesk, RagSteps } from '../visuals/part-74';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Explain, Output, Sources, Summary, Topic } from '../components';
+import { CountBoard, KeySheet, Points, SearchLoop, Shelf, Slots } from '../visuals/part-74';
 import { listings, meta, outputs, topics } from './part-74.data';
 
 const KEY = 'ใบเฉลย: คำถามคู่กับการ์ดที่ถูก';
-const HIT = 'Hit@1 กับ Hit@3: การ์ดถูกอยู่ในกี่ใบแรก';
-const MRR = 'MRR: อันดับที่ถูกให้แต้มเท่าไหร่';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const RANK = 'ช่องที่การ์ดถูกอยู่';
+const HIT = 'Hit@1 / Hit@3: นับว่ากี่ข้อ';
+const MRR = 'MRR: แต้มตามช่องที่เจอ';
+const PROBE = 'ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)';
 
 export default function Part74() {
   return (
@@ -14,66 +15,65 @@ export default function Part74() {
       <Cover
         id="74-001"
         section="Opening"
-        title={<>RAG eval: Hit@1, Hit@3, MRR</>}
-        body={<>จบ Part นี้คุณวัดขั้นค้นของการ์ด 7 ใบเป็นตัวเลข 3 ตัวได้ และบอกได้ว่าตัวเลขนั้นวัดอะไร</>}
+        title={<>วัดตัวค้นด้วยใบเฉลย: Hit@1, Hit@3, MRR</>}
+        body={<>จบ Part นี้คุณเขียนเฉลย 6 แถว แล้วได้ตัวเลข 3 ตัวที่บอกว่าตัวค้นหยิบการ์ดถูกขึ้นมากี่ใบแรก</>}
       />
       <Explain
         id="74-002"
         section="Opening"
-        title={<>เปลี่ยนวิธีค้นมา 3 บท แต่ยังไม่มีตัวเลขบอกว่าดีขึ้นจริงไหม</>}
-        body={<>Part 66 ใช้ <C>assert</C> ตรวจโค้ด · Part 67 ให้นักชิมอ่านคำตอบ · Part นี้วัดขั้นค้นด้วยใบเฉลย ไม่เรียกโมเดล</>}
-        visual={<RagSteps highlight={1} />}
+        title={<>เปลี่ยนวิธีค้นมา 3 บท แต่ยังไม่มีเลขบอกว่าดีขึ้น</>}
+        body={<>Part 71 hybrid · 72 rerank · 73 rewrite เปลี่ยนผลค้นทั้งสามครั้ง — เราดูแค่ 3 ใบแรกด้วยตา แล้วเดาว่าดีขึ้น</>}
+        visual={<SearchLoop step="ask" />}
+      />
+      <Explain
+        id="74-003"
+        section="Opening"
+        title={<>วัดขั้นค้น ไม่เรียกครัว</>}
+        body={<>ถูกหรือผิดตัดสินจากใบเฉลยที่เราเขียนไว้ ไม่ใช่จากคำตอบของครัว — จึงไม่มีการเรียกโมเดล และได้เลขเดิมทุกครั้งที่รัน</>}
+        visual={<SearchLoop step="judge" />}
       />
 
       {/* ---------------- Topic 1: the answer key ---------------- */}
       <Topic
-        id="74-003"
+        id="74-004"
         section={KEY}
         topic="key"
         title={<>ใบเฉลย: คำถามคู่กับการ์ดที่ถูก</>}
         body={<>ไม่มีเฉลยก็บอกไม่ได้ว่าค้นเก่งแค่ไหน</>}
-        visual={<EvalDesk step="key" />}
+        visual={<KeySheet step="rows" />}
       />
       <Explain
-        id="74-004"
-        section={KEY}
-        phase="know"
-        title={<>ตาเปล่าดูไม่ออกว่าการ์ดที่หยิบมาใช้ได้ไหม</>}
-        body={<>ต้องมีคนอ่านการ์ดทั้ง 7 ใบก่อน แล้วเขียนล่วงหน้าว่าแต่ละคำถามควรได้ใบไหน — ไม่ใช่รายการเช็กแบบใบตรวจของ Part 66</>}
-        visual={<EvalDesk step="key" highlight="row1" />}
-      />
-      <Code
         id="74-005"
         section={KEY}
         phase="know"
-        title={<>เฉลย 6 แถวเขียนเป็น object</>}
-        body={<><C>question</C> กับ <C>expectedId</C> หนึ่งแถวต่อหนึ่งคำถาม</>}
-        snippet="lesson"
-        lines={[[14, 21]]}
+        title={<>ใบเฉลยคือแถวที่เราตอบไว้ล่วงหน้า</>}
+        body={<>ในโค้ด ใบเฉลยชื่อ <C>dataset</C>: หนึ่งแถวต่อหนึ่งคำถาม พร้อมเลขการ์ดที่ตอบข้อนั้น — เขียนครั้งเดียว ใช้ซ้ำได้ทุกครั้ง</>}
+        visual={<KeySheet step="rows" mark="row1" />}
       />
-      <Explain
+      <Code
         id="74-006"
         section={KEY}
-        phase="parts"
-        title={<>ต่อไป: 2 ชิ้นของแถวเฉลย</>}
-        body={<>คำถามที่ผู้ใช้ถามจริง กับเลขการ์ดที่ตอบคำถามนั้น</>}
-        visual={<Flow steps={['question', 'expectedId']} />}
+        phase="know"
+        title={<>หกแถว เขียนเป็น array ของ object</>}
+        body={<><C>question</C> คือคำถามที่ผู้ใช้พิมพ์ · <C>expectedId</C> คือเลขการ์ดที่ควรได้</>}
+        snippet="lesson"
+        lines={[[14, 21]]}
       />
       <Explain
         id="74-007"
         section={KEY}
         phase="parts"
-        title={<>ชิ้นที่ 1: question เขียนจากคำถามจริง</>}
-        body={<>การ์ด 5 ถูกถามสองสำนวน (WFH / ทำงานจากบ้าน) เพื่อดูว่าค้นทนคำพูดต่างกันไหม</>}
-        visual={<EvalDesk step="key" highlight="rows45" />}
+        title={<>ชิ้นที่ 1: question เขียนอย่างที่คนถามจริง</>}
+        body={<>การ์ด 5 ถูกถามสองสำนวน (WFH / ทำงานจากบ้าน) เพื่อดูว่าตัวค้นทนคำพูดต่างกันได้ไหม</>}
+        visual={<KeySheet step="question" mark="rows45" />}
       />
       <Explain
         id="74-008"
         section={KEY}
         phase="parts"
-        title={<>ชิ้นที่ 2: expectedId ต้องอ่านการ์ดก่อนเขียน</>}
-        body={<>เลขการ์ด 1–7 ใบที่ตอบคำถามนั้น ไม่ใช่หัวข้อหรือชื่อไฟล์</>}
-        visual={<EvalDesk step="key" highlight="id" />}
+        title={<>ชิ้นที่ 2: expectedId เป็นเลขการ์ด ไม่ใช่ชื่อเรื่อง</>}
+        body={<>ต้องเปิดการ์ดทั้ง 7 ใบอ่านก่อน จึงรู้ว่าเลขไหนตอบคำถามนั้น — เลขนี้ต้องมีจริงในตาราง</>}
+        visual={<KeySheet step="id" mark="row1" />}
       />
       <Output
         id="74-009"
@@ -81,149 +81,151 @@ export default function Part74() {
         phase="example"
         title={<>ผลจริง: เปิดการ์ดตามเลขในเฉลย</>}
         body={<>6 แถวชี้การ์ด 1, 2, 3, 5, 5, 6 — การ์ด 4 กับ 7 ไม่มีใครถามเลย</>}
+        notice={<>{PROBE} · ตัดบางบรรทัด</>}
         snippet="keyCheck"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบางบรรทัด</>}
       />
 
-      {/* ---------------- Topic 2: Hit@1 / Hit@3 ---------------- */}
+      {/* ---------------- Topic 2: which slot the right card is in ---------------- */}
       <Topic
         id="74-010"
-        section={HIT}
-        topic="hit"
-        title={<>Hit@1 กับ Hit@3: การ์ดถูกอยู่ในกี่ใบแรก</>}
-        body={<>เจอไหม และเจอในกี่ใบแรก</>}
-        visual={<EvalDesk step="slots" />}
+        section={RANK}
+        topic="rank"
+        title={<>ช่องที่การ์ดถูกอยู่</>}
+        body={<>เหมือนมีคนยื่นการ์ดให้ 3 ใบ แล้วถามว่าใบที่ถูกอยู่ช่องไหน</>}
+        visual={<Slots step="three" />}
       />
       <Explain
         id="74-011"
-        section={HIT}
+        section={RANK}
         phase="know"
-        title={<>พนักงานหยิบ 3 ใบ เจ้าของร้านถามว่า “อยู่ช่องไหน”</>}
-        body={<><C>searchDemo</C> ขอ 3 ใบเรียงตาม distance · เอาเลขการ์ดไปเทียบเฉลย ได้ช่องที่ถูก (<C>rank</C>) หรือ 0 ถ้าไม่เจอ</>}
-        visual={<EvalDesk step="rank" />}
+        title={<>ช่องที่เจอ = rank ของข้อนั้น</>}
+        body={<><C>searchDemo</C> คืน 3 ใบเรียงตาม distance · เอาเลขการ์ดจากเฉลยไปหาในลิสต์ เจอที่ช่องไหนคือ rank — ไม่เจอเลยคือ 0</>}
+        visual={<Slots step="rank" />}
       />
       <Code
         id="74-012"
-        section={HIT}
+        section={RANK}
         phase="know"
-        title={<>โปรแกรมที่สั้นที่สุดที่ได้ตัวเลข</>}
-        body={<>ขอลิสต์ 3 ใบ → หา rank → นับ hitAt1 กับ hitAt3</>}
+        title={<>ลูปเดียว ต่อคำถามหนึ่งข้อ</>}
+        body={<>ขอ 3 ใบ → <C>rowid</C> คือเลขการ์ดเรียงตามผลค้น → <C>indexOf</C> หาเลขจากเฉลยในลิสต์นั้น</>}
         snippet="lesson"
-        lines={[[29, 37]]}
+        lines={[[29, 33]]}
+        highlight={[[33, 33]]}
       />
       <Explain
         id="74-013"
-        section={HIT}
+        section={RANK}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของการนับ</>}
-        body={<>ขอลิสต์ k ใบ, หา rank, นับแล้วหารด้วยจำนวนคำถาม</>}
-        visual={<Flow steps={['searchDemo k', 'rank', 'hit ÷ 6']} />}
+        title={<>ทำไมต้อง +1: indexOf เริ่มนับที่ 0</>}
+        body={<>array นับจาก 0 แต่ช่องที่คนนับเริ่มจาก 1 · การ์ด 1 อยู่ที่ index 1 จึงเป็นช่อง 2 · ไม่เจอคืน -1 บวก 1 ได้ 0</>}
+        visual={<Slots step="index" />}
       />
-      <Code
+      <Output
         id="74-014"
-        section={HIT}
-        phase="parts"
-        title={<>ชิ้นที่ 1: ขอลิสต์ 3 ใบ</>}
-        body={<>k = 3 คือความยาวลิสต์ที่ขอ; Hit@3 จึงวัดระบบที่ขอ 3 ใบเท่านั้น</>}
+        section={RANK}
+        phase="example"
+        title={<>ผลจริง: บรรทัดละคำถาม</>}
+        body={<>ข้อแรกได้ช่อง 2 อีกห้าข้อได้ช่อง 1 · <C>PASS</C> = เจอ, <C>MISS</C> = ไม่เจอ</>}
+        notice={<>ผลจริง lesson 80 · ตัดบางบรรทัด</>}
         snippet="lesson"
-        lines={[[30, 31]]}
       />
-      <Explain
+
+      {/* ---------------- Topic 3: Hit@1 and Hit@3 ---------------- */}
+      <Topic
         id="74-015"
         section={HIT}
-        phase="parts"
-        title={<>ชิ้นที่ 2: rank = indexOf + 1</>}
-        body={<><C>indexOf</C> เริ่มนับที่ 0 จึงบวกหนึ่ง; ไม่เจอคืน -1 แล้ว +1 ได้ 0</>}
-        visual={<EvalDesk step="rank" highlight="rank" />}
+        topic="hit"
+        title={<>Hit@1 / Hit@3: นับว่ากี่ข้อ</>}
+        body={<>เจอในใบแรกกี่ข้อ และเจอในสามใบแรกกี่ข้อ</>}
+        visual={<CountBoard step="board" />}
       />
       <Explain
         id="74-016"
         section={HIT}
-        phase="parts"
-        title={<>ชิ้นที่ 3: หารด้วยจำนวนคำถาม</>}
-        body={<>5/6 = 0.83 และ 6/6 = 1.00 — หารด้วย <C>dataset.length</C> ไม่ใช่จำนวนที่เจอ</>}
-        visual={<EvalDesk step="count" />}
+        phase="know"
+        title={<>นับข้อที่ได้ช่อง 1 กับช่อง 1–3</>}
+        body={<><C>hitAt1</C> บวกหนึ่งเมื่อ rank เป็น 1 · <C>hitAt3</C> บวกหนึ่งเมื่อ rank อยู่ระหว่าง 1 ถึง 3</>}
+        visual={<CountBoard step="rules" />}
       />
-      <Example
+      <Code
         id="74-017"
         section={HIT}
-        phase="example"
-        title={<>ผลจริง: บรรทัดละคำถาม</>}
-        body={<>ข้อแรก rank 2 ที่เหลือ rank 1 → Hit@1 0.83 · Hit@3 1.00</>}
+        phase="know"
+        title={<>ตัวนับสองตัว บวกหนึ่งเมื่อเงื่อนไขจริง</>}
+        body={<><C>rank === 1</C> คือได้ใบแรก · <C>{'rank > 0 && rank <= 3'}</C> คือได้ในสามใบแรก · <C>{'rank > 0'}</C> กันกรณีไม่เจอ</>}
         snippet="lesson"
-        lines={[[39, 41]]}
-        notice={<>ผลจริง lesson 80 (ตัดบางบรรทัด)</>}
+        lines={[[25, 27], [35, 36]]}
       />
       <Explain
         id="74-018"
         section={HIT}
-        phase="watchout"
-        title={<>ต่อไป: 2 จุดที่ทำให้ตัวเลขหลอก</>}
-        body={<>เรื่องที่ 1 rank 0 ถูกนับเป็น hit · เรื่องที่ 2 เฉลยใบเดียวทั้งที่มีคำตอบถูกหลายใบ</>}
-        visual={<Flow steps={WATCH} />}
+        phase="parts"
+        title={<>หารด้วยจำนวนคำถาม ไม่ใช่จำนวนที่เจอ</>}
+        body={<>ตัวหารคือจำนวนคำถามทั้งหมด ไม่ใช่จำนวนข้อที่เจอ · ถ้าเอาข้อที่เจอเป็นตัวหาร ตัวเลขจะสูงเกินจริง</>}
+        visual={<CountBoard step="ratio" />}
       />
       <Error
         id="74-019"
         section={HIT}
         phase="watchout"
-        title={<>rank 0 นับเป็น hit</>}
+        title={<>rank 0 ถูกนับเป็น hit</>}
         symptom={<>Hit@3 1.00 ทั้งที่มี MISS</>}
-        cause={<>rank 0 ผ่านเงื่อนไข <C>{'rank <= 3'}</C></>}
+        cause={<>เงื่อนไข <C>{'rank <= 3'}</C> จริงกับ 0 ด้วย</>}
         fix={<>เช็ก <C>{'rank > 0'}</C> ก่อน แล้วจึงเทียบกับ 3</>}
-        visual={<EvalDesk step="rank" danger />}
+        visual={<CountBoard step="miss" />}
       />
       <Output
         id="74-020"
         section={HIT}
         phase="watchout"
         title={<>ของจริง: 1.00 กับ 0.86</>}
-        body={<>7 คำถามมี MISS 1 ข้อ — <C>{'rank <= 3'}</C> ได้ 1.00 แต่ถ้าเช็ก <C>{'rank > 0'}</C> ด้วยจะได้ 0.86</>}
+        body={<>7 ข้อมี MISS 1 ข้อ · สูตรที่ลืม <C>{'rank > 0'}</C> ได้ 1.00 ส่วนสูตรที่ถูกได้ 0.86</>}
+        notice={<>{PROBE} · ตัดบางบรรทัด</>}
         snippet="probeA"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดบางบรรทัด</>}
       />
       <Error
         id="74-021"
         section={HIT}
         phase="watchout"
-        title={<>เฉลยใบเดียวทั้งที่การ์ดถูกมีสองใบ</>}
-        symptom={<>การ์ด 7 ที่ตอบ 15 วัน ถูกนับเป็นใบผิด</>}
+        title={<>เฉลยเก็บได้ใบเดียว ทั้งที่ตอบได้สองใบ</>}
+        symptom={<>การ์ด 7 ตอบ 15 วัน แต่ถูกนับเป็นใบผิด</>}
         cause={<><C>expectedId</C> เก็บได้ใบเดียว</>}
         fix={<>เก็บเป็น <C>expectedIds</C> แล้วหาใบแรกที่ <C>includes</C></>}
-        visual={<EvalDesk step="key" danger />}
+        visual={<KeySheet step="rows" danger />}
       />
       <Output
         id="74-022"
         section={HIT}
         phase="watchout"
-        title={<>ของจริง: [1] ได้ 0.50, [1,7] ได้ 1.00</>}
-        body={<>การ์ด 7 อยู่ช่อง 1 และตอบได้ 15 วัน — เฉลยแคบทำให้คะแนนต่ำกว่าความจริง</>}
+        title={<>ของจริง: 0.50 กับ 1.00</>}
+        body={<>เฉลย <C>[1]</C> เห็นการ์ด 7 ช่อง 1 เป็นใบผิด · เฉลย <C>[1, 7]</C> เจอช่อง 1 = 1.00</>}
+        notice={<>{PROBE} · ตัดท้ายบรรทัด</>}
         snippet="probeC"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดท้ายบรรทัด</>}
       />
 
-      {/* ---------------- Topic 3: MRR ---------------- */}
+      {/* ---------------- Topic 4: MRR ---------------- */}
       <Topic
         id="74-023"
         section={MRR}
         topic="mrr"
-        title={<>MRR: อันดับที่ถูกให้แต้มเท่าไหร่</>}
-        body={<>เจอช่องไหน ได้แต้มเท่านั้น</>}
-        visual={<EvalDesk step="points" />}
+        title={<>MRR: แต้มตามช่องที่เจอ</>}
+        body={<>ช่องที่ 1 ได้เต็ม ช่องที่ 2 ได้ครึ่ง</>}
+        visual={<Slots step="points" />}
       />
       <Explain
         id="74-024"
         section={MRR}
         phase="know"
-        title={<>Hit@3 บอกว่าเจอ MRR บอกว่าเจอช่องไหน</>}
-        body={<>แต้มขึ้นกับว่าการ์ดถูกอยู่ช่องไหน: 1 = 1.00 · 2 = 0.50 · 3 = 0.33 · ไม่เจอ = 0 — ข้อนี้ช่อง 2</>}
-        visual={<EvalDesk step="points" highlight="row" />}
+        title={<>Hit@3 บอกว่าเจอ แต่ไม่บอกว่าเจอช่องไหน</>}
+        body={<>ทุกช่องในสามใบแรกนับเป็น hit เท่ากัน · MRR (mean reciprocal rank) คือค่าเฉลี่ยของ <C>1/rank</C></>}
+        visual={<Points step="table" />}
       />
       <Code
         id="74-025"
         section={MRR}
         phase="know"
-        title={<>1 / rank ต่อข้อ แล้วเฉลี่ย</>}
-        body={<>บวกแต้มทุกข้อลง <C>reciprocalRankSum</C> แล้วหารด้วยจำนวนคำถาม</>}
+        title={<>1 / rank ต่อข้อ แล้วเฉลี่ยทั้งกระดาษ</>}
+        body={<>บวกแต้มของทุกข้อที่เจอลง <C>reciprocalRankSum</C> แล้วหารด้วยจำนวนข้อทั้งหมด</>}
         snippet="lesson"
         lines={[[37, 37], [44, 47]]}
       />
@@ -231,85 +233,76 @@ export default function Part74() {
         id="74-026"
         section={MRR}
         phase="parts"
-        title={<>ต่อไป: 2 ชิ้นของ MRR</>}
-        body={<>แต้มต่อข้อ กับค่าเฉลี่ยทั้งกระดาษ</>}
-        visual={<Flow steps={['1 / rank', 'sum ÷ 6']} />}
+        title={<>ชิ้นที่ 1: บวกแต้มของทุกข้อ</>}
+        body={<>ข้อแรกได้ช่อง 2 = 0.50 · อีกห้าข้อได้ช่อง 1 = ข้อละ 1.00</>}
+        visual={<Points step="sum" />}
       />
       <Explain
         id="74-027"
         section={MRR}
         phase="parts"
-        title={<>ชิ้นที่ 1: แต้มต่อข้อ</>}
-        body={<>ข้อแรก rank 2 → 0.50 · อีก 5 ข้อ rank 1 → 1.00 · บวกกันได้ 5.5</>}
-        visual={<EvalDesk step="sum" highlight="row" />}
-      />
-      <Explain
-        id="74-028"
-        section={MRR}
-        phase="parts"
-        title={<>ชิ้นที่ 2: 5.5 / 6 = 0.92</>}
-        body={<>หารด้วยจำนวนคำถามทั้งหมด และ 0.92 ไม่ใช่ “ตอบถูก 92%”</>}
-        visual={<EvalDesk step="board" />}
+        title={<>ชิ้นที่ 2: หารด้วยจำนวนข้อทั้งหมด</>}
+        body={<>ตัวหารคือจำนวนข้อทั้งหมด · 0.92 ไม่ได้แปลว่าตอบถูก 92%</>}
+        visual={<Points step="mean" />}
       />
       <Output
-        id="74-029"
+        id="74-028"
         section={MRR}
         phase="example"
-        title={<>ผลจริง: MRR 0.92</>}
-        body={<>Hit@1 0.83 กับ Hit@3 1.00 อยู่พร้อมกันได้ — เจอครบแต่มีข้อหนึ่งอยู่ช่อง 2</>}
+        title={<>ผลจริง: ตัวเลขทั้งสามตัว</>}
+        body={<>เจอครบทั้ง 6 ข้อ แต่มีข้อหนึ่งอยู่ช่อง 2 — Hit@3 จึงเต็ม ส่วน Hit@1 กับ MRR ไม่เต็ม</>}
         snippet="metrics"
       />
-      <Explain
+      <Error
+        id="74-029"
+        section={MRR}
+        phase="watchout"
+        title={<>ลืม +1: ใช้ index เป็นตัวหาร</>}
+        symptom={<>MRR พิมพ์ Infinity</>}
+        cause={<>ช่อง 1 คือ index 0 จึงเป็น <C>1/0</C></>}
+        fix={<>ใช้ <C>rank = index + 1</C> เป็นตัวหาร ไม่ใช่ index</>}
+        visual={<Points step="danger" />}
+      />
+      <Output
         id="74-030"
         section={MRR}
         phase="watchout"
-        title={<>ต่อไป: 1 เรื่อง (2 สไลด์)</>}
-        body={<>เรื่องนี้: เอาตัว index มาเป็นตัวหารแทน rank</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="74-031"
-        section={MRR}
-        phase="watchout"
-        title={<>ลืม +1 จากชิ้นที่ 2: 1/index</>}
-        symptom={<>MRR พิมพ์ Infinity</>}
-        cause={<>อันดับ 1 คือ index 0 → <C>1/0</C></>}
-        fix={<>เอา <C>rank = index + 1</C> มาเป็นตัวหาร</>}
-        visual={<EvalDesk step="points" danger />}
-      />
-      <Output
-        id="74-032"
-        section={MRR}
-        phase="watchout"
-        title={<>ของจริง: ห้าข้อได้ Infinity ข้อที่เหลือได้ 1</>}
+        title={<>ของจริง: ห้าข้อได้ Infinity</>}
         body={<>ช่อง 1 คือ index 0 → <C>1/0 = Infinity</C> ห้าข้อ · ช่อง 2 คือ index 1 → ได้ 1 แทน 0.50</>}
+        notice={PROBE}
         snippet="probeB"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="74-033"
+        id="74-031"
         section="Closing"
         title={<>Hit@3 1.00 กับ MRR 0.92</>}
-        left={<><B>Hit@3 1.00</B> — เจอทั้ง 6 ข้อ ไม่พลาดสักข้อ</>}
-        right={<><B>MRR 0.92</B> — หนึ่งข้อเจอช่อง 2 จึงไม่ได้เต็ม</>}
-        takeaway={<>ใช้คู่กัน ตัวเลขที่ดีตัวเดียวไม่พอ</>}
+        left={<><B>Hit@3 1.00</B> — เจอครบทั้ง 6 ข้อ</>}
+        right={<><B>MRR 0.92</B> — ข้อหนึ่งได้ช่อง 2</>}
+        takeaway={<>Hit บอกว่าเจอ MRR บอกว่าเจอดีแค่ไหน — ใช้คู่กัน</>}
+      />
+      <Explain
+        id="74-032"
+        section="Closing"
+        title={<>ตัวเลขนี้วัดตามเฉลย ไม่ได้วัดความจริง</>}
+        body={<>6 คำถามคือ 6 ข้อที่เราเลือกเอง ถ้าเฉลยผิด ตัวเลขก็ผิดตาม — การ์ดที่ไม่มีใครถามก็ไม่ถูกวัดเลย</>}
+        visual={<Shelf />}
       />
       <Summary
-        id="74-034"
+        id="74-033"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <>เขียนเฉลย <C>question</C> → <C>expectedId</C></>,
-          <>หา rank = <C>indexOf + 1</C></>,
-          <>นับ Hit@1 / Hit@3 / MRR</>,
-          <>ตัวเลขวัดเฉลย ไม่ได้วัดความจริง</>,
+          <>หา rank ด้วย <C>indexOf + 1</C></>,
+          <>นับ Hit@1 / Hit@3 ÷ จำนวนข้อ</>,
+          <>คิด MRR จาก 1 / rank</>,
           <>ต่อไป Part 75: observability</>,
         ]}
       />
       <Sources
-        id="74-035"
+        id="74-034"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -13,7 +13,7 @@ export const meta: PartMeta = {
   "slug": "hybrid-search",
   "title": "Hybrid search: รวมสองอันดับด้วย id",
   "language": "th",
-  "slideCount": 32
+  "slideCount": 29
 };
 
 export const topics: Topics = {
@@ -22,19 +22,19 @@ export const topics: Topics = {
       id: 'seven',
       section: 'คลัง 7 ใบ กับสองการค้น',
       title: 'คลัง 7 ใบ กับสองการค้น',
-      components: ['การ์ด 7 ผสม', 'vector 5 ใบ', 'keyword 5 ใบ', 'การ์ด 3 หาย'],
+      components: ['การ์ด 7 ผสม', 'กอง vector', 'กอง keyword', 'การ์ดที่หาย'],
     },
     {
       id: 'ids',
       section: 'รวมสองกองด้วย id',
       title: 'รวมสองกองด้วย id',
-      components: ['rowid = id', 'สอง .map()', 'find กลับเป็นข้อความ'],
+      components: ['rowid = id', 'key สองฝั่ง', 'find กลับเป็นข้อความ'],
     },
     {
       id: 'read',
       section: 'อ่านกองที่รวมแล้ว',
       title: 'อ่านกองที่รวมแล้ว',
-      components: ['แต้มแบบ Part 61', 'สองใบขัดกัน', 'context slip'],
+      components: ['แต้มสองครั้ง/ครั้งเดียว/ศูนย์', 'สองใบแรกขัดกัน'],
     },
   ],
 };

@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "mcp-tools",
   "title": "MCP: tool จากเซิร์ฟเวอร์อื่น",
   "language": "th",
-  "slideCount": 42
+  "slideCount": 40
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'mcp', section: 'MCP: ร้านข้างเคียงที่ประกาศรายการบัตร', title: 'MCP: ร้านข้างเคียงที่ประกาศรายการบัตร', components: ['server', 'client', 'transport stdio'] },
+    { id: 'mcp', section: 'MCP: บัตรที่ประกาศจากโปรเซสอื่น', title: 'MCP: บัตรที่ประกาศจากโปรเซสอื่น', components: ['McpServer', 'registerTool', 'transport (stdio)'] },
     { id: 'client', section: 'client: เปิด อ่าน เรียก ปิด', title: 'client: เปิด อ่าน เรียก ปิด', components: ['connect', 'listTools', 'callTool', 'close'] },
-    { id: 'wrap', section: 'ห่อให้ agent ใช้', title: 'ห่อให้ agent ใช้', components: ['name', 'description', 'schema', 'function'] },
+    { id: 'wrap', section: 'wrap: ห่อบัตรให้ agent ใช้', title: 'wrap: ห่อบัตรให้ agent ใช้', components: ['name', 'description', 'schema', 'function'] },
   ],
 };
 

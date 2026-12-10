@@ -18,22 +18,22 @@ export const meta: PartMeta = {
   slug: 'tool-error-fallback',
   title: 'tool พัง โมเดลล่ม ก็ยังตอบได้',
   language: 'th',
-  slideCount: 34,
+  slideCount: 30,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'toolerror',
-      section: 'error ของ tool: ใครเขียนใบส่งของ',
-      title: 'error ของ tool: ใครเขียนใบส่งของ',
-      components: ['onError', 'request', 'tools', 'ใบส่งของ'],
+      section: 'error ของ tool: ใครเขียน ToolMessage',
+      title: 'error ของ tool: ใครเขียน ToolMessage',
+      components: ['onError', 'request', 'tools', 'ToolMessage'],
     },
     {
       id: 'fallback',
       section: 'ครัวสำรอง: ใบสั่งเดินไปครัวถัดไป',
       title: 'ครัวสำรอง: ใบสั่งเดินไปครัวถัดไป',
-      components: ['ครัวหลัก', 'รายชื่อครัวสำรอง', 'ทางออก'],
+      components: ['model', 'fallbackModels', 'error'],
     },
   ],
 };

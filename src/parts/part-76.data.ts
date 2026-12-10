@@ -4,16 +4,16 @@ export const meta: PartMeta = {
   "course": "llm-api",
   "part": 76,
   "slug": "checkpoint-pruning",
-  "title": "checkpoint pruning: เก็บกวาดลิ้นชักเก่า",
+  "title": "checkpoint pruning: เก็บกวาดใบเก่าในลิ้นชัก",
   "language": "th",
-  "slideCount": 31
+  "slideCount": 28
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'grow', section: 'ทำไมต้องเก็บกวาด', title: 'ทำไมต้องเก็บกวาด', components: ['checkpoints', 'blobs', 'writes'] },
-    { id: 'keep', section: 'prune keep_latest: เก็บใบล่าสุด', title: 'prune keep_latest: เก็บใบล่าสุด', components: ['threadIds', 'strategy', 'namespace', 'เก็บ–ลบ'] },
-    { id: 'delete', section: 'prune delete + งานประจำ', title: 'prune delete + งานประจำ', components: ['delete', 'deleteThread', 'รายชื่อ thread', 'ตั้งเวลา'] },
+    { id: 'grow', section: 'ทำไมต้องเก็บกวาด', title: 'ทำไมต้องเก็บกวาด', components: ['checkpoints', 'checkpoint_blobs', 'checkpoint_writes', 'ใบเก่า'] },
+    { id: 'keep', section: 'prune keep_latest: เก็บใบล่าสุด', title: 'prune keep_latest: เก็บใบล่าสุด', components: ['threadId', 'strategy', 'namespace'] },
+    { id: 'delete', section: 'prune delete + งานประจำ', title: 'prune delete + งานประจำ', components: ['delete', 'deleteThread', 'รายชื่อ thread', 'cron'] },
   ],
 };
 

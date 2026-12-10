@@ -1,14 +1,16 @@
 // Part 9's drawings.
-// Heat: the order slip that carries `temperature`, the dial it turns and the words it picks from.
-// Budget: the maxTokens strip, the input that does not count, and the reasoning that eats the strip.
+// Panel: the model object that carries temperature and maxTokens; invoke only carries the prompt.
+// Choice: the next-word candidates and how far temperature opens them up.
+// Scale: the 0–2 range of temperature, with the default 1 and our 0.
+// Budget: the maxTokens strip, the input outside it, and the reasoning that eats it.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
 function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
       {children}
@@ -16,177 +18,234 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
   );
 }
 
-export type HeatStep = 'cold' | 'dial' | 'hot' | 'many' | 'out' | 'limit';
-export type HeatMark = 'slip' | 'bars' | 'needle' | 'scale';
-
-/** The three words the model may pick next: a sharp pile at 0 and a flat one at 1.5. */
-const WORDS = ['ดอย', 'หมอก', 'กาแฟ'];
-const BAR_X = [34, 116, 198];
-const BAR_W = 60;
-const BAR_BASE = 248;
-const SHARP = [88, 16, 8];
-const FLAT = [52, 40, 24];
-
-export function Heat({ step, highlight }: { step: HeatStep; highlight?: HeatMark }) {
+/**
+ * The model object: ChatOpenAI holds the settings; the prompt slip goes in through invoke.
+ * `highlight` lights the setting the slide is talking about.
+ */
+export function Panel({
+  temperature = '0',
+  maxTokens = 'ไม่ตั้ง',
+  highlight,
+}: {
+  temperature?: string;
+  maxTokens?: string;
+  highlight?: 'temperature' | 'maxTokens' | 'both' | 'prompt';
+}) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const value = step === 'hot' ? '1.5' : step === 'out' ? '3' : '0';
-  const dial = step === 'dial' || step === 'hot' || step === 'many' || step === 'out';
-  const heights = step === 'hot' || step === 'out' ? FLAT : SHARP;
-  const out = step === 'out';
-  const needle = out ? 1 : Math.min(1, Math.max(0, Number(value) / 2));
-  const angle = Math.PI * needle;
-  const nx = 382 - 48 * Math.cos(angle);
-  const ny = 88 - 48 * Math.sin(angle);
-  const plates = step === 'many' ? ['เชียงกลิ่น', 'ดอยใจ', 'หมอกคำ'] : step === 'hot' ? ['หมอกคำ', 'ดอยใจ'] : step === 'out' ? ['ดอยคอฟฟี่'] : step === 'dial' ? ['ดอยคั่ว'] : [];
+  const litTemp = highlight === 'temperature' || highlight === 'both';
+  const litMax = highlight === 'maxTokens' || highlight === 'both';
+  const litPrompt = highlight === 'prompt';
 
   return (
-    <svg className="rs-figure" viewBox="0 0 480 300" role="img" aria-label={`ใบสั่ง temperature ${value} กับหน้าปัดและแท่งคะแนนคำ`} fontFamily="var(--rs-font)">
-      {/* the order slip: the line every request has carried since Part 2 */}
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 300"
+      role="img"
+      aria-label={`model ChatOpenAI เก็บ temperature ${temperature} และ maxTokens ${maxTokens}; invoke ส่ง prompt เข้าไป`}
+      fontFamily="var(--rs-font)"
+    >
+      {/* the call's input: only the question */}
       <SketchRect
-        seedKey="h/slip"
-        x={14}
-        y={12}
-        w={252}
-        h={100}
+        seedKey="p/slip"
+        x={10}
+        y={112}
+        w={98}
+        h={64}
         rounded
-        stroke={highlight === 'slip' ? accent : INK}
-        strokeWidth={highlight === 'slip' ? 2.6 : 1.8}
+        stroke={litPrompt ? accent : INK}
+        strokeWidth={litPrompt ? 2.6 : 1.8}
       />
-      <T x={30} y={38} anchor="start" weight={600}>
-        ใบสั่ง
+      <T x={59} y={134} mono size={16}>
+        prompt
       </T>
-      <T x={30} y={78} anchor="start" mono size={18}>
+      <T x={59} y={160} size={16} fill={MUTED}>
+        ข้อความถาม
+      </T>
+      <SketchArrow seedKey="p/in" x1={112} y1={144} x2={164} y2={144} stroke={litPrompt ? accent : INK} strokeWidth={1.8} />
+
+      {/* the model and the two settings it carries */}
+      <SketchRect seedKey="p/model" x={170} y={24} w={278} h={250} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={309} y={52} mono size={18} weight={600}>
+        model
+      </T>
+      <T x={309} y={81} mono size={16} fill={MUTED}>
+        ChatOpenAI
+      </T>
+
+      <T x={188} y={136} anchor="start" mono size={17}>
         temperature
       </T>
       <SketchRect
-        seedKey="h/badge"
-        x={158}
-        y={60}
-        w={92}
+        seedKey="p/temp"
+        x={322}
+        y={118}
+        w={106}
         h={36}
         rounded
-        stroke={out ? danger : highlight === 'slip' ? accent : INK}
-        strokeWidth={out || highlight === 'slip' ? 2.6 : 1.6}
-        fill={out ? danger : highlight === 'slip' ? accent : undefined}
+        stroke={litTemp ? accent : MUTED}
+        strokeWidth={litTemp ? 2.6 : 1.6}
+        fill={litTemp ? accent : undefined}
       />
-      <T x={204} y={79} size={20} weight={700} mono fill={out ? danger : INK}>
-        {value}
+      <T x={375} y={136} mono size={18} weight={litTemp ? 700 : undefined}>
+        {temperature}
       </T>
 
-      {/* the dial: 0 to 2, the range the docs give */}
-      {dial ? (
-        <>
-          <SketchPath
-            seedKey="h/arc"
-            d="M334,88 A48,48 0 0 1 430,88"
-            stroke={out ? danger : highlight === 'scale' ? accent : INK}
-            strokeWidth={out || highlight === 'scale' ? 2.6 : 1.8}
-          />
-          <SketchLine seedKey="h/tick0" x1={334} y1={88} x2={334} y2={76} stroke={out ? danger : INK} strokeWidth={1.6} />
-          <SketchLine seedKey="h/tick1" x1={382} y1={40} x2={382} y2={52} stroke={out ? danger : highlight === 'scale' ? accent : INK} strokeWidth={highlight === 'scale' ? 2.4 : 1.6} />
-          <SketchLine seedKey="h/tick2" x1={430} y1={76} x2={430} y2={88} stroke={out ? danger : INK} strokeWidth={1.6} />
-          <SketchLine
-            seedKey="h/needle"
-            x1={382}
-            y1={96}
-            x2={nx}
-            y2={ny}
-            stroke={out ? danger : highlight === 'needle' ? accent : INK}
-            strokeWidth={highlight === 'needle' || out ? 3 : 2.2}
-          />
-          <T x={326} y={116} size={17} fill={MUTED}>
-            0
-          </T>
-          <T x={382} y={26} size={17} fill={highlight === 'scale' ? accent : MUTED} weight={highlight === 'scale' ? 700 : undefined}>
-            1
-          </T>
-          <T x={438} y={116} size={17} fill={MUTED}>
-            2
-          </T>
-        </>
-      ) : null}
-      {out ? (
-        <T x={382} y={134} size={17} fill={danger} weight={600}>
-          นอกช่วง
-        </T>
-      ) : null}
-      {step === 'limit' ? (
-        <>
-          <SketchEllipse seedKey="h/no" cx={382} cy={76} w={108} h={58} stroke={danger} strokeWidth={2.4} dashed />
-          <T x={382} y={76} size={24} fill={danger} weight={700}>
-            ✗
-          </T>
-          <T x={382} y={124} size={17} fill={danger} weight={600}>
-            ไม่มีปุ่มจริง
-          </T>
-        </>
-      ) : null}
+      <T x={188} y={196} anchor="start" mono size={17}>
+        maxTokens
+      </T>
+      <SketchRect
+        seedKey="p/max"
+        x={322}
+        y={178}
+        w={106}
+        h={36}
+        rounded
+        stroke={litMax ? accent : MUTED}
+        strokeWidth={litMax ? 2.6 : 1.6}
+        fill={litMax ? accent : undefined}
+      />
+      <T x={375} y={196} mono size={17} weight={litMax ? 700 : undefined}>
+        {maxTokens}
+      </T>
+    </svg>
+  );
+}
 
-      {/* the pile of words it picks from */}
-      {dial
-        ? WORDS.map((word, index) => {
-            const lit = highlight === 'bars' && index === 0;
-            const tint = (highlight === 'bars' || step === 'dial') && index === 0;
-            const h = heights[index];
-            return (
-              <g key={word}>
-                <SketchRect
-                  seedKey={`h/bar/${word}`}
-                  x={BAR_X[index]}
-                  y={BAR_BASE - h}
-                  w={BAR_W}
-                  h={h}
-                  stroke={lit ? accent : MUTED}
-                  strokeWidth={lit ? 2.6 : 1.6}
-                  fill={tint ? accent : undefined}
-                  fillOpacity={tint ? 0.3 : 0.1}
-                />
-                <T x={BAR_X[index] + BAR_W / 2} y={272} size={17} fill={tint ? INK : MUTED}>
-                  {word}
-                </T>
-              </g>
-            );
-          })
-        : null}
+export type ChoiceMode = 'sharp' | 'flat';
 
-      {/* what came out: plates on the counter */}
-      {step === 'cold' && highlight !== 'slip' ? (
-        <>
-          <SketchArrow seedKey="h/toq" x1={274} y1={62} x2={302} y2={62} stroke={MUTED} strokeWidth={1.8} dashed />
-          <SketchRect seedKey="h/q" x={306} y={38} w={158} h={48} rounded dashed stroke={MUTED} strokeWidth={1.6} />
-          <T x={385} y={62} size={22} fill={MUTED}>
-            ?
-          </T>
-        </>
-      ) : null}
-      {plates.map((name, index) => (
-        <g key={name}>
-          <SketchRect
-            seedKey={`h/plate/${index}`}
-            x={312}
-            y={152 + index * 44}
-            w={152}
-            h={36}
-            rounded
-            stroke={step === 'many' ? danger : INK}
-            strokeWidth={step === 'many' ? 2.4 : 1.6}
-            fill={step === 'many' ? danger : undefined}
-          />
-          <T x={388} y={170 + index * 44} size={17} fill={step === 'many' ? danger : INK}>
-            {name}
+/** Three next-word candidates: a sharp pile at temperature 0, a flat one at 1.5. */
+export function Choice({ mode }: { mode: ChoiceMode }) {
+  const accent = roleColour('accent');
+  const sharp = mode === 'sharp';
+  const words = ['ดอย', 'หมอก', 'กาแฟ'];
+  const chances = sharp ? [188, 34, 12] : [124, 96, 70];
+  const label = sharp ? 'temperature 0' : 'temperature 1.5';
+
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 300"
+      role="img"
+      aria-label={`${label}: คำถัดไปที่เป็นไปได้ ดอย หมอก กาแฟ`}
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="c/badge" x={12} y={10} w={196} h={36} rounded stroke={accent} strokeWidth={2} fill={accent} />
+      <T x={110} y={28} mono size={17} weight={700}>
+        {label}
+      </T>
+
+      <T x={12} y={74} anchor="start" size={16} fill={MUTED}>
+        คำถัดไป
+      </T>
+      <T x={214} y={74} anchor="start" size={16} fill={MUTED}>
+        โอกาส
+      </T>
+
+      {words.map((word, index) => {
+        const y = 88 + index * 58;
+        const top = index === 0;
+        const open = !sharp;
+        return (
+          <g key={word}>
+            <SketchRect
+              seedKey={`c/w/${index}`}
+              x={12}
+              y={y}
+              w={178}
+              h={44}
+              rounded
+              stroke={top ? accent : INK}
+              strokeWidth={top ? 2.4 : 1.6}
+              fill={top ? accent : undefined}
+            />
+            <T x={101} y={y + 22} size={18} weight={top ? 600 : undefined}>
+              {word}
+            </T>
+            <SketchRect
+              seedKey={`c/bar/${index}`}
+              x={214}
+              y={y + 10}
+              w={chances[index]}
+              h={24}
+              stroke={top || open ? accent : MUTED}
+              strokeWidth={1.4}
+              fill={accent}
+              fillOpacity={top || open ? 0.35 : 0.14}
+            />
+          </g>
+        );
+      })}
+
+      <T x={214} y={282} anchor="start" size={16} fill={MUTED}>
+        แท่งยาว = โอกาสมาก
+      </T>
+    </svg>
+  );
+}
+
+/** The 0–2 range; the default 1 is always shown, and `point` puts a marker at the value in the slide. */
+export function Scale({ point = 0 }: { point?: 0 | 1 | 1.5 | 3 }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const out = point === 3;
+  const x0 = 40;
+  const x2 = out ? 380 : 420;
+  const x1 = (x0 + x2) / 2;
+  const at = (value: number) => x0 + (value / 2) * (x2 - x0);
+  const px = out ? 430 : at(point);
+  const y = 126;
+
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 240"
+      role="img"
+      aria-label={`temperature 0 ถึง 2, ค่าเริ่มต้น 1${out ? ', 3 อยู่นอกช่วง' : ''}`}
+      fontFamily="var(--rs-font)"
+    >
+      <T x={12} y={28} anchor="start" mono size={17}>
+        temperature
+      </T>
+
+      {/* the range the docs give */}
+      <SketchLine seedKey="s/br" x1={x0} y1={70} x2={x2} y2={70} stroke={MUTED} strokeWidth={1.4} />
+      <SketchLine seedKey="s/br0" x1={x0} y1={62} x2={x0} y2={78} stroke={MUTED} strokeWidth={1.4} />
+      <SketchLine seedKey="s/br2" x1={x2} y1={62} x2={x2} y2={78} stroke={MUTED} strokeWidth={1.4} />
+      <T x={(x0 + x2) / 2} y={52} size={16} fill={MUTED}>
+        ช่วงที่เอกสารกำหนด
+      </T>
+
+      {/* the axis and its three values */}
+      <SketchLine seedKey="s/axis" x1={x0} y1={y} x2={out ? 444 : x2} y2={y} stroke={out ? danger : INK} strokeWidth={2} dashed={out} />
+      {[0, 1, 2].map((value) => (
+        <g key={value}>
+          <SketchLine seedKey={`s/t/${value}`} x1={at(value)} y1={y - 10} x2={at(value)} y2={y + 10} stroke={out && value === 2 ? danger : INK} strokeWidth={1.8} />
+          <T x={at(value)} y={y + 34} size={18}>
+            {value}
           </T>
         </g>
       ))}
-      {step === 'limit' ? (
+
+      <T x={x1} y={y - 34} size={16} fill={MUTED}>
+        ค่าเริ่มต้น 1
+      </T>
+      <T x={x0} y={y + 64} anchor="start" size={16} fill={accent} weight={600}>
+        config ของเรา 0
+      </T>
+
+      <SketchEllipse seedKey="s/dot" cx={px} cy={y} w={18} h={18} stroke={out ? danger : accent} strokeWidth={2.4} fill={out ? danger : accent} />
+      {point === 1.5 ? (
+        <T x={px} y={y + 34} size={18} fill={accent} weight={700}>
+          1.5
+        </T>
+      ) : null}
+      {out ? (
         <>
-          <SketchRect seedKey="h/cut" x={312} y={152} w={152} h={36} rounded stroke={danger} strokeWidth={2} />
-          <T x={352} y={170} size={17} fill={INK}>
-            ดอยคั่ว
+          <T x={430} y={y + 34} size={18} fill={danger} weight={700}>
+            3
           </T>
-          <SketchLine seedKey="h/cutline" x1={398} y1={148} x2={398} y2={192} stroke={danger} strokeWidth={2.2} dashed />
-          <T x={430} y={170} size={18} fill={danger}>
-            ✂
+          <T x={448} y={y - 34} anchor="end" size={16} fill={danger} weight={600}>
+            นอกช่วง
           </T>
         </>
       ) : null}
@@ -194,77 +253,87 @@ export function Heat({ step, highlight }: { step: HeatStep; highlight?: HeatMark
   );
 }
 
-export type BudgetStep = 'cap' | 'out' | 'split' | 'full' | 'cut' | 'tags' | 'off';
-export type BudgetMark = 'tokens' | 'input' | 'out' | 'reasoning' | 'gap';
+export type BudgetStep = 'cap' | 'input' | 'split' | 'full' | 'cut' | 'off';
 
-const TRACK_X = 24;
-const TRACK_W = 432;
-const TRACK_Y = 42;
-const TRACK_H = 48;
-
-/** Where one token count sits on the strip, from its left edge. */
-const at = (used: number, cap: number) => TRACK_X + (TRACK_W * Math.min(used, cap)) / cap;
+const STRIP_X = 12;
+const STRIP_Y = 48;
+const STRIP_W = 436;
+const STRIP_H = 50;
 
 /**
- * The strip is this slide's maxTokens budget (100, 200 or 2000 tokens); `reasoning` and `text`
- * are the real tokens of the run: what the thinking used and what we saw.
+ * The maxTokens strip: `reasoning` and `text` are the real tokens of the run; `cap` is the ceiling.
+ * `finish` adds the finish_reason box; `showInput` adds the question outside the strip.
  */
 export function Budget({
   step,
   cap,
   reasoning = 0,
   text = 0,
+  showInput = false,
+  finish,
   highlight,
+  input = 42,
+  header = true,
+  label,
+  note,
 }: {
   step: BudgetStep;
   cap: number;
   reasoning?: number;
   text?: number;
-  highlight?: BudgetMark;
+  showInput?: boolean;
+  finish?: 'stop' | 'length';
+  highlight?: 'reasoning' | 'gap';
+  input?: number;
+  header?: boolean;
+  label?: string;
+  note?: string;
 }) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
   const secondary = roleColour('secondary');
   const success = roleColour('success');
+  const danger = roleColour('danger');
   const used = reasoning + text;
-  const reasonEnd = at(reasoning, cap);
-  const textEnd = at(used, cap);
-  const showLegend = step === 'split' || step === 'full' || step === 'cut' || step === 'tags';
-  const showInput = step !== 'off' && step !== 'cap';
-  const showPill = step === 'full' || step === 'cut' || step === 'tags';
-  const scissors = step === 'cut';
+  const reasoningW = (STRIP_W * Math.min(reasoning, cap)) / cap;
+  const textW = (STRIP_W * Math.min(text, cap)) / cap;
+  const reasoningEnd = STRIP_X + reasoningW;
+  const textEnd = reasoningEnd + textW;
+  const off = step === 'off';
+  const showLegend = (step === 'full' || step === 'cut') && used > 0;
 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 480 224"
+      viewBox="0 0 460 300"
       role="img"
       aria-label={`แท่งเพดาน ${cap} token ใช้คิด ${reasoning} และข้อความ ${text}`}
       fontFamily="var(--rs-font)"
     >
-      <T x={TRACK_X} y={24} anchor="start" size={18} weight={600} fill={step === 'off' ? danger : INK}>
-        {step === 'off' ? 'ไม่มีเพดาน' : `เพดาน ${cap} token`}
-      </T>
+      {header ? (
+        <T x={STRIP_X} y={24} anchor="start" size={18} weight={600} fill={off ? danger : INK}>
+          {off ? 'ไม่มีเพดาน' : `เพดาน ${cap} token`}
+        </T>
+      ) : null}
 
       {/* the strip */}
       <SketchRect
         seedKey="b/track"
-        x={TRACK_X}
-        y={TRACK_Y}
-        w={TRACK_W}
-        h={TRACK_H}
+        x={STRIP_X}
+        y={STRIP_Y}
+        w={STRIP_W}
+        h={STRIP_H}
         rounded
-        stroke={step === 'off' ? danger : highlight === 'out' || highlight === 'tokens' ? accent : INK}
-        strokeWidth={step === 'off' || highlight === 'out' || highlight === 'tokens' ? 2.6 : 1.8}
-        dashed={step === 'off'}
+        stroke={off ? danger : INK}
+        strokeWidth={off ? 2.6 : 1.8}
+        dashed={off}
       />
       {reasoning > 0 ? (
         <SketchRect
           seedKey="b/reason"
-          x={TRACK_X + 3}
-          y={TRACK_Y + 3}
-          w={Math.max(4, reasonEnd - TRACK_X - 6)}
-          h={TRACK_H - 6}
+          x={STRIP_X + 3}
+          y={STRIP_Y + 3}
+          w={Math.max(4, reasoningW - 6)}
+          h={STRIP_H - 6}
           stroke={secondary}
           strokeWidth={highlight === 'reasoning' ? 2.6 : 1.2}
           fill={secondary}
@@ -274,10 +343,10 @@ export function Budget({
       {text > 0 ? (
         <SketchRect
           seedKey="b/text"
-          x={reasonEnd}
-          y={TRACK_Y + 3}
-          w={Math.max(4, textEnd - reasonEnd - 3)}
-          h={TRACK_H - 6}
+          x={reasoningEnd}
+          y={STRIP_Y + 3}
+          w={Math.max(4, textW - 3)}
+          h={STRIP_H - 6}
           stroke={accent}
           strokeWidth={1.2}
           fill={accent}
@@ -286,34 +355,48 @@ export function Budget({
       ) : null}
 
       {/* what the strip is, in this slide's words */}
-      {step === 'cap' || step === 'out' ? (
-        <T x={TRACK_X + TRACK_W / 2} y={TRACK_Y + TRACK_H / 2} size={18} fill={INK} weight={highlight === 'tokens' ? 600 : undefined}>
-          {highlight === 'tokens' ? '100 token ≈ 234 ตัวอักษรไทย' : step === 'out' ? 'output 100' : 'ที่ว่างสำหรับคำตอบ'}
+      {(() => {
+        const textOnStrip =
+          label ??
+          (step === 'cap'
+            ? 'ที่ว่างให้คำตอบ'
+            : step === 'input'
+              ? `output ${cap}`
+              : step === 'split'
+                ? `คิด ${reasoning} · เหลือ ${text}`
+                : null);
+        return textOnStrip ? (
+          <T x={STRIP_X + STRIP_W / 2} y={STRIP_Y + STRIP_H / 2} size={18} weight={step === 'split' ? 600 : undefined}>
+            {textOnStrip}
+          </T>
+        ) : null;
+      })()}
+      {step === 'full' && used < cap && highlight !== 'gap' ? (
+        <T x={textEnd + 14} y={STRIP_Y + STRIP_H / 2} anchor="start" size={16} fill={MUTED}>
+          {`ใช้ ${used}`}
         </T>
       ) : null}
-      {step === 'split' ? <T x={TRACK_X + TRACK_W / 2} y={TRACK_Y + TRACK_H / 2} size={18} weight={600}>{`คิด ${reasoning} · เหลือ ${text}`}</T> : null}
-
-      {/* the room left when the cap is generous */}
-      {highlight === 'gap' && used < cap ? (
-        <T x={(textEnd + TRACK_X + TRACK_W) / 2} y={TRACK_Y + TRACK_H / 2} size={18} fill={accent} weight={600}>
-          {`เหลือ ${cap - used} = ที่เผื่อ`}
+      {note ? (
+        <T x={STRIP_X + STRIP_W / 2} y={STRIP_Y + STRIP_H + 28} size={16} fill={MUTED}>
+          {note}
         </T>
       ) : null}
 
       {/* no cap: the answer runs on */}
-      {step === 'off' ? (
-        <>
-          <SketchArrow seedKey="b/more" x1={TRACK_X + 4} y1={TRACK_Y + TRACK_H / 2} x2={460} y2={TRACK_Y + TRACK_H / 2} stroke={danger} strokeWidth={2.4} />
-          <T x={TRACK_X} y={TRACK_Y + TRACK_H + 24} anchor="start" size={18} fill={danger} weight={600}>
-            ข้อความไหลต่อไม่หยุด
-          </T>
-        </>
+      {off ? <SketchArrow seedKey="b/more" x1={STRIP_X + 4} y1={STRIP_Y + STRIP_H / 2} x2={456} y2={STRIP_Y + STRIP_H / 2} stroke={danger} strokeWidth={2.4} /> : null}
+
+      {/* the room left when the cap is generous */}
+      {highlight === 'gap' && used < cap ? (
+        <T x={(textEnd + STRIP_X + STRIP_W) / 2} y={STRIP_Y + STRIP_H / 2} size={17} fill={accent} weight={600}>
+          {`เหลือ ${cap - used} = ที่เผื่อ`}
+        </T>
       ) : null}
 
-      {scissors ? (
+      {/* the cut at the ceiling */}
+      {step === 'cut' ? (
         <>
-          <SketchLine seedKey="b/cut" x1={textEnd} y1={TRACK_Y - 6} x2={textEnd} y2={TRACK_Y + TRACK_H + 6} stroke={danger} strokeWidth={2.4} dashed />
-          <T x={textEnd - 18} y={TRACK_Y + TRACK_H / 2} size={20} fill={danger}>
+          <SketchLine seedKey="b/cut" x1={444} y1={STRIP_Y - 8} x2={444} y2={STRIP_Y + STRIP_H + 8} stroke={danger} strokeWidth={2.4} dashed />
+          <T x={426} y={STRIP_Y + STRIP_H / 2} size={20} fill={danger}>
             ✂
           </T>
         </>
@@ -322,12 +405,12 @@ export function Budget({
       {/* the numbers of this run */}
       {showLegend ? (
         <>
-          <SketchRect seedKey="b/sw1" x={TRACK_X} y={108} w={16} h={16} stroke={MUTED} strokeWidth={1.2} fill={secondary} fillOpacity={0.45} />
-          <T x={TRACK_X + 26} y={116} anchor="start" size={17} fill={highlight === 'reasoning' ? secondary : INK} weight={highlight === 'reasoning' ? 600 : undefined}>
+          <SketchRect seedKey="b/sw1" x={STRIP_X} y={116} w={16} h={16} stroke={MUTED} strokeWidth={1.2} fill={secondary} fillOpacity={0.45} />
+          <T x={STRIP_X + 26} y={124} anchor="start" size={16} fill={highlight === 'reasoning' ? secondary : INK} weight={highlight === 'reasoning' ? 600 : undefined}>
             {`คิดในใจ ${reasoning}`}
           </T>
-          <SketchRect seedKey="b/sw2" x={TRACK_X + 190} y={108} w={16} h={16} stroke={MUTED} strokeWidth={1.2} fill={accent} fillOpacity={0.45} />
-          <T x={TRACK_X + 216} y={116} anchor="start" size={17}>
+          <SketchRect seedKey="b/sw2" x={240} y={116} w={16} h={16} stroke={MUTED} strokeWidth={1.2} fill={accent} fillOpacity={0.45} />
+          <T x={266} y={124} anchor="start" size={16}>
             {`ข้อความ ${text}`}
           </T>
         </>
@@ -335,73 +418,35 @@ export function Budget({
 
       {/* the question is not part of the budget */}
       {showInput ? (
-        <SketchRect
-          seedKey="b/input"
-          x={TRACK_X}
-          y={146}
-          w={236}
-          h={62}
-          rounded
-          stroke={highlight === 'input' ? accent : MUTED}
-          strokeWidth={highlight === 'input' ? 2.6 : 1.6}
-          fill={highlight === 'input' ? accent : undefined}
-        />
-      ) : null}
-      {showInput ? (
         <>
-          <T x={TRACK_X + 18} y={167} anchor="start" size={17} mono>
-            input 42
+          <SketchRect seedKey="b/input" x={STRIP_X} y={146} w={210} h={64} rounded stroke={accent} strokeWidth={2.4} fill={accent} />
+          <T x={STRIP_X + 16} y={168} anchor="start" mono size={17}>
+            {`input ${input}`}
           </T>
-          <T x={TRACK_X + 18} y={191} anchor="start" size={17} fill={MUTED}>
+          <T x={STRIP_X + 16} y={194} anchor="start" size={16} fill={MUTED}>
             ไม่นับในเพดาน
           </T>
         </>
       ) : null}
 
       {/* why it stopped */}
-      {showPill ? (
+      {finish ? (
         <>
-          <SketchRect seedKey="b/pill" x={288} y={146} w={182} h={62} rounded stroke={MUTED} strokeWidth={1.6} />
-          <T x={302} y={164} anchor="start" size={17} mono fill={step === 'full' ? success : MUTED} weight={step === 'full' ? 700 : undefined}>
+          <SketchRect seedKey="b/fin" x={250} y={146} w={198} h={70} rounded stroke={MUTED} strokeWidth={1.6} />
+          <T x={262} y={172} anchor="start" mono size={16} fill={finish === 'stop' ? success : MUTED} weight={finish === 'stop' ? 700 : undefined}>
             stop
           </T>
-          <T x={368} y={164} anchor="start" size={17} fill={step === 'full' ? INK : MUTED} weight={step === 'full' ? 600 : undefined}>
+          <T x={334} y={172} anchor="start" size={16} fill={finish === 'stop' ? INK : MUTED}>
             จบเอง
           </T>
-          <T x={302} y={192} anchor="start" size={17} mono fill={step === 'full' ? MUTED : danger} weight={step === 'full' ? undefined : 700}>
+          <T x={262} y={202} anchor="start" mono size={16} fill={finish === 'length' ? danger : MUTED} weight={finish === 'length' ? 700 : undefined}>
             length
           </T>
-          <T x={368} y={192} anchor="start" size={17} fill={step === 'full' ? MUTED : danger} weight={step === 'full' ? undefined : 600}>
+          <T x={334} y={202} anchor="start" size={16} fill={finish === 'length' ? INK : MUTED}>
             ชนเพดาน
           </T>
         </>
       ) : null}
-    </svg>
-  );
-}
-
-/** Steps stacked top to bottom (a row of four is too small on a phone), each joined to the next by an arrow down. */
-export function Chain({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 22;
-  const H = 16 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((label, index) => {
-        const y = 8 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={label}>
-            <SketchRect seedKey={`c/${index}`} x={30} y={y} w={W - 60} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.6 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} size={18} weight={lit ? 600 : undefined}>
-              {label}
-            </T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`c/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
-          </g>
-        );
-      })}
     </svg>
   );
 }

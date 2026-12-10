@@ -1,13 +1,16 @@
-// Part 34's drawing: one order folder (state) travels the kitchen floor plan (graph)
-// through a station (node) along arrows (edges), then is compiled and invoked.
+// Part 34's drawings.
+// AgentFrame: the agent we have been calling since Part 15 — a box drawn around the graph LangChain assembled for us.
+// GraphMap: the one picture that grows through the Part. START -> node `upper` -> END, with the state folder under
+// the node, which reads it and writes it back. A step only adds a tag or a mark; the boxes never move.
+// Labels are 17 units in a 480-wide viewBox: 12 px or more on a phone.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
 function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
       {children}
@@ -15,161 +18,169 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
   );
 }
 
-export type GraphMapStep = 'hidden' | 'route' | 'trace' | 'build' | 'compiled' | 'run' | 'noCompile' | 'wrongReturn' | 'wrongKey';
+/** The agent we have used: the graph is inside it, put there by LangChain. */
+export function AgentFrame() {
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 480 330"
+      role="img"
+      aria-label="กรอบ agent ที่ข้างในมีกราฟ START ไป node ไป END และมีแฟ้ม state ที่เก็บ messages"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="af/agent" x={14} y={14} w={452} h={302} rounded stroke={INK} strokeWidth={2} />
+      <T x={34} y={40} anchor="start" size={19} weight={700}>agent</T>
+
+      <SketchRect seedKey="af/graph" x={34} y={62} w={412} h={146} rounded stroke={MUTED} strokeWidth={1.4} dashed />
+      <T x={46} y={184} anchor="start" size={17} fill={MUTED}>กราฟ</T>
+
+      <T x={77} y={86} size={17}>START</T>
+      <SketchRect seedKey="af/start" x={54} y={100} w={46} h={48} rounded stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="af/a1" x1={104} y1={124} x2={166} y2={124} stroke={INK} strokeWidth={1.6} />
+      <SketchRect seedKey="af/node" x={170} y={92} w={140} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={240} y={124} size={19} weight={700}>node</T>
+      <SketchArrow seedKey="af/a2" x1={314} y1={124} x2={376} y2={124} stroke={INK} strokeWidth={1.6} />
+      <T x={403} y={86} size={17}>END</T>
+      <SketchRect seedKey="af/end" x={380} y={100} w={46} h={48} rounded stroke={INK} strokeWidth={1.6} />
+
+      <SketchRect seedKey="af/tab" x={56} y={222} w={92} h={16} rounded stroke={INK} strokeWidth={1.4} />
+      <SketchRect seedKey="af/state" x={56} y={234} w={368} h={64} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={70} y={258} anchor="start" size={17} weight={700}>state</T>
+      <T x={70} y={284} anchor="start" size={17} mono>messages</T>
+      <T x={170} y={284} anchor="start" size={17} mono fill={MUTED}>[ … ]</T>
+    </svg>
+  );
+}
+
+export type GraphMapStep = 'path' | 'build' | 'compiled' | 'run' | 'noCompile' | 'wrongReturn' | 'wrongKey';
 export type GraphMapMark = 'slip' | 'station' | 'arrows' | 'builder';
 
 const FOLDER_X = 56;
 const FOLDER_W = 368;
+const ROW_IN = 250;
+const ROW_OUT = 284;
+const STATION = { x: 172, y: 74, w: 138, h: 76 };
 
 export function GraphMap({ step, highlight }: { step: GraphMapStep; highlight?: GraphMapMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const ok = roleColour('success');
 
-  if (step === 'hidden') {
-    return (
-      <svg className="rs-figure" viewBox="0 0 480 300" role="img" aria-label="agent ที่ใช้มาเป็นกรอบที่มีผัง graph อยู่ข้างใน" fontFamily="var(--rs-font)">
-        <SketchRect seedKey="gm/hidden/agent" x={36} y={34} w={408} h={232} rounded stroke={INK} strokeWidth={2} />
-        <T x={56} y={62} anchor="start" size={18} weight={700}>agent</T>
-        <SketchRect seedKey="gm/hidden/graph" x={110} y={86} w={260} h={120} rounded stroke={MUTED} strokeWidth={1.6} dashed />
-        <T x={240} y={108} size={17} fill={MUTED}>graph</T>
-        <SketchArrow seedKey="gm/hidden/a1" x1={142} y1={148} x2={184} y2={148} stroke={MUTED} strokeWidth={1.6} />
-        <SketchRect seedKey="gm/hidden/station" x={188} y={128} w={104} h={40} rounded stroke={MUTED} strokeWidth={1.6} />
-        <T x={240} y={148} size={17} fill={MUTED}>upper</T>
-        <SketchArrow seedKey="gm/hidden/a2" x1={296} y1={148} x2={338} y2={148} stroke={MUTED} strokeWidth={1.6} />
-        <SketchRect seedKey="gm/hidden/state" x={180} y={170} w={120} h={28} rounded stroke={MUTED} strokeWidth={1.4} dashed />
-        <T x={240} y={184} size={17} fill={MUTED}>state</T>
-        <T x={240} y={248} size={17} fill={MUTED}>LangGraph ข้างใน</T>
-      </svg>
-    );
-  }
-
   const dashed = step === 'build' || step === 'noCompile';
-  const showInput = step === 'trace' || step === 'run' || step === 'wrongReturn' || step === 'wrongKey';
-  const showOutput = step === 'trace' || step === 'run';
-  const stationDanger = step === 'wrongReturn' || step === 'wrongKey';
-  const stationLit = highlight === 'station';
-  const slipLit = highlight === 'slip';
-  const arrowsLit = highlight === 'arrows';
+  const filled = step === 'run';
+  const broken = step === 'wrongReturn' || step === 'wrongKey';
+  const litSlip = highlight === 'slip';
+  const litStation = highlight === 'station' || highlight === 'builder';
+  const litArrows = highlight === 'arrows';
 
-  const stationStroke = stationDanger ? danger : stationLit ? accent : INK;
-  const arrowStroke = arrowsLit ? accent : INK;
-  const folderStroke = step === 'wrongKey' ? danger : slipLit ? accent : INK;
-  const outputText = showOutput ? 'output: HELLO LANGGRAPH' : 'output: …';
-  const inputText = showInput ? 'input: hello langgraph' : 'input: …';
+  const folderStroke = litSlip ? accent : INK;
+  const folderWidth = litSlip ? 2.8 : 1.8;
+  const stationStroke = broken ? danger : litStation ? accent : INK;
+  const stationWidth = broken || litStation ? 2.6 : 1.8;
+  const arrowStroke = litArrows ? accent : INK;
+  const arrowWidth = litArrows ? 2.6 : 1.8;
+
+  const input = filled ? 'hello langgraph' : '…';
+  const output = filled ? 'HELLO LANGGRAPH' : step === 'wrongKey' ? '—' : '…';
+
+  const said: Record<GraphMapStep, string> = {
+    path: 'กราฟของ Part 34: ประตู START ลูกศร edge เข้าสถานี upper แล้วออกประตู END แฟ้ม state อยู่ใต้สถานีที่อ่านและเขียนมัน',
+    build: 'กราฟที่ยังเป็น builder: ผังยังเป็นเส้นประ ยังรันไม่ได้',
+    compiled: 'กราฟที่ compile แล้ว: ผังแข็งเป็นของจริงและเรียก invoke ได้',
+    run: 'invoke พาแฟ้ม state เข้าประตู START ผ่านสถานี upper แล้วคืนแฟ้มทั้งใบออกมา',
+    noCompile: 'เรียก invoke บน builder ที่ยังไม่ compile: ยังเป็นเส้นประและไม่มีเมธอด invoke',
+    wrongReturn: 'สถานีคืน string ออกมา แทนที่จะคืน object ของช่องในแฟ้ม',
+    wrongKey: 'สถานีคืน { result } ซึ่งแฟ้มไม่มีช่องชื่อนั้น ค่าจึงไม่ถูกเขียนลงช่อง output',
+  };
 
   return (
-    <svg className="rs-figure" viewBox="0 0 480 330" role="img" aria-label="แฟ้มออเดอร์ state เดินจาก START ผ่านสถานี upper ไป END ตามลูกศร edge" fontFamily="var(--rs-font)">
-      {/* doors */}
-      <SketchRect seedKey="gm/start" x={14} y={64} w={46} h={56} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={37} y={48} size={17} weight={600}>START</T>
-      <SketchRect seedKey="gm/end" x={420} y={64} w={46} h={56} rounded stroke={step === 'run' ? ok : INK} strokeWidth={step === 'run' ? 2.4 : 1.8} />
-      <T x={443} y={48} size={17} weight={600}>END</T>
-
-      {/* edges */}
-      <SketchArrow seedKey="gm/e1" x1={62} y1={92} x2={172} y2={92} stroke={arrowStroke} strokeWidth={arrowsLit ? 2.6 : 1.8} dashed={dashed} />
-      <SketchArrow seedKey="gm/e2" x1={308} y1={92} x2={416} y2={92} stroke={arrowStroke} strokeWidth={arrowsLit ? 2.6 : 1.8} dashed={dashed} />
-      <T x={116} y={74} size={17} fill={arrowsLit ? accent : MUTED}>edge</T>
-
-      {/* the station (node) */}
-      <SketchRect
-        seedKey="gm/station"
-        x={176}
-        y={52}
-        w={128}
-        h={80}
-        rounded
-        stroke={stationStroke}
-        strokeWidth={stationDanger || stationLit ? 2.8 : 1.8}
-        fill={stationLit ? accent : undefined}
-        dashed={dashed}
-      />
-      <T x={240} y={80} size={18} weight={700} fill={stationDanger ? danger : INK}>upper</T>
-      <T x={240} y={106} size={17} fill={stationDanger ? danger : MUTED}>node</T>
-
-      {/* the folder (state) */}
-      <SketchRect seedKey="gm/tab" x={FOLDER_X} y={184} w={96} h={18} rounded stroke={folderStroke} strokeWidth={1.6} />
-      <SketchRect seedKey="gm/folder" x={FOLDER_X} y={194} w={FOLDER_W} h={94} rounded stroke={folderStroke} strokeWidth={slipLit ? 2.8 : 1.8} fill={slipLit ? accent : undefined} />
-      <T x={70} y={212} anchor="start" size={17} weight={700}>state</T>
-      <T x={70} y={242} anchor="start" size={17} mono fill={showInput ? INK : MUTED}>{inputText}</T>
-      <T x={70} y={272} anchor="start" size={17} mono fill={step === 'wrongKey' || step === 'wrongReturn' ? danger : showOutput ? INK : MUTED}>{outputText}</T>
-
-      {/* the station reads and writes the folder */}
-      {step !== 'wrongReturn' ? (
-        <>
-          <SketchArrow seedKey="gm/readwrite" x1={240} y1={134} x2={240} y2={190} stroke={MUTED} strokeWidth={1.6} dashed />
-          <T x={228} y={162} anchor="end" size={17} fill={MUTED}>อ่าน / เขียน</T>
-        </>
-      ) : null}
-
-      {/* invocation returns the folder */}
-      {step === 'run' ? (
-        <>
-          <SketchArrow seedKey="gm/return" x1={441} y1={122} x2={430} y2={190} stroke={ok} strokeWidth={2.2} />
-          <T x={420} y={164} anchor="end" size={17} fill={ok}>คืน state</T>
-        </>
-      ) : null}
-
-      {/* build tag / compile stamp */}
+    <svg className="rs-figure" viewBox="0 0 480 330" role="img" aria-label={said[step]} fontFamily="var(--rs-font)">
+      {/* the tag above: which state the drawing is in */}
       {step === 'build' ? (
         <>
-          <SketchRect seedKey="gm/builder" x={150} y={6} w={180} h={32} rounded stroke={accent} strokeWidth={highlight === 'builder' ? 2.8 : 1.8} fill={highlight === 'builder' ? accent : undefined} />
-          <T x={240} y={22} size={17} weight={600}>StateGraph builder</T>
+          <SketchRect seedKey="gm/builder" x={150} y={10} w={180} h={30} rounded stroke={accent} strokeWidth={litStation ? 2.8 : 1.8} fill={litStation ? accent : undefined} />
+          <T x={240} y={25} size={17} weight={600}>StateGraph builder</T>
         </>
       ) : null}
       {step === 'compiled' ? (
         <>
-          <SketchRect seedKey="gm/compiled" x={170} y={6} w={140} h={32} rounded stroke={ok} strokeWidth={2} />
-          <T x={240} y={22} size={17} weight={700} fill={ok}>compile ✓</T>
+          <SketchRect seedKey="gm/compiled" x={160} y={10} w={160} h={30} rounded stroke={ok} strokeWidth={2} />
+          <T x={240} y={25} size={17} weight={700} fill={ok}>compile ✓</T>
         </>
       ) : null}
       {step === 'noCompile' ? (
         <>
-          <SketchRect seedKey="gm/nocompile" x={152} y={6} w={176} h={32} rounded stroke={danger} strokeWidth={2.2} />
-          <T x={240} y={22} size={17} weight={700} fill={danger}>graph.invoke ✗</T>
+          <SketchRect seedKey="gm/nocompile" x={150} y={10} w={180} h={30} rounded stroke={danger} strokeWidth={2.2} />
+          <T x={240} y={25} size={17} weight={700} fill={danger}>graph.invoke ✗</T>
+        </>
+      ) : null}
+      {step === 'run' ? (
+        <>
+          <SketchRect seedKey="gm/result" x={118} y={10} w={244} h={30} rounded stroke={ok} strokeWidth={2} />
+          <T x={240} y={25} size={17} weight={600} fill={ok}>invoke คืน state ทั้งก้อน</T>
         </>
       ) : null}
 
-      {/* wrong return: the station hands back a string */}
+      {/* the two doors */}
+      <T x={33} y={66} size={17} weight={700}>START</T>
+      <SketchRect seedKey="gm/start" x={10} y={84} w={46} h={56} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={447} y={66} size={17} weight={700}>END</T>
+      <SketchRect seedKey="gm/end" x={424} y={84} w={46} h={56} rounded stroke={filled ? ok : INK} strokeWidth={filled ? 2.4 : 1.8} />
+
+      {/* the edges */}
+      <SketchArrow seedKey="gm/e1" x1={58} y1={112} x2={168} y2={112} stroke={arrowStroke} strokeWidth={arrowWidth} dashed={dashed} />
+      <SketchArrow seedKey="gm/e2" x1={314} y1={112} x2={420} y2={112} stroke={arrowStroke} strokeWidth={arrowWidth} dashed={dashed} />
+      <T x={113} y={88} size={17} fill={MUTED}>edge</T>
+
+      {/* the one station: a node */}
+      <SketchRect
+        seedKey="gm/station"
+        x={STATION.x}
+        y={STATION.y}
+        w={STATION.w}
+        h={STATION.h}
+        rounded
+        stroke={stationStroke}
+        strokeWidth={stationWidth}
+        fill={litStation ? accent : undefined}
+        dashed={dashed}
+      />
+      <T x={241} y={96} size={19} weight={700} fill={broken ? danger : INK}>upper</T>
+      <T x={241} y={128} size={17} fill={broken ? danger : MUTED}>node</T>
+
+      {/* the station reads the folder and writes its update back */}
+      {broken ? null : (
+        <>
+          <SketchArrow seedKey="gm/rw" x1={241} y1={152} x2={241} y2={190} stroke={MUTED} strokeWidth={1.6} dashed />
+          <T x={253} y={167} anchor="start" size={17} fill={MUTED}>อ่าน / เขียน</T>
+        </>
+      )}
+
+      {/* wrongReturn: the station hands back a string, so nothing reaches the folder */}
       {step === 'wrongReturn' ? (
         <>
-          <SketchRect seedKey="gm/string" x={48} y={132} w={112} h={50} rounded stroke={danger} strokeWidth={2} />
-          <T x={104} y={148} size={17} fill={danger}>คืน string</T>
-          <T x={104} y={168} size={17} mono fill={danger}>"HELLO…"</T>
-          <SketchArrow seedKey="gm/string-arrow" x1={176} y1={158} x2={162} y2={158} stroke={danger} strokeWidth={2} />
+          <SketchRect seedKey="gm/str" x={182} y={154} w={118} h={32} rounded stroke={danger} strokeWidth={2} />
+          <T x={241} y={170} size={17} mono fill={danger}>"HELLO…"</T>
         </>
       ) : null}
 
-      {/* wrong key: the update sits outside the folder */}
+      {/* wrongKey: the update names a slot the folder does not have */}
       {step === 'wrongKey' ? (
-        <T x={240} y={306} size={17} mono fill={danger}>result: "HELLO…"</T>
+        <>
+          <SketchRect seedKey="gm/key" x={182} y={154} w={118} h={32} rounded stroke={danger} strokeWidth={2} />
+          <T x={241} y={170} size={17} mono fill={danger}>{'{ result }'}</T>
+        </>
       ) : null}
-    </svg>
-  );
-}
 
-/** Five steps stacked top to bottom (a row is too small on a phone). */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 44;
-  const GAP = 18;
-  const H = 20 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`gm/st/${index}`} x={30} y={y} w={W - 60} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} size={17} weight={lit ? 600 : undefined}>{step}</T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`gm/st/a/${index}`} x1={W / 2} y1={y + BOX + 2} x2={W / 2} y2={y + BOX + GAP - 2} stroke={INK} strokeWidth={1.6} />
-            ) : null}
-          </g>
-        );
-      })}
+      {/* the folder: state */}
+      <SketchRect seedKey="gm/tab" x={FOLDER_X} y={176} w={92} h={18} rounded stroke={folderStroke} strokeWidth={1.6} />
+      <SketchRect seedKey="gm/folder" x={FOLDER_X} y={190} w={FOLDER_W} h={124} rounded stroke={folderStroke} strokeWidth={folderWidth} fill={litSlip ? accent : undefined} />
+      <T x={70} y={210} anchor="start" size={17} weight={700}>state</T>
+      <SketchLine seedKey="gm/rule" x1={70} y1={226} x2={410} y2={226} stroke={MUTED} strokeWidth={1} />
+      <T x={70} y={ROW_IN} anchor="start" size={17} mono weight={600}>input</T>
+      <T x={180} y={ROW_IN} anchor="start" size={17} mono fill={filled ? INK : MUTED}>{input}</T>
+      <T x={70} y={ROW_OUT} anchor="start" size={17} mono weight={600}>output</T>
+      <T x={180} y={ROW_OUT} anchor="start" size={17} mono fill={step === 'wrongKey' ? danger : filled ? INK : MUTED}>{output}</T>
     </svg>
   );
 }

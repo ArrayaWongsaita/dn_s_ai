@@ -1,17 +1,45 @@
-// Part 28's drawings: the ledger (dev.db) and the form that rules it, the one schema with two jobs,
-// what a variable loses when the process ends, and the stack of parts.
+// Part 28's drawings: what a variable loses when the process ends, the SQLite file on disk,
+// the Expense page and its fields, the money kept in satang, the two jobs of one schema,
+// the folder Prisma keeps the migrations in, and PrismaClient, the clerk who writes in the page.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
+function T(props: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  size?: number;
+  fill?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: number;
+  mono?: boolean;
+}) {
   const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
+  // A 460-wide viewBox drawn at 360 px on a phone: 16 units is 12.5 px there, the smallest the check page allows.
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
+  );
+}
+
+function Svg({ label, h, children }: { label: string; h: number; children: ReactNode }) {
+  return (
+    <svg className="rs-figure" viewBox={`0 0 460 ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
   );
 }
 
@@ -19,309 +47,282 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
 export function Vanishing() {
   const danger = roleColour('danger');
   return (
-    <svg className="rs-figure" viewBox="0 0 460 260" role="img" aria-label="รายการในตัวแปรของโปรเซสหายไปเมื่อปิดโปรแกรม" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="v/box" x={16} y={34} w={190} h={190} rounded stroke={INK} strokeWidth={2} />
-      <T x={32} y={60} anchor="start" weight={700}>
+    <Svg label="รายการในตัวแปรของโปรเซสหายไปเมื่อปิดโปรแกรม" h={300}>
+      <SketchRect seedKey="v/box" x={14} y={40} w={196} h={200} rounded stroke={INK} strokeWidth={2} />
+      <T x={30} y={66} anchor="start" weight={700}>
         โปรเซส (RAM)
       </T>
-      <SketchLine seedKey="v/l1" x1={32} y1={80} x2={192} y2={80} stroke={MUTED} strokeWidth={1.2} />
-      <T x={32} y={106} anchor="start" mono>
-        กาแฟ 65
+      <SketchLine seedKey="v/rule" x1={30} y1={84} x2={194} y2={84} stroke={MUTED} strokeWidth={1.2} />
+      <T x={30} y={112} anchor="start">
+        กาแฟ
       </T>
-      <T x={32} y={140} anchor="start" mono>
-        ข้าวผัด 120
+      <T x={30} y={150} anchor="start">
+        ข้าวผัด
       </T>
-      <T x={32} y={174} anchor="start" mono>
-        แท็กซี่ 85
+      <T x={30} y={188} anchor="start">
+        แท็กซี่
       </T>
-      <SketchArrow seedKey="v/arrow" x1={212} y1={128} x2={306} y2={128} stroke={MUTED} strokeWidth={1.8} dashed />
-      <T x={259} y={100} fill={MUTED}>
-        ปิดโปรแกรม
+      <SketchArrow seedKey="v/arrow" x1={216} y1={140} x2={296} y2={140} stroke={MUTED} strokeWidth={1.8} dashed />
+      <T x={256} y={116} fill={MUTED}>
+        จบโปรเซส
       </T>
-      <SketchRect seedKey="v/gone" x={312} y={88} w={132} h={84} rounded stroke={danger} strokeWidth={2.4} dashed />
-      <T x={378} y={116} fill={danger} weight={700}>
+      <SketchRect seedKey="v/gone" x={302} y={96} w={144} h={88} rounded stroke={danger} strokeWidth={2.4} dashed />
+      <T x={374} y={124} fill={danger} weight={700}>
         หายหมด
       </T>
-      <T x={378} y={148} size={22} fill={danger} weight={700}>
+      <T x={374} y={160} size={22} fill={danger} weight={700}>
         ✗
       </T>
-    </svg>
+    </Svg>
   );
 }
 
-export type LedgerStep = 'shelf' | 'page' | 'columns' | 'types' | 'defaults' | 'row' | 'client';
-export type LedgerMark = 'id' | 'amount' | 'adapter' | 'create' | 'find' | 'count' | 'delete';
+/** The same rows, now in one file on the disk: closing the program leaves them there. */
+export function OnDisk() {
+  const secondary = roleColour('secondary');
+  return (
+    <Svg label="ไฟล์ dev.db อยู่บนดิสก์ ข้างในมีรายการรายจ่าย" h={300}>
+      <SketchRect seedKey="d/file" x={118} y={30} w={224} h={190} rounded stroke={INK} strokeWidth={2} fill={secondary} />
+      <T x={230} y={68} size={22} mono weight={700}>
+        dev.db
+      </T>
+      <T x={230} y={100}>
+        ฐานข้อมูล SQLite
+      </T>
+      <SketchLine seedKey="d/rule" x1={140} y1={128} x2={320} y2={128} stroke={MUTED} strokeWidth={1.2} />
+      <T x={230} y={152}>
+        กาแฟ
+      </T>
+      <T x={230} y={178}>
+        ข้าวผัด
+      </T>
+      <T x={230} y={204}>
+        แท็กซี่
+      </T>
+      <SketchLine seedKey="d/shelf" x1={70} y1={258} x2={390} y2={258} stroke={INK} strokeWidth={2} />
+      <T x={390} y={284} anchor="end" fill={MUTED}>
+        อยู่บนดิสก์
+      </T>
+    </Svg>
+  );
+}
 
-const ORDER: LedgerStep[] = ['shelf', 'page', 'columns', 'types', 'defaults', 'row', 'client'];
+export type PageStep = 'page' | 'fields' | 'types' | 'wrong';
 
-type Field = { name: string; type: string; fill?: string; mark?: LedgerMark };
-const FIELDS: Field[] = [
-  { name: 'id', type: 'Int', fill: 'auto', mark: 'id' },
+const FIELDS = [
+  { name: 'id', type: 'Int' },
   { name: 'title', type: 'String' },
-  { name: 'amountSatang', type: 'Int', mark: 'amount' },
+  { name: 'amountSatang', type: 'Int' },
   { name: 'category', type: 'String?' },
-  { name: 'spentAt', type: 'DateTime', fill: 'now()' },
-  { name: 'createdAt', type: 'DateTime', fill: 'now()' },
+  { name: 'spentAt', type: 'DateTime' },
+  { name: 'createdAt', type: 'DateTime' },
 ];
-const ROW_Y = [124, 152, 180, 208, 236, 264];
 
-/**
- * The restaurant's expense ledger: one page (the Expense table) ruled by schema.prisma,
- * and the clerk (PrismaClient) who writes, reads, counts and erases lines.
- */
-export function Ledger({
-  step,
-  highlight,
-  fails = false,
-  wrong = false,
-}: {
-  step: LedgerStep;
-  highlight?: LedgerMark;
-  /** The line is gone: P2025. */
-  fails?: boolean;
-  /** A row was written with a column the form does not have. */
-  wrong?: boolean;
-}) {
-  const at = ORDER.indexOf(step);
-  const accent = roleColour('accent');
+/** One page of the ledger: the six fields a model declares, their types, and what a wrong field name looks like. */
+export function Page({ step }: { step: PageStep }) {
   const danger = roleColour('danger');
   const secondary = roleColour('secondary');
-  const rowLit = highlight !== undefined && FIELDS.some((field) => field.mark === highlight);
-
-  if (step === 'shelf') {
-    return (
-      <svg className="rs-figure" viewBox="0 0 460 340" role="img" aria-label="สมุดบัญชีรายจ่าย dev.db วางอยู่บนชั้น" fontFamily="var(--rs-font)">
-        <SketchRect seedKey="l/book" x={128} y={70} w={212} h={172} rounded stroke={INK} strokeWidth={2} fill={secondary} />
-        <SketchRect seedKey="l/spine" x={128} y={70} w={24} h={172} rounded stroke={INK} strokeWidth={2} />
-        <T x={256} y={136} size={22} mono weight={700}>
-          dev.db
-        </T>
-        <T x={256} y={186} size={17}>
-          สมุดบัญชีรายจ่าย
-        </T>
-        <SketchLine seedKey="l/shelf" x1={48} y1={264} x2={412} y2={264} stroke={INK} strokeWidth={2} />
-        <T x={412} y={292} anchor="end" fill={MUTED}>
-          อยู่บนดิสก์
-        </T>
-      </svg>
-    );
-  }
-
-  const strip = wrong ? (
-    <>
-      <SketchRect seedKey="l/wrong" x={36} y={284} w={400} h={40} rounded stroke={danger} strokeWidth={2.2} dashed />
-      <T x={52} y={304} anchor="start" mono fill={danger}>
-        amountBaht: 65
-      </T>
-      <T x={418} y={304} size={20} fill={danger} weight={700}>
-        ✗
-      </T>
-    </>
-  ) : step === 'client' && highlight === 'find' ? (
-    <>
-      <T x={42} y={304} anchor="start">
-        5 แถวล่าสุด
-      </T>
-      {[0, 1, 2, 3, 4].map((index) => (
-        <SketchLine key={index} seedKey={`l/find/${index}`} x1={150} y1={288 + index * 8} x2={436} y2={288 + index * 8} stroke={MUTED} strokeWidth={2} />
-      ))}
-    </>
-  ) : step === 'client' && highlight === 'count' ? (
-    <>
-      <SketchRect seedKey="l/count" x={326} y={284} w={110} h={40} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
-      <T x={381} y={304} size={18} weight={700}>
-        1 แถว
-      </T>
-    </>
-  ) : step === 'client' && highlight === 'delete' ? (
-    fails ? (
-      <>
-        <SketchRect seedKey="l/notfound" x={36} y={284} w={400} h={40} rounded stroke={danger} strokeWidth={2.2} dashed />
-        <T x={66} y={304} size={20} fill={danger} weight={700}>
-          ✗
-        </T>
-        <T x={248} y={304} fill={danger} weight={700}>
-          ไม่พบแถวนี้
-        </T>
-      </>
-    ) : (
-      <>
-        <SketchRect seedKey="l/del" x={36} y={284} w={400} h={40} rounded stroke={danger} strokeWidth={2.2} dashed />
-        <T x={52} y={304} anchor="start" mono fill={danger}>
-          กาแฟทดสอบ · 6500
-        </T>
-        <T x={418} y={304} size={20} fill={danger} weight={700}>
-          ✗
-        </T>
-      </>
-    )
-  ) : step === 'row' || step === 'client' ? (
-    <>
-      <SketchRect seedKey="l/row" x={36} y={284} w={400} h={40} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
-      <T x={52} y={304} anchor="start" mono>
-        กาแฟทดสอบ · 6500 · food
-      </T>
-    </>
-  ) : null;
-
   return (
-    <svg className="rs-figure" viewBox="0 0 460 340" role="img" aria-label="หน้าตาราง Expense ในสมุดบัญชี dev.db" fontFamily="var(--rs-font)">
-      {step === 'client' ? (
-        <>
-          <SketchRect seedKey="l/clerk" x={96} y={2} w={180} h={52} rounded stroke={accent} strokeWidth={2.4} fill={accent} />
-          <T x={186} y={18} mono weight={700}>
-            prisma.expense
-          </T>
-          <T x={186} y={44} mono weight={highlight === 'adapter' ? 700 : undefined} fill={highlight === 'adapter' ? roleColour('secondary') : MUTED}>
-            adapter
-          </T>
-          <SketchArrow seedKey="l/clerk-arrow" x1={186} y1={58} x2={186} y2={74} stroke={accent} strokeWidth={2.4} />
-        </>
-      ) : null}
-
-      <SketchRect seedKey="l/page" x={24} y={78} w={428} h={254} rounded stroke={INK} strokeWidth={2} />
-      <T x={42} y={98} anchor="start" size={18} weight={700} mono>
+    <Svg label="หน้าตาราง Expense ในสมุดบัญชี มีหกช่อง" h={360}>
+      <SketchRect seedKey="p/page" x={20} y={20} w={420} h={280} rounded stroke={INK} strokeWidth={2} />
+      <T x={40} y={50} anchor="start" size={18} mono weight={700}>
         Expense
       </T>
-      <SketchLine seedKey="l/rule-head" x1={34} y1={110} x2={442} y2={110} stroke={MUTED} strokeWidth={1.4} />
-
-      {at >= ORDER.indexOf('columns') ? (
-        <>
-          {ROW_Y.map((y, index) => {
-            const field = FIELDS[index];
-            const lit = rowLit && field.mark === highlight;
-            return (
-              <g key={field.name}>
-                {index > 0 ? <SketchLine seedKey={`l/rule/${field.name}`} x1={34} y1={y - 14} x2={442} y2={y - 14} stroke={MUTED} strokeWidth={1} /> : null}
-                {lit ? <SketchRect seedKey={`l/lit/${field.name}`} x={34} y={y - 13} w={408} h={26} rounded stroke={accent} strokeWidth={1.6} fill={accent} /> : null}
-                <T x={42} y={y} anchor="start" mono>
-                  {field.name}
-                </T>
-                {at >= ORDER.indexOf('types') ? (
-                  <T x={330} y={y} anchor="end" mono fill={secondary}>
-                    {field.type}
-                  </T>
-                ) : null}
-                {at >= ORDER.indexOf('defaults') && field.fill ? (
-                  <T x={440} y={y} anchor="end" mono fill={accent}>
-                    {field.fill}
-                  </T>
-                ) : null}
-                {step === 'row' && field.mark === 'amount' ? (
-                  <T x={440} y={y} anchor="end" mono fill={accent} weight={700}>
-                    6500
-                  </T>
-                ) : null}
-              </g>
-            );
-          })}
-        </>
-      ) : (
-        <T x={238} y={200} fill={MUTED}>
-          หน้าเปล่า
+      <SketchLine seedKey="p/head" x1={32} y1={66} x2={428} y2={66} stroke={MUTED} strokeWidth={1.4} />
+      {step === 'types' ? <SketchLine seedKey="p/col" x1={200} y1={74} x2={200} y2={292} stroke={MUTED} strokeWidth={1} /> : null}
+      {FIELDS.map((field, index) => {
+        const y = 92 + index * 34;
+        return (
+          <g key={field.name}>
+            {step !== 'page' && index > 0 ? (
+              <SketchLine seedKey={`p/row/${index}`} x1={32} y1={y - 17} x2={428} y2={y - 17} stroke={MUTED} strokeWidth={1} />
+            ) : null}
+            {step !== 'page' ? (
+              <T x={40} y={y} anchor="start">
+                {field.name}
+              </T>
+            ) : null}
+            {step === 'types' ? (
+              <T x={214} y={y} anchor="start" fill={secondary}>
+                {field.type}
+              </T>
+            ) : null}
+          </g>
+        );
+      })}
+      {step === 'page' ? (
+        <T x={230} y={190} fill={MUTED}>
+          ยังไม่มีช่อง
         </T>
-      )}
-
-      {strip}
-    </svg>
+      ) : null}
+      {step === 'wrong' ? (
+        <>
+          <SketchRect seedKey="p/wrong" x={20} y={310} w={420} h={36} rounded stroke={danger} strokeWidth={2.2} dashed />
+          <T x={40} y={328} anchor="start" mono fill={danger}>
+            amountBaht: 65
+          </T>
+          <T x={428} y={328} size={20} fill={danger} weight={700}>
+            ✗
+          </T>
+        </>
+      ) : null}
+    </Svg>
   );
 }
 
-export type TwoJobsMark = 'migrate' | 'migrations' | 'db' | 'generate' | 'code' | 'both';
-
-/**
- * One form, two jobs: `migrate dev` prints the page into dev.db and keeps the printed copy,
- * `generate` turns the same form into the client code.
- */
-export function TwoJobs({
-  show = 'both',
-  highlight,
-  fails = false,
-}: {
-  show?: 'both' | 'migrate' | 'generate';
-  highlight?: TwoJobsMark;
-  /** dev.db has no Expense table. */
-  fails?: boolean;
-}) {
+/** 65 baht typed, 6500 satang kept: the same money, as a whole number. */
+export function Satang() {
   const accent = roleColour('accent');
+  return (
+    <Svg label="65 บาท เก็บเป็น 6500 สตางค์" h={220}>
+      <SketchRect seedKey="s/baht" x={24} y={44} w={176} h={120} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={112} y={82} size={22} mono weight={700}>
+        65 บาท
+      </T>
+      <T x={112} y={114}>
+        ที่เราพิมพ์
+      </T>
+      <SketchArrow seedKey="s/arrow" x1={206} y1={104} x2={258} y2={104} stroke={MUTED} strokeWidth={1.8} />
+      <T x={232} y={78}>
+        ×100
+      </T>
+      <SketchRect seedKey="s/satang" x={266} y={44} w={170} h={120} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
+      <T x={351} y={82} size={22} mono weight={700}>
+        6500
+      </T>
+      <T x={351} y={114}>
+        สตางค์
+      </T>
+      <T x={351} y={140}>
+        amountSatang
+      </T>
+      <T x={230} y={196} fill={MUTED}>
+        เก็บเป็นจำนวนเต็ม ไม่มีจุดทศนิยม
+      </T>
+    </Svg>
+  );
+}
+
+/** One form, two jobs: migrate dev makes the table in dev.db, generate makes the code we call. */
+export function TwoJobs({ step = 'both' }: { step?: 'both' | 'fails' }) {
   const danger = roleColour('danger');
   const secondary = roleColour('secondary');
-  const lit = (mark: TwoJobsMark) => highlight === mark || highlight === 'both';
-  const stroke = (mark: TwoJobsMark) => (lit(mark) ? accent : INK);
-  const left = show !== 'generate';
-  const right = show !== 'migrate';
+  const fails = step === 'fails';
   return (
-    <svg className="rs-figure" viewBox="0 0 460 320" role="img" aria-label="schema.prisma เดียว สองคำสั่ง: migrate dev สร้างตาราง, generate สร้างโค้ด" fontFamily="var(--rs-font)">
+    <Svg label="schema.prisma เดียว สองคำสั่ง: migrate dev สร้างตาราง, generate สร้างโค้ด" h={280}>
       <SketchRect seedKey="t/form" x={140} y={12} w={180} h={48} rounded stroke={INK} strokeWidth={2} fill={secondary} />
       <T x={230} y={36} mono weight={700}>
         schema.prisma
       </T>
-
-      {left ? (
-        <>
-          <SketchArrow seedKey="t/to-migrate" x1={196} y1={62} x2={100} y2={100} stroke={MUTED} strokeWidth={1.6} />
-          <SketchRect seedKey="t/migrate" x={6} y={102} w={176} h={44} rounded stroke={stroke('migrate')} strokeWidth={lit('migrate') ? 2.6 : 1.6} fill={lit('migrate') ? accent : undefined} />
-          <T x={94} y={124} mono weight={lit('migrate') ? 700 : undefined}>
-            migrate dev
-          </T>
-          <SketchArrow seedKey="t/to-migrations" x1={94} y1={148} x2={94} y2={172} stroke={MUTED} strokeWidth={1.6} />
-          <SketchRect seedKey="t/migrations" x={6} y={176} w={176} h={40} rounded stroke={stroke('migrations')} strokeWidth={lit('migrations') ? 2.6 : 1.6} fill={lit('migrations') ? accent : undefined} />
-          <T x={94} y={196} mono>
-            prisma/migrations
-          </T>
-          <SketchArrow seedKey="t/to-db" x1={94} y1={218} x2={94} y2={240} stroke={MUTED} strokeWidth={1.6} />
-        </>
-      ) : null}
-
-      <SketchRect seedKey="t/db" x={6} y={242} w={176} h={66} rounded stroke={fails ? danger : stroke('db')} strokeWidth={fails || lit('db') ? 2.6 : 1.6} fill={lit('db') ? accent : undefined} dashed={fails} />
-      <T x={94} y={266} mono weight={700} fill={fails ? danger : INK}>
+      <SketchArrow seedKey="t/left" x1={196} y1={62} x2={104} y2={94} stroke={MUTED} strokeWidth={1.6} />
+      <SketchArrow seedKey="t/right" x1={264} y1={62} x2={356} y2={94} stroke={MUTED} strokeWidth={1.6} />
+      <SketchRect seedKey="t/migrate" x={16} y={96} w={176} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={104} y={118} mono>
+        migrate dev
+      </T>
+      <SketchRect seedKey="t/generate" x={268} y={96} w={176} h={44} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={356} y={118} mono>
+        generate
+      </T>
+      <SketchArrow seedKey="t/down-l" x1={104} y1={142} x2={104} y2={170} stroke={MUTED} strokeWidth={1.6} />
+      <SketchArrow seedKey="t/down-r" x1={356} y1={142} x2={356} y2={170} stroke={MUTED} strokeWidth={1.6} />
+      <SketchRect
+        seedKey="t/db"
+        x={16}
+        y={174}
+        w={176}
+        h={70}
+        rounded
+        stroke={fails ? danger : INK}
+        strokeWidth={fails ? 2.6 : 1.6}
+        dashed={fails}
+      />
+      <T x={104} y={198} mono weight={700} fill={fails ? danger : INK}>
         dev.db
       </T>
-      <T x={94} y={294} fill={fails ? danger : INK}>
-        {fails ? 'ไม่มีตาราง' : 'ตาราง Expense'}
+      <T x={104} y={226} fill={fails ? danger : INK}>
+        {fails ? 'ไม่มีตาราง Expense' : 'ตาราง Expense'}
       </T>
-
-      {right ? (
-        <>
-          <SketchArrow seedKey="t/to-generate" x1={264} y1={62} x2={360} y2={100} stroke={MUTED} strokeWidth={1.6} />
-          <SketchRect seedKey="t/generate" x={278} y={102} w={176} h={44} rounded stroke={stroke('generate')} strokeWidth={lit('generate') ? 2.6 : 1.6} fill={lit('generate') ? accent : undefined} />
-          <T x={366} y={124} mono weight={lit('generate') ? 700 : undefined}>
-            generate
-          </T>
-          <SketchArrow seedKey="t/to-code" x1={366} y1={148} x2={366} y2={172} stroke={MUTED} strokeWidth={1.6} />
-          <SketchRect seedKey="t/code" x={278} y={176} w={176} h={66} rounded stroke={stroke('code')} strokeWidth={lit('code') ? 2.6 : 1.6} fill={lit('code') ? accent : undefined} />
-          <T x={366} y={200} mono weight={700}>
-            generated/prisma
-          </T>
-          <T x={366} y={228}>โค้ด client</T>
-        </>
-      ) : null}
-    </svg>
+      <SketchRect seedKey="t/code" x={268} y={174} w={176} h={70} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={356} y={198} mono weight={700}>
+        generated/prisma
+      </T>
+      <T x={356} y={226}>
+        โค้ดที่เราเรียก
+      </T>
+    </Svg>
   );
 }
 
-/** Steps stacked top to bottom (four in a row are too small on a phone), each joined to the next by an arrow down. */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 24;
-  const H = 24 + steps.length * BOX + (steps.length - 1) * GAP;
+/** The history Prisma keeps: one folder per migrate run, the SQL it wrote inside. */
+export function Folder() {
   const accent = roleColour('accent');
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 12 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`st/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
-          </g>
-        );
-      })}
-    </svg>
+    <Svg label="โฟลเดอร์ prisma/migrations เก็บโฟลเดอร์ต่อครั้ง พร้อมไฟล์ migration.sql" h={240}>
+      <SketchRect seedKey="f/outer" x={30} y={22} w={400} h={200} rounded stroke={MUTED} strokeWidth={1.4} dashed />
+      <T x={230} y={46}>
+        prisma/migrations
+      </T>
+      <SketchRect seedKey="f/mid" x={58} y={70} w={344} h={130} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={230} y={94}>
+        20261204001842_init
+      </T>
+      <SketchRect seedKey="f/file" x={86} y={116} w={288} h={64} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
+      <T x={230} y={148} weight={700}>
+        migration.sql
+      </T>
+    </Svg>
+  );
+}
+
+/** PrismaClient, the clerk: it takes the call and writes, reads, counts or erases a line of the page. */
+export function Clerk({ step = 'plain' }: { step?: 'plain' | 'create' | 'missing' }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const call = step === 'create' ? 'prisma.expense.create' : step === 'missing' ? 'prisma.expense.delete' : 'prisma.expense';
+  return (
+    <Svg label="PrismaClient เขียน อ่าน นับ ลบ ในหน้า Expense" h={340}>
+      <SketchRect seedKey="c/clerk" x={95} y={8} w={270} h={60} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
+      <T x={230} y={30} mono weight={700}>
+        PrismaClient
+      </T>
+      <T x={230} y={56} mono>
+        {call}
+      </T>
+      <SketchArrow seedKey="c/arrow" x1={230} y1={72} x2={230} y2={92} stroke={accent} strokeWidth={2.2} />
+      <SketchRect seedKey="c/page" x={24} y={96} w={412} h={224} rounded stroke={INK} strokeWidth={2} />
+      <T x={44} y={122} anchor="start" size={18} mono weight={700}>
+        Expense
+      </T>
+      <SketchLine seedKey="c/rule" x1={36} y1={138} x2={424} y2={138} stroke={MUTED} strokeWidth={1.4} />
+      <T x={48} y={160} anchor="start">
+        กาแฟ
+      </T>
+      <T x={48} y={192} anchor="start">
+        ข้าวผัด
+      </T>
+      <T x={48} y={224} anchor="start">
+        แท็กซี่
+      </T>
+      {step === 'create' ? (
+        <>
+          <SketchRect seedKey="c/new" x={34} y={246} w={392} h={48} rounded stroke={accent} strokeWidth={2} fill={accent} />
+          <T x={50} y={270} anchor="start">
+            กาแฟทดสอบ · 6500 · food
+          </T>
+        </>
+      ) : null}
+      {step === 'missing' ? (
+        <>
+          <SketchRect seedKey="c/missing" x={34} y={246} w={392} h={48} rounded stroke={danger} strokeWidth={2.2} dashed />
+          <T x={225} y={270} fill={danger} weight={700}>
+            ไม่มีแถวนี้
+          </T>
+          <T x={410} y={270} anchor="end" size={18} fill={danger} weight={700}>
+            ✗
+          </T>
+        </>
+      ) : null}
+    </Svg>
   );
 }

@@ -1,9 +1,10 @@
-// Part 2's own drawings: the order slip with one row per message (Slip) and the regular waiter, llmClient (ClientDesk).
+// Part 2's own drawings: the messages list, one row per line (Slip), and the shared client, llmClient (ClientDesk).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
+const ACCENT = roleColour('accent');
 
 function Svg({ w, h, label, children }: { w: number; h: number; label: string; children: ReactNode }) {
   return (
@@ -25,8 +26,8 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
 function Badge({ seed, x, y, n }: { seed: string; x: number; y: number; n: number }) {
   return (
     <g>
-      <SketchEllipse seedKey={seed} cx={x} cy={y} w={28} h={28} stroke={roleColour('primary')} strokeWidth={2} fill={roleColour('primary')} fillStyle="solid" fillOpacity={1} />
-      <T x={x} y={y} size={17} fill="#ffffff" weight={700}>
+      <SketchEllipse seedKey={seed} cx={x} cy={y} w={26} h={26} stroke={roleColour('primary')} strokeWidth={2} fill={roleColour('primary')} fillStyle="solid" fillOpacity={1} />
+      <T x={x} y={y} size={16} fill="#ffffff" weight={700}>
         {n}
       </T>
     </g>
@@ -34,14 +35,27 @@ function Badge({ seed, x, y, n }: { seed: string; x: number; y: number; n: numbe
 }
 
 // ---------------------------------------------------------------------------------------------
-// Slip: the messages array drawn as an order slip, one row per message, each with its role tag.
+// Slip: the messages array drawn as an order slip: one row per message, each with its role tag.
 
 export type Role = 'system' | 'user' | 'assistant';
 export type Row = { role: Role; text: string; missing?: boolean };
 const ROLE_COLOUR: Record<Role, string> = { system: 'secondary', user: 'primary', assistant: 'success' };
 
-/** Row slots are fixed (4), so a row stays in the same place on every slide. */
-const rowY = (index: number) => 52 + index * 58;
+/** Every row sits at the same place whatever the array holds, so a row never moves between slides. */
+const FRAME_X = 38;
+const FRAME_Y = 34;
+const FRAME_W = 308;
+const PITCH = 56;
+const ROW_H = 48;
+const TAG_X = 46;
+const TAG_W = 100;
+const TEXT_X = 152;
+const TEXT_W = 186;
+const BADGE_X = 20;
+const KITCHEN = { x: 382, y: 90, w: 66, h: 60 };
+const ARROW_Y = 120;
+
+const rowTop = (index: number) => FRAME_Y + 8 + index * PITCH;
 
 export function Slip({
   rows,
@@ -52,28 +66,33 @@ export function Slip({
   arrowBadge,
 }: {
   rows: Row[];
+  /** The rows the slide is about. */
   highlight?: number[];
+  /** A number badge in the left margin, next to a row. */
   numbers?: { row: number; n: number }[];
+  /** The arrow to the kitchen: the whole array is what gets sent. */
   kitchen?: boolean;
-  /** Light the arrow to the kitchen: the whole slip is sent. */
+  /** Light the frame and the arrow: this request carries the whole slip. */
   send?: boolean;
-  /** A number badge on the arrow to the kitchen. */
+  /** A number badge on the arrow. */
   arrowBadge?: number;
 }) {
+  const frameH = rows.length * PITCH + 8;
+  const height = Math.max(FRAME_Y + frameH, kitchen ? KITCHEN.y + KITCHEN.h : 0) + 14;
   return (
-    <Svg w={480} h={300} label={`ใบสั่ง messages ${rows.length} บรรทัด: ${rows.map((row) => row.role).join(', ')}`}>
-      <SketchRect seedKey="s/slip" x={14} y={14} w={336} h={272} rounded stroke={send ? roleColour('accent') : INK} strokeWidth={send ? 2.8 : 1.8} />
-      <T x={30} y={32} anchor="start" mono weight={700}>
+    <Svg w={460} h={height} label={`messages ${rows.length} บรรทัด: ${rows.map((row) => row.role).join(' แล้ว ')}`}>
+      <SketchRect seedKey="s/slip" x={FRAME_X} y={FRAME_Y} w={FRAME_W} h={frameH} rounded stroke={send ? ACCENT : INK} strokeWidth={send ? 2.6 : 1.8} />
+      <T x={TAG_X} y={20} anchor="start" mono size={17} weight={700}>
         messages
       </T>
       {rows.map((row, index) => {
-        const y = rowY(index);
+        const y = rowTop(index);
         const lit = highlight.includes(index);
         if (row.missing) {
           return (
             <g key={index}>
-              <SketchRect seedKey={`s/missing/${index}`} x={26} y={y} w={312} h={46} rounded stroke={roleColour('danger')} strokeWidth={2.4} fill={roleColour('danger')} dashed />
-              <T x={182} y={y + 23} fill={roleColour('danger')} weight={600} size={17}>
+              <SketchRect seedKey={`s/missing/${index}`} x={TAG_X} y={y} w={FRAME_W - 16} h={ROW_H} rounded stroke={roleColour('danger')} strokeWidth={2.4} fill={roleColour('danger')} dashed />
+              <T x={FRAME_X + FRAME_W / 2} y={y + ROW_H / 2} fill={roleColour('danger')} weight={600} size={17}>
                 {row.text}
               </T>
             </g>
@@ -82,36 +101,36 @@ export function Slip({
         const colour = roleColour(ROLE_COLOUR[row.role]);
         return (
           <g key={index}>
-            <SketchRect seedKey={`s/tag/${index}`} x={26} y={y} w={112} h={46} rounded stroke={colour} strokeWidth={lit ? 2.8 : 2} fill={colour} />
-            <T x={82} y={y + 23} mono size={17} fill={colour} weight={700}>
+            <SketchRect seedKey={`s/tag/${index}`} x={TAG_X} y={y} w={TAG_W} h={ROW_H} rounded stroke={colour} strokeWidth={lit ? 2.8 : 2} fill={colour} />
+            <T x={TAG_X + TAG_W / 2} y={y + ROW_H / 2} mono size={16} fill={colour} weight={700}>
               {row.role}
             </T>
             <SketchRect
               seedKey={`s/text/${index}`}
-              x={144}
+              x={TEXT_X}
               y={y}
-              w={194}
-              h={46}
+              w={TEXT_W}
+              h={ROW_H}
               rounded
-              stroke={lit ? roleColour('accent') : INK}
+              stroke={lit ? ACCENT : INK}
               strokeWidth={lit ? 2.8 : 1.6}
-              fill={lit ? roleColour('accent') : undefined}
+              fill={lit ? ACCENT : undefined}
             />
-            <T x={241} y={y + 23} size={17} weight={lit ? 600 : undefined}>
+            <T x={TEXT_X + TEXT_W / 2} y={y + ROW_H / 2} size={17} weight={lit ? 600 : undefined}>
               {row.text}
             </T>
           </g>
         );
       })}
       {numbers.map(({ row, n }) => (
-        <Badge key={n} seed={`s/n/${n}`} x={22} y={rowY(row) + 4} n={n} />
+        <Badge key={n} seed={`s/n/${n}`} x={BADGE_X} y={rowTop(row) + ROW_H / 2} n={n} />
       ))}
       {kitchen ? (
         <>
-          <SketchArrow seedKey="s/to-kitchen" x1={354} y1={150} x2={384} y2={150} stroke={send ? roleColour('accent') : INK} strokeWidth={send ? 2.8 : 1.8} />
-          <SketchRect seedKey="s/kitchen" x={388} y={116} w={80} h={68} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={428} y={150}>ครัว</T>
-          {arrowBadge !== undefined ? <Badge seed="s/n/arrow" x={369} y={124} n={arrowBadge} /> : null}
+          <SketchArrow seedKey="s/to-kitchen" x1={352} y1={ARROW_Y} x2={378} y2={ARROW_Y} stroke={send ? ACCENT : INK} strokeWidth={send ? 2.6 : 1.8} />
+          <SketchRect seedKey="s/kitchen" x={KITCHEN.x} y={KITCHEN.y} w={KITCHEN.w} h={KITCHEN.h} rounded stroke={INK} strokeWidth={1.8} />
+          <T x={KITCHEN.x + KITCHEN.w / 2} y={KITCHEN.y + KITCHEN.h / 2}>ครัว</T>
+          {arrowBadge !== undefined ? <Badge seed="s/n/arrow" x={365} y={96} n={arrowBadge} /> : null}
         </>
       ) : null}
     </Svg>
@@ -119,48 +138,53 @@ export function Slip({
 }
 
 // ---------------------------------------------------------------------------------------------
-// ClientDesk: our chat() hands the slip to llmClient, which adds the address and the card on the way out
-// and reads errors on the way back.
+// ClientDesk: our code hands the slip to llmClient, which holds the address, attaches the card on
+// the way out and reads the error on the way back.
 
 export type DeskPart = 'base' | 'request' | 'response' | 'chat' | 'path';
 
 export function ClientDesk({ highlight, numbers = false }: { highlight?: DeskPart; numbers?: boolean }) {
   const lit = (part: DeskPart) => highlight === part;
-  const box = (seed: string, x: number, y: number, w: number, h: number, label: string, on: boolean, mono = false) => (
-    <g>
-      <SketchRect seedKey={seed} x={x} y={y} w={w} h={h} rounded stroke={on ? roleColour('accent') : INK} strokeWidth={on ? 2.8 : 1.6} fill={on ? roleColour('accent') : undefined} />
-      <T x={x + w / 2} y={y + h / 2} size={17} mono={mono} weight={on ? 600 : undefined}>
-        {label}
-      </T>
-    </g>
-  );
+  const lane = (part: DeskPart, y: number, label: string, sub: string, mono: boolean) => {
+    const on = lit(part);
+    return (
+      <g>
+        <SketchRect seedKey={`d/${part}`} x={138} y={y} w={164} h={50} rounded stroke={on ? ACCENT : INK} strokeWidth={on ? 2.8 : 1.6} fill={on ? ACCENT : undefined} />
+        <T x={220} y={y + 12} mono={mono} size={mono ? 17 : 16} weight={on ? 600 : undefined}>
+          {label}
+        </T>
+        <T x={220} y={y + 36} size={16}>
+          {sub}
+        </T>
+      </g>
+    );
+  };
   const path = lit('path');
-  const arrowColour = path ? roleColour('accent') : INK;
+  const line = path ? ACCENT : INK;
   return (
-    <Svg w={480} h={300} label="chat() ส่งใบสั่งให้ llmClient ซึ่งเติมที่อยู่และบัตร แล้วส่งต่อไปที่ครัว">
-      {box('d/chat', 14, 116, 96, 66, 'chat()', lit('chat'), true)}
-      {/* llmClient */}
-      <SketchRect seedKey="d/client" x={148} y={24} w={190} h={250} rounded stroke={path ? roleColour('accent') : INK} strokeWidth={path ? 2.8 : 2} />
-      <T x={243} y={50} mono weight={700}>
+    <Svg w={460} h={300} label="chat() ส่ง messages ให้ llmClient ซึ่งถือ baseURL แนบบัตรขาไป และอ่าน error ขากลับ แล้วส่งต่อให้ครัว">
+      <SketchRect seedKey="d/chat" x={14} y={112} w={86} h={58} rounded stroke={lit('chat') ? ACCENT : INK} strokeWidth={lit('chat') ? 2.8 : 1.6} fill={lit('chat') ? ACCENT : undefined} />
+      <T x={57} y={141} mono size={17} weight={lit('chat') ? 600 : undefined}>
+        chat()
+      </T>
+      <SketchArrow seedKey="d/into" x1={102} y1={141} x2={124} y2={141} stroke={line} strokeWidth={path ? 2.6 : 1.8} />
+      <SketchRect seedKey="d/client" x={126} y={26} w={188} h={248} rounded stroke={path ? ACCENT : INK} strokeWidth={path ? 2.8 : 2} />
+      <T x={220} y={47} mono size={18} weight={700}>
         llmClient
       </T>
-      {box('d/base', 162, 76, 162, 46, 'baseURL', lit('base'), true)}
-      {box('d/request', 162, 140, 162, 46, 'ขาไป: แนบบัตร', lit('request'))}
-      {box('d/response', 162, 204, 162, 46, 'ขากลับ: ดู error', lit('response'))}
-      {/* the kitchen */}
-      <SketchRect seedKey="d/kitchen" x={384} y={116} w={84} h={66} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={426} y={149}>ครัว</T>
-      {/* out and back */}
-      <SketchArrow seedKey="d/out1" x1={112} y1={136} x2={144} y2={136} stroke={arrowColour} strokeWidth={path ? 2.6 : 1.8} />
-      <SketchArrow seedKey="d/out2" x1={340} y1={136} x2={380} y2={136} stroke={arrowColour} strokeWidth={path ? 2.6 : 1.8} />
-      <SketchArrow seedKey="d/back1" x1={380} y1={166} x2={340} y2={166} stroke={MUTED} strokeWidth={1.6} />
-      <SketchArrow seedKey="d/back2" x1={144} y1={166} x2={112} y2={166} stroke={MUTED} strokeWidth={1.6} />
+      {lane('base', 64, 'baseURL', 'ที่อยู่ร้าน', true)}
+      {lane('request', 130, 'Authorization', 'ขาไป', true)}
+      {lane('response', 196, 'error', 'ขากลับ', true)}
+      <SketchArrow seedKey="d/out" x1={316} y1={155} x2={364} y2={155} stroke={line} strokeWidth={path ? 2.6 : 1.8} />
+      <SketchArrow seedKey="d/back" x1={364} y1={221} x2={318} y2={221} stroke={path ? ACCENT : MUTED} strokeWidth={path ? 2.6 : 1.6} />
+      <SketchRect seedKey="d/kitchen" x={368} y={148} w={80} h={80} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={408} y={188}>ครัว</T>
       {numbers ? (
         <>
-          <Badge seed="d/n1" x={162} y={76} n={1} />
-          <Badge seed="d/n2" x={162} y={140} n={2} />
-          <Badge seed="d/n3" x={162} y={204} n={3} />
-          <Badge seed="d/n4" x={14} y={116} n={4} />
+          <Badge seed="d/n1" x={126} y={89} n={1} />
+          <Badge seed="d/n2" x={126} y={155} n={2} />
+          <Badge seed="d/n3" x={126} y={221} n={3} />
+          <Badge seed="d/n4" x={57} y={100} n={4} />
         </>
       ) : null}
     </Svg>

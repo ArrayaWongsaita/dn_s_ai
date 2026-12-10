@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "expense-cli",
   "title": "agent จดรายจ่ายลงฐานข้อมูลจริง",
   "language": "th",
-  "slideCount": 29
+  "slideCount": 28
 };
 
 export const topics: Topics = {

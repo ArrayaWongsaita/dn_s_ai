@@ -6,27 +6,27 @@ export const meta: PartMeta = {
   "slug": "tool-result",
   "title": "รัน tool จริงแล้วส่งผลกลับ",
   "language": "th",
-  "slideCount": 33
+  "slideCount": 32
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'run',
-      section: 'ใครเป็นคนรัน tool',
-      title: 'ใครเป็นคนรัน tool',
+      section: 'รัน tool: โค้ดเราลงมือ',
+      title: 'รัน tool: โค้ดเราลงมือ',
       components: ['เรียก get_weather(args)', 'ผลลัพธ์'],
     },
     {
       id: 'reply',
-      section: 'ส่งผลกลับด้วย role tool',
-      title: 'ส่งผลกลับด้วย role tool',
-      components: ['role "tool"', 'tool_call_id', 'content', 'assistant ที่ขอไว้'],
+      section: 'role tool: ใบส่งของคืนครัว',
+      title: 'role tool: ใบส่งของคืนครัว',
+      components: ['assistant ที่ขอไว้', 'role "tool"', 'tool_call_id', 'content'],
     },
     {
       id: 'loop',
-      section: 'วนจนได้คำตอบ',
-      title: 'วนจนได้คำตอบ',
+      section: 'loop: วนจนได้คำตอบ',
+      title: 'loop: วนจนได้คำตอบ',
       components: ['for + MAX_ROUNDS', 'หยุดเมื่อไม่มี tool_calls', 'ต่อท้ายทีละ call'],
     },
   ],

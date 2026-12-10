@@ -15,7 +15,7 @@ export const meta: PartMeta = {
   slug: 'sqlite-vec-memory-store',
   title: 'memory ที่อยู่ถาวร ค้นด้วยความหมาย',
   language: 'th',
-  slideCount: 44,
+  slideCount: 37,
 };
 
 export const topics: Topics = {
@@ -25,20 +25,20 @@ export const topics: Topics = {
       section: 'สองตารางคู่กัน',
       title: 'สองตารางคู่กัน',
       tagline: 'memory หนึ่งอันเก็บเป็นสองแถวที่เลขตรงกัน',
-      components: ['memories', 'vec0', 'rowid', 'ns'],
+      components: ['memories', 'vec0', 'rowid', 'namespace'],
     },
     {
       id: 'put',
       section: 'put: เขียนข้อความและเวกเตอร์พร้อมกัน',
       title: 'put: เขียนข้อความและเวกเตอร์พร้อมกัน',
       tagline: 'สองการเขียนในจังหวะเดียว',
-      components: ['embed', 'upsert ตารางซอง', 'ลบแล้วใส่บัตรดัชนี', 'transaction'],
+      components: ['embed', 'ON CONFLICT', 'DELETE + INSERT', 'transaction'],
     },
     {
       id: 'search',
       section: 'search: ค้นด้วยความหมายในชั้นของเรา',
       title: 'search: ค้นด้วยความหมายในชั้นของเรา',
-      tagline: 'คำถามเป็นเวกเตอร์ แล้วขอ k ใบที่ใกล้สุด',
+      tagline: 'คำถามเป็นเวกเตอร์ แล้วขอ k บัตรที่ใกล้สุด',
       components: ['embed คำถาม', 'MATCH + k', 'namespace', 'JOIN', 'score'],
     },
   ],

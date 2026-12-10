@@ -6,15 +6,15 @@ export const meta: PartMeta = {
   "slug": "tool-calls",
   "title": "ให้โมเดลขอเรียก tool",
   "language": "th",
-  "slideCount": 47
+  "slideCount": 42
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'tool', section: 'tool: รายการที่ครัวขอเบิกได้', title: 'tool: รายการที่ครัวขอเบิกได้', components: ['name', 'description', 'parameters'] },
-    { id: 'calls', section: 'tool_calls: ใบเบิกที่ได้กลับมา', title: 'tool_calls: ใบเบิกที่ได้กลับมา', components: ['finish_reason', 'id', 'name', 'arguments'] },
-    { id: 'args', section: 'arguments: อ่านใบเบิกให้ถูก', title: 'arguments: อ่านใบเบิกให้ถูก', components: ['JSON.parse', 'zod', 'tool_call_id'] },
-    { id: 'choice', section: 'tool_choice: ให้ครัวเลือกหรือบังคับ', title: 'tool_choice: ให้ครัวเลือกหรือบังคับ', components: ['auto', 'none', 'required', 'named'] },
+    { id: 'tool', section: 'tool: บัตรที่บอกว่าโมเดลขออะไรได้', title: 'tool: บัตรที่บอกว่าโมเดลขออะไรได้', components: ['name', 'description', 'parameters'] },
+    { id: 'calls', section: 'tool_calls: คำขอที่ได้กลับมา', title: 'tool_calls: คำขอที่ได้กลับมา', components: ['finish_reason', 'id', 'function.name', 'function.arguments'] },
+    { id: 'args', section: 'arguments: ค่าที่โมเดลกรอก', title: 'arguments: ค่าที่โมเดลกรอก', components: ['JSON.parse', 'weatherArgsSchema', 'tool_call_id'] },
+    { id: 'choice', section: 'tool_choice: ใครเลือกว่าจะเรียก', title: 'tool_choice: ใครเลือกว่าจะเรียก', components: ['auto', 'none', 'required', 'ระบุชื่อ tool'] },
   ],
 };
 

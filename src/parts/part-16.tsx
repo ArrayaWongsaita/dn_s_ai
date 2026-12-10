@@ -1,10 +1,9 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { AgentDesk, Stack, ToolCard, Trace } from '../visuals/part-16';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary, Topic } from '../components';
+import { Ask, Desk, ToolCard, Trace } from '../visuals/part-16';
 import { listings, meta, outputs, topics } from './part-16.data';
 
 const CHOICE = 'สองบัตร: ใครเป็นคนเลือก';
 const TRACE = 'อ่านร่องรอย: result.messages';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 
 export default function Part16() {
   return (
@@ -14,259 +13,206 @@ export default function Part16() {
         id="16-001"
         section="Opening"
         title={<>หลาย tool ให้ agent เลือกเอง</>}
-        body={<>จบ Part นี้ agent ตอบคำถามสองเรื่องในครั้งเดียว และคุณดูย้อนได้ว่า agent เรียก tool อะไรไปบ้าง</>}
+        body={<>จบ Part นี้ agent ตอบสองเรื่องในคำถามเดียว และคุณเปิดดูได้ว่ามันเรียก tool อะไรไปบ้าง</>}
       />
       <Explain
         id="16-002"
         section="Opening"
-        title={<>Part 15: พนักงานถือบัตรใบเดียว</>}
-        body={<><C>tools</C> มี <C>calculate</C> ใบเดียว agent จึงทำได้อย่างเดียว ครัวเขียนใบเบิกแล้วพนักงานส่งคำตอบ</>}
-        visual={<AgentDesk step="one" />}
-      />
-      <Explain
-        id="16-003"
-        section="Opening"
-        title={<>คำถามเดียว สองเรื่อง</>}
-        body={<>ถามอากาศกรุงเทพฯ กับ 123 × 45 ในประโยคเดียว ต้องมีบัตรใบที่สองที่ครัวยังไม่เคยเห็น</>}
-        visual={<AgentDesk step="two" />}
+        title={<>Part 15: บัตรใบเดียว</>}
+        body={<>ครัว (โมเดล) มีบัตรให้เบิกใบเดียวคือ <C>calculate</C> พอถามสองเรื่องในประโยคเดียว เรื่องอากาศจึงไม่มีบัตรให้เบิก</>}
+        visual={<Ask />}
       />
 
-      {/* ---------------- Topic 1: the choice ---------------- */}
-      <Topic id="16-004" section={CHOICE} topic="choice" title={<>สองบัตร: ใครเป็นคนเลือก</>} body={<>ครัวอ่านป้ายบนบัตรรายการแล้วเลือกเอง</>} visual={<AgentDesk step="two" />} />
+      {/* ---------------- Topic 1: who picks ---------------- */}
+      <Topic
+        id="16-003"
+        section={CHOICE}
+        topic="choice"
+        title={<>สองบัตร: ใครเป็นคนเลือก</>}
+        body={<>เพิ่มบัตรอีกใบ แล้วปล่อยให้ครัวเลือกเอง</>}
+        visual={<Desk step="two" />}
+      />
+      <Explain
+        id="16-004"
+        section={CHOICE}
+        phase="know"
+        title={<>ครัวอ่านป้ายแล้วเลือกเอง</>}
+        body={<>เราแค่ยื่นบัตรให้ครบ ครัวอ่าน <C>name</C> กับ <C>description</C> ของทุกใบแล้วเขียนใบเบิกเอง ไม่มี if/else ของเรา</>}
+        visual={<Desk step="pick" />}
+      />
       <Explain
         id="16-005"
         section={CHOICE}
-        phase="know"
-        title={<>ครัวเลือกเอง ไม่ใช่ if/else ของเรา</>}
-        body={<>เราแค่ยื่นบัตรให้ครบ ครัวอ่าน <C>name</C> กับ <C>description</C> แล้วเขียนใบเบิกเอง ไม่มีโค้ดเราสั่งว่าหยิบใบไหน</>}
-        visual={<AgentDesk step="choose" />}
+        phase="parts"
+        title={<>บัตรหนึ่งใบ บอกครัวสามอย่าง</>}
+        body={<><C>name</C> คือชื่อที่ครัวเขียนในใบเบิก · <C>description</C> บอกว่าเมื่อไรควรหยิบ · <C>schema</C> บอกว่าต้องส่งอะไรมาด้วย</>}
+        visual={<ToolCard />}
       />
       <Code
         id="16-006"
         section={CHOICE}
-        phase="know"
-        title={<>เพิ่มบัตรใบที่สองใน tools</>}
-        body={<>tools รับ array — เพิ่มอีกชิ้นในลิสต์ ไม่ต้องแก้ลูปของ agent</>}
+        phase="parts"
+        title={<>บัตรใบที่สอง: ห่อ getWeather ด้วย tool()</>}
+        body={<>แบบเดียวกับ <C>calculate</C> ใน Part 12 — <C>getWeather</C> กับ <C>weatherArgsSchema</C> ของเดิม ถูกห่อเป็นบัตรใบเดียว</>}
+        snippet="weatherLangchain"
+        lines={[[11, 15]]}
+      />
+      <Code
+        id="16-007"
+        section={CHOICE}
+        phase="parts"
+        title={<>ใส่ทั้งสองใบใน tools</>}
+        body={<><C>tools</C> เป็น array ของบัตร ใส่กี่ใบก็ได้ ลำดับไม่สำคัญ และลูปของ agent ไม่ต้องแก้สักบรรทัด</>}
         snippet="lesson"
         lines={[[18, 26]]}
         highlight={[[20, 20]]}
       />
       <Explain
-        id="16-007"
-        section={CHOICE}
-        phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของการให้เลือก</>}
-        body={<>รายการบัตร สามอย่างบนบัตร โค้ดของมัน และคำใบ้ที่เราเขียนได้</>}
-        visual={<Stack steps={['1 รายการ tools', '2 สามอย่างบนบัตร', '3 โค้ดของบัตร', '4 คำใบ้']} />}
-      />
-      <Explain
         id="16-008"
         section={CHOICE}
         phase="parts"
-        title={<>ชิ้นที่ 1: tools คือรายการบัตร</>}
-        body={<>array ของบัตรที่ได้จาก <C>tool()</C> (LangChain เรียก StructuredTool) ลำดับไม่สำคัญ ใส่กี่ตัวก็ได้</>}
-        visual={<AgentDesk step="list" />}
+        title={<>systemPrompt เป็นแค่คำใบ้</>}
+        body={<>เขียน "ใช้ get_weather เมื่อถามอากาศ" ไว้ได้ แต่ตัวเลือกจริงคือบัตรใน <C>tools</C> — ไม่มีบัตร ข้อความก็เรียกไม่ได้</>}
+        visual={<Desk step="hint" />}
       />
-      <Explain
+      <Output
         id="16-009"
         section={CHOICE}
-        phase="parts"
-        title={<>ชิ้นที่ 2: บัตรหนึ่งใบบอกสามอย่าง</>}
-        body={<><C>name</C> ให้ครัวเรียก <C>description</C> บอกว่าเมื่อไรควรใช้ <C>schema</C> บอกว่าต้องส่งอะไร สามอย่างนี้คือสิ่งที่โมเดลอ่าน</>}
-        visual={<ToolCard />}
-      />
-      <Code
-        id="16-010"
-        section={CHOICE}
-        phase="parts"
-        title={<>ชิ้นที่ 3: สามอย่างนั้นอยู่ในโค้ด</>}
-        body={<><C>{'tool(getWeather, { … })'}</C> หนึ่งบัตร หนึ่งก้อน</>}
-        snippet="weatherLangchain"
-        lines={[[11, 15]]}
-      />
-      <Explain
-        id="16-011"
-        section={CHOICE}
-        phase="parts"
-        title={<>ชิ้นที่ 4: systemPrompt เป็นคำใบ้</>}
-        body={<>เราเขียน "ใช้ get_weather เมื่อถามอากาศ" ได้ แต่ตัวเลือกจริงคือบัตรใน <C>tools</C> ไม่ใช่ข้อความใน prompt</>}
-        visual={<AgentDesk step="hint" />}
-      />
-      <Output
-        id="16-012"
-        section={CHOICE}
         phase="example"
-        title={<>ผลจริง: สองใบเบิกในรอบเดียว</>}
-        body={<>ถามสองเรื่อง ครัวเขียนสองใบ ใบละ tool พร้อม args ของมัน</>}
-        notice={<>ผลรันจริง รวมบรรทัดให้สั้นลง (…)</>}
+        title={<>ของจริง: สองใบเบิกในรอบเดียว</>}
+        body={<>ถามสองเรื่องในประโยคเดียว ครัวเขียนสองใบในเที่ยวเดียว ใบละ tool พร้อม args ของมัน</>}
         snippet="toolCalls"
       />
-      <Explain
-        id="16-013"
-        section={CHOICE}
-        phase="watchout"
-        title={<>ต่อไป: บัตรที่ทำให้ tool ไม่ทำงาน</>}
-        body={<>สองจุด: ตั้งชื่อซ้ำ กับหยิบบัตรดิบมาใส่ — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
       <Error
-        id="16-014"
+        id="16-010"
         section={CHOICE}
         phase="watchout"
-        title={<>ชื่อ tool ซ้ำ: ใบใหม่หายเงียบ ๆ</>}
-        symptom={<>ได้ค่าเดิมจากบัตรใบเก่า ไม่มี error</>}
-        cause={<>ก๊อปบัตรเดิมมาเป็นใบใหม่แล้วไม่เปลี่ยนชื่อ ตัวแรกชนะ</>}
-        fix={<>ตั้งชื่อให้ต่างกัน</>}
-        visual={<AgentDesk step="dupe" />}
+        title={<>ชื่อ tool ซ้ำ: ใบใหม่หายเงียบ</>}
+        symptom={<>ได้คำตอบจากบัตรใบแรก ไม่มี error</>}
+        cause={<>ก๊อปบัตรเดิมมาเป็นใบใหม่ ไม่ได้เปลี่ยน <C>name</C> — ตัวแรกชนะ</>}
+        fix={<>ให้ <C>name</C> ต่างกันทุกใบ</>}
+        visual={<Desk step="dupe" />}
       />
       <Output
-        id="16-015"
+        id="16-011"
         section={CHOICE}
         phase="watchout"
-        title={<>ของจริง: บัตรใบใหม่สั่ง 99 ได้ 33</>}
-        body={<>ไม่มี error ให้เห็น ใบส่งของตอบค่าเดิมจากบัตรใบแรก</>}
+        title={<>ของจริง: ไม่มี error สักบรรทัด</>}
+        body={<>ถามอากาศ ได้ 33°C จากบัตรใบแรก บัตรใบที่สองที่ชื่อซ้ำไม่ถูกเรียกเลย</>}
         snippet="dupe"
       />
       <Error
-        id="16-016"
+        id="16-012"
         section={CHOICE}
         phase="watchout"
-        title={<>บัตรแบบดิบ (รูปแบบ Part 4)</>}
-        symptom={<><C>[tool] Error: … is not a valid tool</C></>}
+        title={<>ใส่บัตรดิบจาก Part 4</>}
+        symptom={<>Error: get_weather is not a valid tool</>}
         cause={<><C>weather.tool.ts</C> เป็นบัตรดิบ ไม่ใช่ StructuredTool</>}
-        fix={<>import จาก <C>src/tools/weather.langchain.ts</C></>}
-        visual={<AgentDesk step="raw" />}
+        fix={<>ใช้ <C>weatherTool</C> จาก <C>weather.langchain.ts</C></>}
+        visual={<Desk step="raw" />}
       />
       <Output
-        id="16-017"
+        id="16-013"
         section={CHOICE}
         phase="watchout"
         title={<>ของจริง: ใบส่งของที่เป็น error</>}
-        body={<>agent ไม่ crash แต่ตอบว่าไม่มีข้อมูลอากาศ แล้วขอโทษ</>}
-        notice={<>ตัดท้ายคำตอบออก (…)</>}
+        body={<>agent ไม่ crash — ครัวอ่าน error แล้วตอบว่าไม่มีข้อมูลอากาศ พร้อมขอโทษ</>}
         snippet="rawTool"
       />
 
-      {/* ---------------- Topic 2: the trace ---------------- */}
-      <Topic id="16-018" section={TRACE} topic="trace" title={<>อ่านร่องรอย: result.messages</>} body={<>พนักงานเก็บทุกใบของรอบไว้ให้ดู</>} visual={<Trace step="answer" />} />
+      {/* ---------------- Topic 2: reading the trace ---------------- */}
+      <Topic
+        id="16-014"
+        section={TRACE}
+        topic="trace"
+        title={<>อ่านร่องรอย: result.messages</>}
+        body={<>ทุกใบของรอบอยู่ในมือ ไม่ต้องเดาว่า agent ทำอะไร</>}
+        visual={<Trace />}
+      />
       <Explain
-        id="16-019"
+        id="16-015"
         section={TRACE}
         phase="know"
-        title={<>หนึ่งรอบ มีหลายใบ</>}
-        body={<>ai ใบเดียวถือ tool_calls สองใบ ครัวจึงสั่งสองอย่างในเที่ยวเดียว</>}
-        visual={<Trace step="answer" highlight="calls" />}
+        title={<>หนึ่งรอบมีห้าใบ</>}
+        body={<>human → ai ที่เขียนสองใบเบิก → tool สองใบ → ai ที่รวมเป็นคำตอบ: สอง tool ในเที่ยวเดียว</>}
+        visual={<Trace highlight="calls" />}
       />
       <Explain
-        id="16-020"
+        id="16-016"
         section={TRACE}
         phase="know"
-        title={<>แล้วครัวก็ตอบกลับมาสองใบ</>}
-        body={<>ใบส่งของสองใบตามลำดับของใบเบิก แล้ว ai ใบสุดท้ายรวมผลเป็นคำตอบเดียว</>}
-        visual={<Trace step="answer" highlight="result" />}
+        title={<>ai ที่ขอ tool ยังไม่มีข้อความ</>}
+        body={<>ใบนั้นมีแต่ <C>tool_calls</C> — <C>text</C> จึงว่าง พิมพ์ออกมาเป็นบรรทัดว่าง ไม่ใช่บั๊ก</>}
+        visual={<Trace highlight="empty" />}
       />
       <Explain
-        id="16-021"
+        id="16-017"
         section={TRACE}
         phase="parts"
-        title={<>ต่อไป: 3 อย่างที่ต้องอ่านให้ออก</>}
-        body={<><C>result.messages</C> ที่รู้จาก Part 15, <C>message.text</C> ที่ว่าง และการเช็กก่อนอ่าน <C>tool_calls</C></>}
-        visual={<Stack steps={['1 result.messages', '2 message.text', '3 เช็กก่อนอ่าน']} />}
-      />
-      <Explain
-        id="16-022"
-        section={TRACE}
-        phase="parts"
-        title={<>ชิ้นที่ 1: จาก Part 15 ทุกใบอยู่ใน result.messages</>}
-        body={<><C>type</C> บอกว่าของใคร คำตอบคือใบสุดท้าย ที่ใหม่คือหนึ่งรอบมีสอง <C>tool_calls</C></>}
-        visual={<Trace step="answer" highlight="all" />}
-      />
-      <Explain
-        id="16-023"
-        section={TRACE}
-        phase="parts"
-        title={<>ชิ้นที่ 2: ai ที่ขอ tool ไม่มีข้อความ</>}
-        body={<>ใบนั้นยังไม่ใช่คำตอบ มีแต่ tool_calls จึงพิมพ์ออกมาเป็นบรรทัดว่าง ไม่ใช่บั๊ก</>}
-        visual={<Trace step="answer" highlight="empty" />}
+        title={<>ทุกใบมี type บอกว่าเป็นของใคร</>}
+        body={<>รอบนี้มีสามค่า: human, ai, tool — อยากรู้ว่าเบิกอะไร ให้เลือกใบ ai แล้วอ่าน <C>tool_calls</C></>}
+        visual={<Trace highlight="type" />}
       />
       <Code
-        id="16-024"
+        id="16-018"
         section={TRACE}
         phase="parts"
-        title={<>ชิ้นที่ 3: เช็กก่อนอ่าน tool_calls</>}
-        body={<><C>AIMessage.isInstance(message)</C> ถามว่าใบนี้เป็น ai ไหม แล้วจึงอ่าน <C>tool_calls?.length</C> ไม่ใช่ทุกใบมี</>}
+        title={<>เช็กก่อนอ่าน tool_calls</>}
+        body={<><C>AIMessage.isInstance</C> ถามว่าใบนี้เป็น ai ไหม แล้วจึงอ่าน <C>tool_calls?.length</C> — ใบ human กับ tool ไม่มีช่องนี้</>}
         snippet="lesson"
         lines={[[37, 45]]}
         highlight={[[38, 38]]}
       />
       <Example
-        id="16-025"
+        id="16-019"
         section={TRACE}
         phase="example"
-        title={<>ร่องรอยของจริงทั้ง 5 ใบ</>}
-        body={<>ลูปเดียวพิมพ์ทุกใบ: ประเภท แล้วข้อความ</>}
+        title={<>ร่องรอยของจริงทั้งห้าใบ</>}
+        body={<>ลูปเดียวพิมพ์ <C>type</C> กับ <C>text</C> ของทุกใบ: ใบ ai ว่าง ใบ tool เป็น JSON</>}
         snippet="trace"
         lines={[[37, 38], [48, 48]]}
-        notice={<>ตัด final: กับบางส่วนของ JSON (…)</>}
-      />
-      <Explain
-        id="16-026"
-        section={TRACE}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่อ่านร่องรอยพลาด</>}
-        body={<>จุดเดียว: อ่าน tool_calls จากใบสุดท้าย — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        notice={<>ผลรันจริง: บรรทัด tool calls: อยู่สไลด์ก่อน และตัดท้าย JSON (…)</>}
       />
       <Error
-        id="16-027"
+        id="16-020"
         section={TRACE}
         phase="watchout"
-        title={<>อ่าน tool_calls จากใบสุดท้าย: ว่าง</>}
+        title={<>อ่าน tool_calls จากใบสุดท้าย</>}
         symptom={<>ได้ <C>[]</C> ว่างเปล่า</>}
-        cause={<>ใบสุดท้ายคือคำตอบ ไม่ใช่ใบเบิก</>}
+        cause={<>ใบสุดท้ายคือคำตอบ ไม่มี <C>tool_calls</C></>}
         fix={<>วนทุกใบใน <C>result.messages</C></>}
-        visual={<Trace step="answer" highlight="last" />}
+        visual={<Trace highlight="last" />}
       />
       <Output
-        id="16-028"
+        id="16-021"
         section={TRACE}
         phase="watchout"
-        title={<>ของจริง: ใบสุดท้ายไม่มี tool_calls</>}
-        body={<>อ่าน <C>tool_calls</C> จากใบสุดท้าย ได้ <C>[]</C> ทั้งที่รอบนี้มีสองใบเบิก</>}
+        title={<>ของจริง: ใบสุดท้ายว่าง</>}
+        body={<>รอบนี้มีสองใบเบิก แต่ <C>tool_calls</C> ของใบสุดท้ายได้ <C>[]</C> เพราะใบสุดท้ายคือคำตอบ</>}
         snippet="readTrace"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="16-029"
+        id="16-022"
         section="Closing"
         title={<>ใครเขียนอะไร</>}
         left={<><B>เราเขียน</B>: <C>model</C>, <C>tools</C>, <C>systemPrompt</C></>}
-        right={<><B>โมเดลเลือก</B>: ใบเบิกกี่ใบ ใบไหน</>}
-        takeaway={<>ป้ายชัด และชื่อไม่ซ้ำ โมเดลเลือกถูก</>}
+        right={<><B>ครัวเลือก</B>: จะเบิกใบไหน กี่ใบ</>}
+        takeaway={<>ป้ายบนบัตรชัด และ <C>name</C> ไม่ซ้ำ ครัวจึงเลือกถูก</>}
       />
       <Summary
-        id="16-030"
+        id="16-023"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>ใส่ tools หลายตัวใน agent ตัวเดียว</>,
-          <>บอกได้ว่าครัวเลือกจาก <C>name</C>, <C>description</C>, <C>schema</C></>,
-          <>อ่าน <C>result.messages</C> แล้วบอกว่า agent เรียก tool อะไรไปบ้าง</>,
-        ]}
-      />
-      <Summary
-        id="16-031"
-        section="Closing"
-        title={<>ต่อจากนี้</>}
-        items={[
-          <>รู้ว่าทำไม tool ไม่ถูกเรียก: ชื่อซ้ำ หรือบัตรดิบ</>,
-          <>ใบสุดท้ายคือคำตอบ ไม่มี tool_calls</>,
+          <>ใส่ <C>tools</C> หลายใบใน agent ตัวเดียว</>,
+          <>อ่าน <C>result.messages</C> ว่าเรียก tool อะไรไปบ้าง</>,
           <>ต่อไป Part 17: ให้ agent ตอบเป็น object ตาม schema</>,
         ]}
       />
       <Sources
-        id="16-032"
+        id="16-024"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

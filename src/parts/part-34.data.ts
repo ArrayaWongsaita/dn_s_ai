@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "langgraph-basic",
   "title": "สร้างกราฟแรกด้วย LangGraph",
   "language": "th",
-  "slideCount": 31
+  "slideCount": 26
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'graph', section: 'กราฟ: state + node + edge', title: 'กราฟ: state + node + edge', components: ['state', 'node', 'edge'] },
-    { id: 'build', section: 'ประกอบกราฟ: StateGraph → compile', title: 'ประกอบกราฟ: StateGraph → compile', components: ['StateSchema', 'StateGraph', 'addNode', 'addEdge', 'compile'] },
+    { id: 'graph', section: 'กราฟ: state + node + edge', title: 'กราฟ: state + node + edge', components: ['state', 'node', 'edge', 'StateSchema'] },
+    { id: 'build', section: 'ประกอบกราฟ: StateGraph → compile', title: 'ประกอบกราฟ: StateGraph → compile', components: ['StateGraph', 'addNode', 'addEdge', 'compile'] },
     { id: 'run', section: 'รันกราฟ: invoke', title: 'รันกราฟ: invoke', components: ['invoke', 'state สุดท้าย'] },
   ],
 };

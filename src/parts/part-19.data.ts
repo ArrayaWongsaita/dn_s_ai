@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "agent-memory",
   "title": "ให้ agent จำบทสนทนา",
   "language": "th",
-  "slideCount": 27
+  "slideCount": 25
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'store', section: 'checkpointer: ลิ้นชักเก็บ state', title: 'checkpointer: ลิ้นชักเก็บ state', components: ['checkpointer', 'MemorySaver'] },
-    { id: 'key', section: 'thread_id: เลขโต๊ะของบทสนทนา', title: 'thread_id: เลขโต๊ะของบทสนทนา', components: ['config', 'thread_id'] },
+    { id: 'key', section: 'thread_id: เลขโต๊ะของบทสนทนา', title: 'thread_id: เลขโต๊ะของบทสนทนา', components: ['config', 'configurable', 'thread_id'] },
   ],
 };
 

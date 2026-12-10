@@ -1,11 +1,19 @@
-// Part 47's drawing: the graph's stations walk the order file, and whatever the graph sends out
-// falls down the line into our code's answer bowl. What falls depends on the stream mode:
-// note cards per station (`updates`), whole-file cards (`values`), the kitchen's words (`messages`).
+// Part 47's drawings. One graph walks the order file through two stations; what the stream
+// sends out falls into the answer bowl below. StreamDesk shows the cards `updates` and `values`
+// send (one card per station, or the whole file each step); QuietDesk shows the probe graph where
+// a station returns {} and `values` has nothing to send; TokenDesk shows the kitchen's words
+// arriving as chunks while the station only calls `llm.invoke`.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchEllipse, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
+
+const CARD_X = 158;
+const CARD_W = 290;
+const CARD_H = 28;
+const CARD_Y = [160, 196, 232];
+const BOWL_TOP = 268;
 
 function T(props: {
   x: number;
@@ -34,126 +42,35 @@ function T(props: {
   );
 }
 
-export type StreamStep = 'invoke' | 'updates' | 'values' | 'messages' | 'both';
-
-export type StreamMark =
-  | 'note'
-  | 'loop'
-  | 'key'
-  | 'file'
-  | 'input'
-  | 'missing'
-  | 'words'
-  | 'recall'
-  | 'danger'
-  | 'silent';
-
-type Station = { name: string; lit?: boolean };
-
-const CARD_X = 170;
-const CARD_W = 292;
-const CARD_H = 26;
-const CARD_Y = [156, 190, 224];
-const BOWL_TOP = 268;
-const FILE_W = 396;
-
-/** The station boxes of lesson 52 (two stations) or of the probe graph (increment → log → describe). */
-function Graph({ stations, mark }: { stations: Station[]; mark?: StreamMark }) {
-  const n = stations.length;
-  const boxW = n === 2 ? 190 : 130;
-  const gap = n === 2 ? 16 : 12;
+/** A card on the stream: an optional tag on the left (the station) and its value on the right. */
+function Card({ y, tag, value, lit, h = CARD_H }: { y: number; tag?: string; value: string; lit?: boolean; h?: number }) {
   const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  let x = 12;
-  return (
-    <g>
-      <SketchArrow seedKey="sd/in" x1={2} y1={44} x2={9} y2={44} stroke={MUTED} strokeWidth={1.6} />
-      {stations.map((station, index) => {
-        const lit = station.lit === true;
-        const wrong = mark === 'missing' && station.name === 'log';
-        const cx = x;
-        x += boxW + gap;
-        return (
-          <g key={station.name}>
-            <SketchRect
-              seedKey={`sd/box/${station.name}`}
-              x={cx}
-              y={20}
-              w={boxW}
-              h={48}
-              rounded
-              stroke={wrong ? danger : lit ? accent : INK}
-              strokeWidth={wrong || lit ? 2.6 : 1.6}
-              fill={lit ? accent : wrong ? danger : undefined}
-              fillOpacity={wrong ? 0.1 : undefined}
-            />
-            <T x={cx + boxW / 2} y={44} mono weight={lit || wrong ? 600 : undefined} fill={wrong ? danger : INK}>
-              {station.name}
-            </T>
-            {index < n - 1 ? (
-              <SketchArrow
-                seedKey={`sd/arrow/${index}`}
-                x1={cx + boxW + 2}
-                y1={44}
-                x2={cx + boxW + gap - 2}
-                y2={44}
-                stroke={INK}
-                strokeWidth={1.6}
-              />
-            ) : null}
-          </g>
-        );
-      })}
-      <SketchArrow seedKey="sd/end" x1={x - gap + 2} y1={44} x2={x + 10} y2={44} stroke={MUTED} strokeWidth={1.6} />
-    </g>
-  );
-}
-
-/** One card on the line: an optional tag on the left (the station or the mode) and its value on the right. */
-function Card({
-  y,
-  tag,
-  value,
-  lit,
-  danger,
-  ghost,
-  mono = true,
-}: {
-  y: number;
-  tag?: string;
-  value: string;
-  lit?: boolean;
-  danger?: boolean;
-  ghost?: boolean;
-  mono?: boolean;
-}) {
-  const stroke = danger ? roleColour('danger') : lit ? roleColour('accent') : ghost ? MUTED : INK;
+  const stroke = lit ? accent : INK;
   return (
     <g>
       <SketchRect
-        seedKey={`sd/card/${y}`}
+        seedKey={`sd/card/${tag ?? ''}/${value}/${y}`}
         x={CARD_X}
         y={y}
         w={CARD_W}
-        h={CARD_H}
+        h={h}
         rounded
         stroke={stroke}
-        strokeWidth={lit || danger ? 2.4 : 1.4}
-        fill={lit ? roleColour('accent') : undefined}
+        strokeWidth={lit ? 2.4 : 1.4}
+        fill={lit ? accent : undefined}
         fillOpacity={lit ? 0.12 : undefined}
-        dashed={ghost}
       />
       {tag ? (
-        <T x={CARD_X + 12} y={y + CARD_H / 2} anchor="start" mono fill={lit ? roleColour('accent') : MUTED}>
+        <T x={CARD_X + 10} y={y + h / 2} anchor="start" size={16} mono fill={lit ? accent : MUTED}>
           {tag}
         </T>
       ) : null}
       <T
-        x={tag ? CARD_X + CARD_W - 12 : CARD_X + 12}
-        y={y + CARD_H / 2}
+        x={tag ? CARD_X + CARD_W - 10 : CARD_X + 10}
+        y={y + h / 2}
         anchor={tag ? 'end' : 'start'}
-        mono={mono}
-        fill={danger ? roleColour('danger') : INK}
+        size={16}
+        mono
       >
         {value}
       </T>
@@ -161,7 +78,7 @@ function Card({
   );
 }
 
-/** The file card under the stations: what the order file holds right now. */
+/** The order file under the stations: the state the graph carries. */
 function FileCard({ count, lit }: { count: string; lit?: boolean }) {
   const accent = roleColour('accent');
   return (
@@ -169,293 +86,316 @@ function FileCard({ count, lit }: { count: string; lit?: boolean }) {
       <SketchRect
         seedKey="sd/file"
         x={12}
-        y={76}
-        w={FILE_W}
-        h={64}
+        y={84}
+        w={300}
+        h={58}
         rounded
         stroke={lit ? accent : INK}
-        strokeWidth={lit ? 2.4 : 1.6}
+        strokeWidth={lit ? 2.6 : 1.6}
       />
-      <T x={24} y={97} anchor="start" fill={lit ? accent : MUTED}>
+      <T x={24} y={104} anchor="start" size={16} fill={lit ? accent : MUTED}>
         แฟ้มออเดอร์
       </T>
-      <T x={24} y={127} anchor="start" mono>
+      <T x={24} y={130} anchor="start" size={16} mono>
         {`count ${count} · label ''`}
       </T>
     </g>
   );
 }
 
-function Bowl({ silent }: { silent?: boolean }) {
+/** The bowl the answer of Part 6/13 pours into: what the graph sends lands here. */
+function Bowl() {
   const accent = roleColour('accent');
   return (
     <g>
       <SketchPath
         seedKey="sd/bowl"
-        d={`M 142 ${BOWL_TOP - 2} C 150 ${BOWL_TOP + 40} 222 ${BOWL_TOP + 66} 306 ${BOWL_TOP + 66} C 390 ${BOWL_TOP + 66} 462 ${BOWL_TOP + 40} 470 ${BOWL_TOP - 2}`}
-        stroke={silent ? MUTED : INK}
+        d={`M 132 ${BOWL_TOP} C 140 ${BOWL_TOP + 32} 214 ${BOWL_TOP + 48} 292 ${BOWL_TOP + 48} C 370 ${BOWL_TOP + 48} 444 ${BOWL_TOP + 32} 452 ${BOWL_TOP}`}
+        stroke={INK}
         strokeWidth={1.8}
       />
-      <SketchLine
-        seedKey="sd/rim"
-        x1={148}
-        y1={BOWL_TOP}
-        x2={464}
-        y2={BOWL_TOP}
-        stroke={silent ? MUTED : accent}
-        strokeWidth={2}
-      />
-      <T x={306} y={BOWL_TOP + 30} fill={MUTED} weight={600}>
+      <SketchLine seedKey="sd/rim" x1={134} y1={BOWL_TOP} x2={450} y2={BOWL_TOP} stroke={accent} strokeWidth={2} />
+      <T x={292} y={BOWL_TOP + 28} size={16} fill={MUTED} weight={600}>
         ชามคำตอบ
       </T>
     </g>
   );
 }
 
-export function StreamDesk({ step, highlight }: { step: StreamStep; highlight?: StreamMark }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-
-  const messages = step === 'messages';
-  const showChat = messages && highlight !== 'silent';
-  const invoke = step === 'invoke';
-  const values = step === 'values';
-  const both = step === 'both';
-  const missing = highlight === 'missing';
-  const silent = highlight === 'silent';
-
-  const stations: Station[] = missing
-    ? [{ name: 'increment' }, { name: 'log' }, { name: 'describe' }]
-    : [{ name: 'increment', lit: highlight === 'note' }, { name: 'describe' }];
-
-  // the line: lit when the loop is what the slide is about, dashed when nothing arrives per step
-  const wireLit = highlight === 'loop';
-  const wireDashed = invoke || silent;
-  const wireY1 = showChat ? 100 : 140;
-
+/** The stream line from the graph down into the bowl. */
+function Wire({ dashed }: { dashed?: boolean }) {
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 344"
-      role="img"
-      aria-label="กราฟเดินแฟ้มออเดอร์ผ่านสถานี แล้วส่งสิ่งต่าง ๆ ลงมาที่ชามคำตอบของโค้ดเรา"
-      fontFamily="var(--rs-font)"
-    >
-      {showChat ? (
-        <g>
-          <SketchRect seedKey="sd/chat" x={12} y={14} w={396} h={82} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={210} y={34} mono weight={700}>
-            chat
-          </T>
-          <SketchRect
-            seedKey="sd/kitchen"
-            x={38}
-            y={50}
-            w={344}
-            h={34}
-            rounded
-            dashed
-            stroke={highlight === 'words' ? accent : MUTED}
-            strokeWidth={highlight === 'words' ? 2.4 : 1.4}
-            fill={highlight === 'words' ? accent : undefined}
-            fillOpacity={highlight === 'words' ? 0.12 : undefined}
-          />
-          <T x={210} y={67} fill={highlight === 'words' ? accent : INK} weight={highlight === 'words' ? 600 : undefined}>
-            ครัว (llm.invoke)
-          </T>
-        </g>
-      ) : (
-        <>
-          <Graph stations={stations} mark={missing ? 'missing' : undefined} />
-          <FileCard count={missing ? '1' : '0'} lit={highlight === 'file'} />
-        </>
-      )}
-
-      {/* the line from the graph down to the bowl */}
+    <g>
       <SketchLine
         seedKey="sd/wire"
-        x1={150}
-        y1={wireY1}
-        x2={150}
-        y2={BOWL_TOP - 4}
-        stroke={wireLit ? accent : MUTED}
-        strokeWidth={wireLit ? 2.8 : 1.6}
-        dashed={wireDashed}
+        x1={140}
+        y1={144}
+        x2={140}
+        y2={BOWL_TOP - 10}
+        stroke={dashed ? MUTED : INK}
+        strokeWidth={1.6}
+        dashed={dashed}
       />
       <SketchArrow
         seedKey="sd/wire/end"
-        x1={150}
-        y1={BOWL_TOP - 10}
-        x2={150}
-        y2={BOWL_TOP + 2}
-        stroke={wireLit ? accent : MUTED}
-        strokeWidth={wireLit ? 2.8 : 1.6}
-        dashed={wireDashed}
+        x1={140}
+        y1={BOWL_TOP - 16}
+        x2={140}
+        y2={BOWL_TOP - 1}
+        stroke={dashed ? MUTED : INK}
+        strokeWidth={1.6}
+        dashed={dashed}
       />
+    </g>
+  );
+}
 
-      {/* what arrived */}
-      {invoke ? (
-        <>
-          <T x={CARD_X + 6} y={208} anchor="start" fill={MUTED}>
-            ผลลัพธ์
+/** The two stations of lesson 52, in the same place on every slide of the Part. */
+function Graph({ lit }: { lit?: boolean }) {
+  const accent = roleColour('accent');
+  const station = (x: number, name: string, on: boolean) => (
+    <g>
+      <SketchRect
+        seedKey={`sd/station/${name}`}
+        x={x}
+        y={18}
+        w={140}
+        h={48}
+        rounded
+        stroke={on ? accent : INK}
+        strokeWidth={on ? 2.6 : 1.6}
+        fill={on ? accent : undefined}
+        fillOpacity={on ? 0.1 : undefined}
+      />
+      <T x={x + 70} y={42} size={17} mono weight={on ? 600 : undefined}>
+        {name}
+      </T>
+    </g>
+  );
+  return (
+    <g>
+      <SketchEllipse seedKey="sd/start" cx={42} cy={42} w={54} h={26} stroke={INK} strokeWidth={1.5} />
+      <T x={42} y={42} size={16} mono>
+        START
+      </T>
+      <SketchArrow seedKey="sd/a1" x1={70} y1={42} x2={79} y2={42} stroke={INK} strokeWidth={1.4} />
+      {station(80, 'increment', lit === true)}
+      <SketchArrow seedKey="sd/a2" x1={220} y1={42} x2={233} y2={42} stroke={INK} strokeWidth={1.4} />
+      {station(234, 'describe', false)}
+      <SketchArrow seedKey="sd/a3" x1={374} y1={42} x2={385} y2={42} stroke={INK} strokeWidth={1.4} />
+      <SketchEllipse seedKey="sd/end" cx={411} cy={42} w={48} h={26} stroke={INK} strokeWidth={1.5} />
+      <T x={411} y={42} size={16} mono>
+        END
+      </T>
+    </g>
+  );
+}
+
+export type StreamVariant = 'invoke' | 'updates' | 'values';
+export type StreamMark = 'station' | 'chunk' | 'input' | 'file' | 'danger';
+
+export function StreamDesk({ variant, highlight }: { variant: StreamVariant; highlight?: StreamMark }) {
+  const bad = roleColour('danger');
+  const lit = highlight === 'station';
+  const values = variant === 'values';
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 330"
+      role="img"
+      aria-label="กราฟสองสถานี increment และ describe เขียนแฟ้มออเดอร์ แล้วส่งก้อนลงชามคำตอบ"
+      fontFamily="var(--rs-font)"
+    >
+      <Graph lit={lit} />
+      <FileCard count="0" lit={highlight === 'file'} />
+      <Wire dashed={variant === 'invoke'} />
+
+      {variant === 'invoke' ? (
+        <g>
+          <T x={CARD_X + CARD_W / 2} y={218} size={16} fill={MUTED}>
+            แฟ้มสุดท้าย
           </T>
           <Card y={CARD_Y[2]} value="count 1 · label 'นับได้ 1'" />
-        </>
+        </g>
       ) : null}
 
-      {step === 'updates' && !missing ? (
-        highlight === 'danger' ? (
-          <>
-            <Card y={CARD_Y[0]} tag="increment" value="count: 1" lit />
-            <T x={CARD_X + CARD_W / 2} y={204} mono fill={danger} weight={700}>
-              chunk.count = undefined
-            </T>
-            <SketchArrow
-              seedKey="sd/danger"
-              x1={CARD_X + CARD_W / 2}
-              y1={196}
-              x2={CARD_X + CARD_W / 2}
-              y2={CARD_Y[0] + CARD_H + 2}
-              stroke={danger}
-              strokeWidth={2}
-            />
-          </>
-        ) : (
-          <>
-            <Card y={CARD_Y[0]} tag="increment" value="count: 1" lit={highlight === 'note' || highlight === 'key'} />
-            <Card y={CARD_Y[1]} tag="describe" value="label: 'นับได้ 1'" lit={highlight === 'key'} />
-          </>
-        )
+      {variant === 'updates' && highlight !== 'danger' ? (
+        <g>
+          <Card y={CARD_Y[0]} tag="increment" value="count: 1" lit={highlight === 'chunk'} />
+          <Card y={CARD_Y[1]} tag="describe" value="label: 'นับได้ 1'" />
+        </g>
+      ) : null}
+
+      {variant === 'updates' && highlight === 'danger' ? (
+        <g>
+          <Card y={CARD_Y[0]} tag="increment" value="count: 1" />
+          <SketchRect
+            seedKey="sd/danger"
+            x={CARD_X + 12}
+            y={210}
+            w={CARD_W - 24}
+            h={26}
+            rounded
+            dashed
+            stroke={bad}
+            strokeWidth={2}
+          />
+          <T x={CARD_X + CARD_W / 2} y={223} size={16} mono fill={bad} weight={700}>
+            chunk.count = undefined
+          </T>
+          <SketchArrow
+            seedKey="sd/danger/arrow"
+            x1={CARD_X + CARD_W / 2}
+            y1={208}
+            x2={CARD_X + CARD_W / 2}
+            y2={CARD_Y[0] + CARD_H + 2}
+            stroke={bad}
+            strokeWidth={2}
+          />
+        </g>
       ) : null}
 
       {values ? (
-        missing ? (
-          <>
-            <Card y={CARD_Y[0]} value="input · count 0 · label ''" />
-            <SketchRect
-              seedKey="sd/hole"
-              x={CARD_X}
-              y={CARD_Y[1]}
-              w={CARD_W}
-              h={CARD_H}
-              rounded
-              dashed
-              stroke={danger}
-              strokeWidth={2}
-            />
-            <T x={CARD_X + CARD_W / 2} y={CARD_Y[1] + CARD_H / 2} fill={danger} weight={600}>
-              log: ไม่มีก้อน
-            </T>
-            <Card y={CARD_Y[2]} value="count 1 · label 'นับได้ 1'" />
-          </>
-        ) : (
-          <>
-            <Card y={CARD_Y[0]} value="input · count 0 · label ''" lit={highlight === 'input' || highlight === 'file'} />
-            <Card y={CARD_Y[1]} value="count 1 · label ''" lit={highlight === 'file'} />
-            <Card y={CARD_Y[2]} value="count 1 · label 'นับได้ 1'" lit={highlight === 'file'} />
-          </>
-        )
+        <g>
+          <Card y={CARD_Y[0]} value="count 0 · label ''" lit={highlight === 'input'} />
+          <Card y={CARD_Y[1]} value="count 1 · label ''" />
+          <Card y={CARD_Y[2]} value="count 1 · label 'นับได้ 1'" />
+        </g>
       ) : null}
 
-      {messages && !silent ? (
-        highlight === 'recall' ? (
-          <>
-            <g>
-              <SketchRect
-                seedKey="sd/pair"
-                x={CARD_X}
-                y={CARD_Y[0]}
-                w={CARD_W}
-                h={CARD_H}
-                rounded
-                stroke={accent}
-                strokeWidth={2.4}
-              />
-              <SketchLine
-                seedKey="sd/pair/div"
-                x1={CARD_X + 110}
-                y1={CARD_Y[0] + 4}
-                x2={CARD_X + 110}
-                y2={CARD_Y[0] + CARD_H - 4}
-                stroke={MUTED}
-                strokeWidth={1.2}
-              />
-              <T x={CARD_X + 12} y={CARD_Y[0] + CARD_H / 2} anchor="start" mono fill={accent}>
-                chunk
-              </T>
-              <T x={CARD_X + 122} y={CARD_Y[0] + CARD_H / 2} anchor="start" mono>
-                metadata · chat
-              </T>
-            </g>
-            <Card y={CARD_Y[1]} tag="chat" value="text ว่าง → ข้าม" ghost />
-            <Card y={CARD_Y[2]} tag="chat" value="มีชาย" />
-          </>
-        ) : (
-          <>
-            <Card y={CARD_Y[0]} tag="chat" value="มีชาย" lit={highlight === 'words'} />
-            <Card y={CARD_Y[1]} tag="chat" value="เดินเข้า" lit={highlight === 'words'} />
-            <Card y={CARD_Y[2]} tag="chat" value="ร้านอาหาร" lit={highlight === 'words'} />
-          </>
-        )
-      ) : null}
-
-      {both ? (
-        <>
-          <Card y={CARD_Y[0]} tag="updates" value="count: 1" />
-          <Card y={CARD_Y[1]} tag="values" value="count 1" />
-          <Card y={CARD_Y[2]} tag="messages" value="มีชาย" mono={false} />
-        </>
-      ) : null}
-
-      {silent ? (
-        <>
-          <T x={CARD_X + CARD_W / 2} y={200} fill={danger} weight={700}>
-            ได้ 0 ก้อน
-          </T>
-          <T x={CARD_X + CARD_W / 2} y={226} fill={MUTED}>
-            ไม่มีครัว ไม่มีคำให้ฟัง
-          </T>
-        </>
-      ) : null}
-
-      <Bowl silent={silent} />
+      <Bowl />
     </svg>
   );
 }
 
-/** A narrow vertical flow for the "ต่อไป:" intro slides. */
-export function StreamFlow({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 340;
-  const BOX = 44;
-  const GAP = 22;
-  const H = 16 + steps.length * BOX + (steps.length - 1) * GAP;
+/** Three stations: the probe graph from ORIG-NOTES. `log` returns {} and values skips its step. */
+export function QuietDesk({ highlight }: { highlight?: 'log' }) {
   const accent = roleColour('accent');
+  const station = (x: number, name: string, on: boolean, w: number) => (
+    <g>
+      <SketchRect
+        seedKey={`qd/station/${name}`}
+        x={x}
+        y={18}
+        w={w}
+        h={48}
+        rounded
+        stroke={on ? accent : INK}
+        strokeWidth={on ? 2.6 : 1.6}
+        fill={on ? accent : undefined}
+        fillOpacity={on ? 0.1 : undefined}
+      />
+      <T x={x + w / 2} y={42} size={17} mono weight={on ? 600 : undefined}>
+        {name}
+      </T>
+    </g>
+  );
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((label, index) => {
-        const y = 8 + index * (BOX + GAP);
-        const lit = index === (highlight ?? -1);
-        return (
-          <g key={index}>
-            <SketchRect
-              seedKey={`sf/${index}`}
-              x={26}
-              y={y}
-              w={W - 52}
-              h={BOX}
-              rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.6 : 1.6}
-            />
-            <T x={W / 2} y={y + BOX / 2} weight={600} fill={lit ? accent : INK}>
-              {label}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`sf/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 330"
+      role="img"
+      aria-label="กราฟสามสถานี increment log describe ที่สถานี log คืน {} และ values ไม่ส่งก้อนของก้าวนั้น"
+      fontFamily="var(--rs-font)"
+    >
+      {station(12, 'increment', false, 136)}
+      <SketchArrow seedKey="qd/a1" x1={148} y1={42} x2={166} y2={42} stroke={INK} strokeWidth={1.5} />
+      {station(168, 'log', highlight === 'log', 124)}
+      <SketchArrow seedKey="qd/a2" x1={292} y1={42} x2={308} y2={42} stroke={INK} strokeWidth={1.5} />
+      {station(310, 'describe', false, 136)}
+
+      <FileCard count="0" />
+      <Wire />
+
+      <Card y={CARD_Y[0]} value="input · count 0 · label ''" h={26} />
+      <SketchRect
+        seedKey="qd/hole"
+        x={CARD_X}
+        y={CARD_Y[1] - 4}
+        w={CARD_W}
+        h={32}
+        rounded
+        dashed
+        stroke={accent}
+        strokeWidth={highlight === 'log' ? 2.6 : 2}
+      />
+      <T x={CARD_X + 10} y={CARD_Y[1] + 16} anchor="start" size={16} mono fill={accent} weight={600}>
+        log: ไม่มีก้อน
+      </T>
+      <Card y={CARD_Y[2]} value="count 1 · label 'นับได้ 1'" h={26} />
+
+      <Bowl />
+    </svg>
+  );
+}
+
+export function TokenDesk({ highlight }: { highlight?: 'kitchen' }) {
+  const accent = roleColour('accent');
+  const ok = roleColour('success');
+  const chips = [
+    { y: 136, text: 'เรื่อง' },
+    { y: 178, text: 'ตลก' },
+    { y: 220, text: 'สั้น ๆ:' },
+  ];
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 330"
+      role="img"
+      aria-label="สถานี chat เรียก llm.invoke ครัวพูดทีละก้อน มีป้าย chat กำกับ แล้วก้อนตกลงชามคำตอบ"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="td/chat" x={12} y={18} w={214} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={119} y={40} size={17} mono>
+        chat
+      </T>
+      <T x={119} y={66} size={16} mono fill={MUTED}>
+        llm.invoke
+      </T>
+      <SketchArrow seedKey="td/arrow" x1={228} y1={50} x2={243} y2={50} stroke={INK} strokeWidth={1.6} />
+      <SketchRect
+        seedKey="td/kitchen"
+        x={246}
+        y={18}
+        w={202}
+        h={64}
+        rounded
+        stroke={highlight === 'kitchen' ? accent : INK}
+        strokeWidth={highlight === 'kitchen' ? 2.6 : 1.8}
+        fill={highlight === 'kitchen' ? accent : undefined}
+        fillOpacity={highlight === 'kitchen' ? 0.1 : undefined}
+      />
+      <T x={347} y={50} size={18} weight={highlight === 'kitchen' ? 600 : undefined}>
+        ครัว
+      </T>
+
+      <SketchLine seedKey="td/wire" x1={347} y1={82} x2={347} y2={BOWL_TOP - 10} stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="td/wire/end" x1={347} y1={BOWL_TOP - 16} x2={347} y2={BOWL_TOP - 1} stroke={INK} strokeWidth={1.6} />
+
+      {chips.map((chip) => (
+        <g key={chip.text}>
+          <SketchRect
+            seedKey={`td/chip/${chip.y}`}
+            x={262}
+            y={chip.y}
+            w={170}
+            h={30}
+            rounded
+            stroke={ok}
+            strokeWidth={1.6}
+            fill={ok}
+            fillOpacity={0.1}
+          />
+          <T x={272} y={chip.y + 15} anchor="start" size={16} mono fill={MUTED}>
+            chat
+          </T>
+          <T x={422} y={chip.y + 15} anchor="end" size={16} mono>
+            {chip.text}
+          </T>
+        </g>
+      ))}
+
+      <Bowl />
     </svg>
   );
 }

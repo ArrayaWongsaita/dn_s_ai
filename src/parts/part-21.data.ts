@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "agent-postgres",
   "title": "จำข้ามโปรเซสด้วย Postgres",
   "language": "th",
-  "slideCount": 41
+  "slideCount": 34
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'saver', section: 'PostgresSaver: ตู้เก็บความจำหลังร้าน', title: 'PostgresSaver: ตู้เก็บความจำหลังร้าน', components: ['connection string', 'fromConnString', 'checkpointer'] },
     { id: 'setup', section: 'setup + end: เตรียมตู้และปิดตู้', title: 'setup + end: เตรียมตู้และปิดตู้', components: ['setup', '4 ตาราง', 'end'] },
-    { id: 'resume', section: 'resume: ปิดโปรเซสแล้วคุยต่อ', title: 'resume: ปิดโปรเซสแล้วคุยต่อ', components: ['saver ใหม่', 'thread_id เดิม', 'deleteThread'] },
+    { id: 'resume', section: 'resume: ปิดโปรเซสแล้วคุยต่อ', title: 'resume: ปิดโปรเซสแล้วคุยต่อ', components: ['PostgresSaver ใหม่', 'thread_id เดิม', 'deleteThread'] },
   ],
 };
 

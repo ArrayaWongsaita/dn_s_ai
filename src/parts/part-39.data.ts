@@ -13,15 +13,15 @@ export const meta: PartMeta = {
   slug: 'langgraph-send',
   title: 'แจกงานทีละใบด้วย Send',
   language: 'th',
-  slideCount: 26,
+  slideCount: 25,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'why',
-      section: 'ทำไมต้องมีใบงาน',
-      title: 'ทำไมต้องมีใบงาน',
+      section: 'ทำไมต้องมี Send',
+      title: 'ทำไมต้องมี Send',
       tagline: 'ของหลายชิ้นในแฟ้มเดียว',
       components: ['ข้อจำกัดของป้ายทางแยก', 'Send', 'fan-out / map-reduce'],
     },
@@ -29,8 +29,8 @@ export const topics: Topics = {
       id: 'ticket',
       section: 'ใบงานหนึ่งใบมีอะไร',
       title: 'ใบงานหนึ่งใบมีอะไร',
-      tagline: 'ชื่อสถานี + ของชิ้นนั้น',
-      components: ['ชื่อสถานี', 'ของบนใบ', 'ป้ายทางแยกที่คืนใบ', 'สถานีเห็นแค่ใบ'],
+      tagline: 'หนึ่งใบ = หนึ่ง Send',
+      components: ['ชื่อสถานี', 'ของบนใบ', 'ป้ายทางแยกที่คืนใบ', 'สถานีเห็นแค่ของบนใบ'],
     },
     {
       id: 'merge',

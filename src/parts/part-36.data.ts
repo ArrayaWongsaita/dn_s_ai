@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "langgraph-reducers",
   "title": "รวมค่าด้วย reducer",
   "language": "th",
-  "slideCount": 30
+  "slideCount": 27
 };
 
 export const topics: Topics = {

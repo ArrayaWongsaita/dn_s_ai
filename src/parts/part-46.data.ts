@@ -14,7 +14,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-interrupt-tools',
   title: 'หยุดกลางงาน: interrupt ใน tool',
   language: 'th',
-  slideCount: 30,
+  slideCount: 28,
 };
 
 export const topics: Topics = {
@@ -23,15 +23,15 @@ export const topics: Topics = {
       id: 'tool',
       section: 'interrupt() ในตัว tool',
       title: 'interrupt() ในตัว tool',
-      tagline: 'หยุดตอนโมเดลขอเรียก แล้วขออนุมัติกลางงาน',
-      components: ['ใบคำถาม', 'ใบตอบกลับ', 'แตกทาง', 'ToolMessage'],
+      tagline: 'หยุดเมื่อโมเดลเรียก tool เพื่อขออนุมัติ',
+      components: ['ใบคำถาม', 'ค่าที่ interrupt() คืน', 'ToolMessage'],
     },
     {
       id: 'rerun',
       section: 'resume แล้ว tool เริ่มใหม่ทั้งก้อน',
       title: 'resume แล้ว tool เริ่มใหม่ทั้งก้อน',
-      tagline: 'ผลข้างเคียงก่อน interrupt() จึงเกิดซ้ำ',
-      components: ['สามโซนในฟังก์ชัน', 'ผลข้างเคียงหลังด่าน'],
+      tagline: 'ผลข้างเคียงก่อนด่านจึงเกิดซ้ำ',
+      components: ['โค้ดก่อนด่าน', 'งานหลังด่าน'],
     },
     {
       id: 'runtime',

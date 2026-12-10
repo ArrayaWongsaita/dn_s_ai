@@ -1,4 +1,6 @@
-// Part 60's drawings: the RAG loop, the index box (vec_chunks), KNN distance bars, and the order slip (messages) that carries the context.
+// Part 60's drawings: the RAG loop with one stage swapped, the shelf (vec_chunks) that five handbook
+// cards become, the map where the question sits among those cards, and the numbered context that goes
+// into the order slip. Every number is one the lesson or a probe really printed.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
@@ -15,293 +17,459 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
       y={y}
       textAnchor={anchor}
       dominantBaseline="central"
-      fontSize={size}
+      fontSize={props.size ?? 16}
       fill={fill}
       fontWeight={weight}
-      fontFamily={mono ? 'var(--rs-mono, monospace)' : 'var(--rs-font)'}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
     >
       {children}
     </text>
   );
 }
 
-/** The four stages of RAG; the search stage is keyword in Part 59, embed + KNN here. */
-export function RagLoop({ step }: { step: 'keyword' | 'swap' }) {
+function Svg({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Opening: the loop Part 59 built, with the search stage marked        */
+/* ------------------------------------------------------------------ */
+
+export type LoopStep = 'part59' | 'swap';
+
+/** The four stages of RAG. `swap` keeps the other three faded: only the search stage changes. */
+export function RagLoop({ step }: { step: LoopStep }) {
   const accent = roleColour('accent');
-  const boxes = [
-    { x: 14, w: 86, title: 'index', sub: 'embed' },
-    { x: 112, w: 124, title: 'ค้น', sub: step === 'keyword' ? 'keyword' : 'embed + KNN' },
-    { x: 248, w: 100, title: 'ใบสั่ง', sub: 'context' },
-    { x: 360, w: 86, title: 'ตอบ', sub: 'LLM' },
+  const swapped = step === 'swap';
+  const stages = [
+    { x: 12, w: 90, title: 'เตรียมคลัง', sub: 'embed' },
+    { x: 114, w: 130, title: 'ค้น', sub: swapped ? 'embed + KNN' : 'bigram' },
+    { x: 256, w: 96, title: 'แนบการ์ด', sub: 'ใบสั่ง' },
+    { x: 364, w: 84, title: 'ตอบ', sub: 'LLM' },
   ];
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="ลูป RAG: index, ค้น, ใบสั่ง, ตอบ" fontFamily="var(--rs-font)">
-      <T x={230} y={26} weight={600}>ลูป RAG</T>
-      {boxes.map((box, index) => {
-        const lit = index === 1;
+    <Svg label="ลูป RAG สี่ขั้น: เตรียมคลัง ค้น แนบการ์ด ตอบ; ขั้นค้นเปลี่ยนจาก bigram เป็น embed + KNN">
+      <T x={230} y={58} weight={600}>
+        ลูป RAG
+      </T>
+      {stages.map((stage, index) => {
+        const search = index === 1;
+        const stroke = search && swapped ? accent : INK;
+        const faded = swapped && !search;
         return (
-          <g key={box.title}>
+          <g key={stage.title}>
             <SketchRect
-              seedKey={`rag/${index}`}
-              x={box.x}
-              y={70}
-              w={box.w}
-              h={76}
+              seedKey={`loop/${index}`}
+              x={stage.x}
+              y={100}
+              w={stage.w}
+              h={84}
               rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.8 : 1.7}
-              fill={lit ? accent : undefined}
+              stroke={stroke}
+              strokeWidth={search && swapped ? 2.8 : 1.8}
+              fill={search && swapped ? accent : undefined}
+              dashed={faded}
             />
-            <T x={box.x + box.w / 2} y={98} weight={600}>{box.title}</T>
-            <T x={box.x + box.w / 2} y={126} size={16} fill={lit ? INK : MUTED}>{box.sub}</T>
-            {index < boxes.length - 1 ? (
+            <T x={stage.x + stage.w / 2} y={128} weight={600} fill={faded ? MUTED : INK}>
+              {stage.title}
+            </T>
+            <T x={stage.x + stage.w / 2} y={160} fill={faded ? MUTED : search ? accent : INK} weight={search ? 600 : undefined}>
+              {stage.sub}
+            </T>
+            {index < stages.length - 1 ? (
               <SketchArrow
-                seedKey={`rag/arrow/${index}`}
-                x1={box.x + box.w + 3}
-                y1={108}
-                x2={boxes[index + 1]!.x - 3}
-                y2={108}
-                stroke={INK}
+                seedKey={`loop/arrow/${index}`}
+                x1={stage.x + stage.w + 3}
+                y1={142}
+                x2={stages[index + 1]!.x - 3}
+                y2={142}
+                stroke={faded ? MUTED : INK}
                 strokeWidth={1.7}
               />
             ) : null}
           </g>
         );
       })}
-      <T x={57} y={176} size={16} fill={MUTED}>ครั้งเดียว</T>
-      <T x={174} y={176} size={16} fill={MUTED}>ทุกคำถาม</T>
-      <SketchLine seedKey="rag/line" x1={30} y1={210} x2={430} y2={210} stroke={MUTED} strokeWidth={1.2} dashed />
-      <T x={230} y={246} size={16} fill={step === 'swap' ? accent : MUTED}>
-        {step === 'keyword' ? 'Part 59: ค้นด้วย keyword (bigram)' : 'เปลี่ยนเฉพาะขั้นค้น: keyword → embed + KNN'}
+      <T x={57} y={214} fill={MUTED}>
+        ครั้งเดียว
       </T>
-      <T x={230} y={282} size={16} fill={MUTED}>index เก็บครั้งเดียว · retrieve ทุกคำถาม</T>
-    </svg>
+      <T x={179} y={214} fill={MUTED}>
+        ทุกคำถาม
+      </T>
+    </Svg>
   );
 }
 
-/** The five handbook cards on the left and the five vec_chunks rows on the right. */
-export function IndexDesk({ step }: { step: 'cards' | 'rows' | 'labels' | 'danger' }) {
+/* ------------------------------------------------------------------ */
+/* Topic 1: five cards become five rows on the shelf                    */
+/* ------------------------------------------------------------------ */
+
+export type IndexStep = 'cards' | 'rows' | 'labels' | 'percard';
+
+const CARDS = [
+  { n: '1', text: 'ลาพักร้อน' },
+  { n: '2', text: 'ลาป่วย' },
+  { n: '3', text: 'ประกัน' },
+  { n: '4', text: 'เบิกเดินทาง' },
+  { n: '5', text: 'WFH' },
+];
+
+/** The handbook's five cards on the left, the vec_chunks rows they become on the right. */
+export function IndexDesk({ step }: { step: IndexStep }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const cards = ['#1 ลาพักร้อน', '#2 ลาป่วย', '#3 ประกัน', '#4 เบิกเดินทาง', '#5 ทำงานบ้าน'];
-  const rows = ['1  hr  handbook', '2  hr  handbook', '3  hr  handbook', '4  hr  handbook', '5  hr  handbook'];
-  const onlyLast = step === 'danger';
+  const written = step !== 'cards';
+  const labelled = step === 'labels';
+  const lost = step === 'percard';
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="การ์ดห้าใบกลายเป็นห้าแถวใน vec_chunks" fontFamily="var(--rs-font)">
-      <T x={12} y={24} anchor="start" weight={600}>การ์ด 5 ใบ</T>
-      <T x={448} y={24} anchor="end" weight={600}>
-        {onlyLast ? 'vec_chunks: 1 แถว' : step === 'cards' ? 'vec_chunks: รอ embed' : 'vec_chunks: 5 แถว'}
+    <Svg label="การ์ดคู่มือ 5 ใบถูก embed เป็น 5 แถวใน vec_chunks; แถวหนึ่งมี rowid, vector 1,024 ตัว, ข้อความ และป้าย source/category">
+      <T x={12} y={22} anchor="start" weight={600}>
+        คู่มือ 5 ใบ
       </T>
-      {cards.map((card, index) => {
-        const y = 50 + index * 42;
-        const lit = index === 0 && step === 'rows';
-        const bad = onlyLast && index === 4;
-        const dim = onlyLast && index !== 4;
+      <T x={448} y={22} anchor="end" weight={600} mono>
+        vec_chunks
+      </T>
+      {written ? (
+        <T x={302} y={40} anchor="start" mono fill={MUTED}>
+          1024 · ข้อความ
+        </T>
+      ) : null}
+
+      {CARDS.map((card, index) => {
+        const y = 58 + index * 40;
+        const onlyRow = lost && index === 4;
+        const rowGone = lost && index !== 4;
         return (
-          <g key={card}>
+          <g key={card.n}>
+            <SketchRect seedKey={`idx/card/${index}`} x={12} y={y} w={180} h={32} rounded stroke={INK} strokeWidth={1.6} />
+            <T x={26} y={y + 16} anchor="start">
+              {`${card.n} ${card.text}`}
+            </T>
             <SketchRect
-              seedKey={`idx/card/${index}`}
-              x={12}
+              seedKey={`idx/row/${index}`}
+              x={268}
               y={y}
-              w={170}
-              h={34}
-              rounded
-              stroke={bad ? danger : lit ? accent : dim ? MUTED : INK}
-              strokeWidth={bad || lit ? 2.6 : 1.5}
-              fill={bad ? danger : lit ? accent : undefined}
-              dashed={dim}
+              w={180}
+              h={32}
+              stroke={onlyRow ? danger : rowGone ? MUTED : !written ? MUTED : labelled ? accent : INK}
+              strokeWidth={onlyRow ? 2.6 : labelled ? 2.2 : written ? 1.6 : 1.2}
+              dashed={!written || rowGone}
             />
-            <T x={24} y={y + 17} anchor="start" size={16} fill={dim ? MUTED : INK}>{card}</T>
-            {onlyLast && index !== 4 ? <T x={174} y={y + 17} anchor="end" size={16} fill={MUTED}>✗</T> : null}
+            {written && !rowGone ? (
+              <>
+                <T x={282} y={y + 16} anchor="start" mono fill={onlyRow ? danger : INK}>
+                  {card.n}
+                </T>
+                <T x={302} y={y + 16} anchor="start" mono fill={onlyRow ? danger : MUTED}>
+                  1024
+                </T>
+                <T x={346} y={y + 16} anchor="start" fill={onlyRow ? danger : INK}>
+                  {card.text}
+                </T>
+              </>
+            ) : null}
+            {rowGone ? (
+              <T x={438} y={y + 16} anchor="end" fill={MUTED}>
+                ✗
+              </T>
+            ) : null}
           </g>
         );
       })}
-      {cards.map((_, index) => {
-        const y = 50 + index * 42;
-        const lit = index === 0 && step === 'rows';
-        const labelLit = step === 'labels';
-        const dim = onlyLast && index !== 4;
-        const bad = onlyLast && index === 4;
+
+      {written ? (
+        <>
+          <SketchArrow seedKey="idx/embed" x1={198} y1={148} x2={264} y2={148} stroke={INK} strokeWidth={1.8} />
+          <T x={231} y={126} mono fill={MUTED}>
+            embed
+          </T>
+        </>
+      ) : null}
+
+      {!written ? (
+        <T x={358} y={278} fill={MUTED}>
+          ยังไม่มีแถว
+        </T>
+      ) : null}
+      {labelled ? (
+        <>
+          <T x={448} y={278} anchor="end" fill={accent} weight={600}>
+            source: employee-handbook.md
+          </T>
+          <T x={448} y={302} anchor="end" fill={accent} weight={600}>
+            category: hr
+          </T>
+        </>
+      ) : null}
+      {lost ? (
+        <T x={448} y={278} anchor="end" fill={danger} weight={600}>
+          ลบทุกครั้ง → เหลือใบสุดท้าย
+        </T>
+      ) : null}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Topic 2: the question standing among the cards                       */
+/* ------------------------------------------------------------------ */
+
+export type MapStep = 'query' | 'knn' | 'sql' | 'distance' | 'noise' | 'wrong';
+
+// The question at (140, 165), the ring at 125 around it. The two cards the top-2 run returned (#1, #2)
+// sit inside the ring; the two the backwards sort returned (#3, #5) sit farthest out; #4 is the card
+// neither run printed a distance for, so it carries no number on any step.
+const CARDS_ON_MAP = [
+  { n: '1', x: 75, y: 110 },
+  { n: '2', x: 70, y: 205 },
+  { n: '4', x: 250, y: 70 },
+  { n: '5', x: 310, y: 120 },
+  { n: '3', x: 395, y: 270 },
+];
+const NEAR = ['1', '2'];
+const FAR = ['3', '5'];
+
+/** The question point, the ring around the k nearest cards, and the distances the run printed. */
+export function SearchDesk({ step }: { step: MapStep }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const warning = roleColour('warning');
+  const ring = step === 'knn' || step === 'sql' || step === 'distance' || step === 'noise';
+  const wrong = step === 'wrong';
+  const colourOf = (n: string) => {
+    if (wrong) return FAR.includes(n) ? danger : MUTED;
+    if (ring && NEAR.includes(n)) return n === '2' && step === 'noise' ? warning : accent;
+    return INK;
+  };
+  return (
+    <Svg label="คำถามเป็นจุดหนึ่งบนแผนที่ การ์ดห้าใบอยู่รอบ ๆ สองใบที่ใกล้สุดอยู่ในวง k = 2 พร้อม distance ที่พิมพ์ออกมา">
+      <T x={12} y={22} anchor="start" weight={600}>
+        การ์ด 5 ใบกับคำถาม
+      </T>
+      <T x={448} y={22} anchor="end" fill={MUTED}>
+        ระยะ = distance
+      </T>
+
+      {ring ? (
+        <SketchEllipse seedKey="map/ring" cx={140} cy={165} w={250} h={250} stroke={accent} strokeWidth={2} dashed />
+      ) : null}
+
+      <SketchEllipse seedKey="map/q" cx={140} cy={165} w={20} h={20} stroke={accent} strokeWidth={2.4} fill={accent} />
+      <T x={140} y={182} fill={accent} weight={600}>
+        คำถาม
+      </T>
+
+      {CARDS_ON_MAP.map((card) => {
+        const colour = colourOf(card.n);
+        const lit = wrong ? FAR.includes(card.n) : ring && NEAR.includes(card.n);
         return (
-          <g key={`row/${index}`}>
+          <g key={card.n}>
+            <T x={card.x} y={card.y - 20} fill={colour} weight={lit ? 600 : undefined}>
+              {`#${card.n}`}
+            </T>
+            <SketchEllipse
+              seedKey={`map/p/${card.n}`}
+              cx={card.x}
+              cy={card.y}
+              w={20}
+              h={20}
+              stroke={colour}
+              strokeWidth={lit ? 2.4 : 1.6}
+              fill={lit ? colour : undefined}
+            />
+          </g>
+        );
+      })}
+
+      {ring ? (
+        <>
+          <T x={75} y={138} mono fill={accent} weight={600}>
+            0.4927
+          </T>
+          <T x={96} y={205} anchor="start" mono fill={step === 'noise' ? warning : accent} weight={600}>
+            0.5287
+          </T>
+        </>
+      ) : null}
+      {step === 'noise' ? (
+        <T x={140} y={250} fill={warning} weight={600}>
+          ไม่ตอบ
+        </T>
+      ) : null}
+
+      {wrong ? (
+        <>
+          <T x={395} y={292} mono fill={danger} weight={600}>
+            0.6622
+          </T>
+          <T x={310} y={142} mono fill={danger} weight={600}>
+            0.5794
+          </T>
+        </>
+      ) : null}
+
+      {step === 'sql' ? (
+        <T x={12} y={306} anchor="start" mono>
+          MATCH ? · k = 2 · ORDER BY distance
+        </T>
+      ) : null}
+      {step === 'distance' ? (
+        <T x={12} y={306} anchor="start" mono fill={accent} weight={600}>
+          0.4927 &lt; 0.5287
+        </T>
+      ) : null}
+      {wrong ? (
+        <T x={12} y={306} anchor="start" fill={danger} weight={600}>
+          ไกลสุด 2 ใบ
+        </T>
+      ) : null}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Topic 3: two hits numbered into the context of one order slip        */
+/* ------------------------------------------------------------------ */
+
+export type AnswerStep = 'hits' | 'context' | 'prompt' | 'answer' | 'noguard';
+
+const HITS = [
+  { rowid: '1', distance: '0.4927', text: 'ลาพักร้อน 10/15' },
+  { rowid: '2', distance: '0.5287', text: 'ลาป่วย' },
+];
+
+/** The two matched cards, the numbered context lines, the rules on the slip, and the answer. */
+export function AnswerDesk({ step }: { step: AnswerStep }) {
+  const accent = roleColour('accent');
+  const success = roleColour('success');
+  const danger = roleColour('danger');
+  const hitsNow = step === 'hits';
+  const numbered = step !== 'hits';
+  const rules = step === 'prompt' || step === 'answer';
+  const noRules = step === 'noguard';
+  const answered = step === 'answer' || step === 'noguard';
+  return (
+    <Svg label="การ์ดสองใบที่ค้นได้ถูกใส่เลข 1 กับ 2 เป็น context ในใบสั่ง กฎบอกให้ใช้ข้อมูลนี้เท่านั้น แล้วครัวตอบ">
+      <T x={12} y={22} anchor="start" weight={600}>
+        ผลค้น k = 2
+      </T>
+      <T x={302} y={22} anchor="end" weight={600}>
+        ใบสั่ง
+      </T>
+
+      {HITS.map((hit, index) => {
+        const y = 36 + index * 40;
+        return (
+          <g key={hit.rowid}>
             <SketchRect
-              seedKey={`idx/row/${index}`}
-              x={252}
+              seedKey={`ans/hit/${index}`}
+              x={12}
               y={y}
-              w={196}
+              w={290}
               h={34}
               rounded
-              stroke={bad ? danger : lit || labelLit ? accent : dim || step === 'cards' ? MUTED : INK}
-              strokeWidth={bad || lit || labelLit ? 2.4 : 1.4}
-              dashed={step === 'cards' || dim}
+              stroke={hitsNow ? INK : MUTED}
+              strokeWidth={hitsNow ? 1.8 : 1.4}
+              dashed={!hitsNow}
             />
-            <T x={264} y={y + 17} anchor="start" size={16} fill={dim ? danger : labelLit ? accent : INK} mono>
-              {dim ? '✗' : step === 'cards' ? '?' : rows[index]}
+            <T x={24} y={y + 17} anchor="start" mono fill={hitsNow ? INK : MUTED}>
+              {hit.rowid}
+            </T>
+            <T x={44} y={y + 17} anchor="start" mono fill={hitsNow ? accent : MUTED} weight={hitsNow ? 600 : undefined}>
+              {hit.distance}
+            </T>
+            <T x={112} y={y + 17} anchor="start" fill={hitsNow ? INK : MUTED}>
+              {hit.text}
             </T>
           </g>
         );
       })}
-      {step === 'rows' ? (
-        <SketchArrow seedKey="idx/pick" x1={184} y1={67} x2={248} y2={67} stroke={accent} strokeWidth={2.4} />
-      ) : null}
-      {step === 'cards' ? (
-        <SketchArrow seedKey="idx/embed" x1={184} y1={67} x2={248} y2={67} stroke={MUTED} strokeWidth={1.6} dashed />
-      ) : null}
-      <T x={218} y={44} size={16} fill={MUTED}>{step === 'cards' ? 'embed' : step === 'rows' ? 'embed' : ''}</T>
-      {step === 'labels' ? (
-        <T x={350} y={292} size={16} fill={accent}>source + category ใช้กรองได้</T>
-      ) : null}
-      {onlyLast ? (
-        <>
-          <T x={230} y={284} size={16} fill={danger} weight={600}>DELETE ทุกครั้ง → เหลือใบสุดท้าย</T>
-          <T x={230} y={308} size={16} fill={MUTED}>การ์ดใบอื่นหายจากคลัง</T>
-        </>
-      ) : null}
-    </svg>
-  );
-}
 
-const DISTANCES = [0.4927, 0.5287, 0.569, 0.5794, 0.6622];
-const POINTS = [
-  { id: 1, x: 68, y: 100 },
-  { id: 2, x: 140, y: 115 },
-  { id: 3, x: 185, y: 170 },
-  { id: 4, x: 70, y: 225 },
-  { id: 5, x: 145, y: 235 },
-];
+      <SketchArrow seedKey="ans/into" x1={157} y1={116} x2={157} y2={128} stroke={numbered ? INK : MUTED} strokeWidth={1.8} />
 
-/** The question point, the five card points and the L2 distance bars. */
-export function MatchDesk({ step }: { step: 'query' | 'knn' | 'sql' | 'distance' | 'noise' | 'wrong' | 'limit' }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const warning = roleColour('warning');
-  const showCircle = step === 'knn' || step === 'noise';
-  const wrong = step === 'wrong';
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="คำถามอยู่ใกล้การ์ดสองใบ และแถบระยะ L2 ของการ์ดห้าใบ" fontFamily="var(--rs-font)">
-      <T x={12} y={24} anchor="start" weight={600}>แผนที่รสชาติ (ภาพย่อ)</T>
-      <T x={448} y={24} anchor="end" weight={600}>distance: น้อย = ใกล้</T>
-      {showCircle ? (
-        <SketchEllipse seedKey="match/ring" cx={100} cy={160} w={128} h={128} stroke={accent} strokeWidth={2.2} dashed />
-      ) : null}
-      <SketchEllipse seedKey="match/q" cx={100} cy={160} w={24} h={24} stroke={accent} strokeWidth={2.6} fill={accent} />
-      <T x={100} y={186} size={16} fill={accent} weight={600}>คำถาม</T>
-      {POINTS.map((point) => {
-        const top = point.id <= 2;
-        const far = point.id === 3 || point.id === 5;
-        const colour = wrong && far ? danger : showCircle && top ? accent : INK;
-        return (
-          <g key={point.id}>
-            <SketchEllipse seedKey={`match/p/${point.id}`} cx={point.x} cy={point.y} w={18} h={18} stroke={colour} strokeWidth={top || wrong ? 2.4 : 1.6} />
-            <T x={point.x + 15} y={point.y - 10} size={16} fill={colour} weight={top ? 600 : undefined}>#{point.id}</T>
-          </g>
-        );
-      })}
-      {DISTANCES.map((distance, index) => {
-        const y = 62 + index * 42;
-        const top = index < 2;
-        const far = index === 2 || index === 4;
-        const colour = wrong && far ? danger : step === 'noise' && index === 1 ? warning : top ? accent : MUTED;
-        const width = Math.max(6, ((distance - 0.45) / 0.22) * 96);
-        return (
-          <g key={index}>
-            <T x={252} y={y + 13} anchor="start" size={16} fill={colour} weight={top ? 600 : undefined}>#{index + 1}</T>
-            <SketchRect seedKey={`match/bar/${index}`} x={278} y={y + 3} w={96} h={20} stroke={colour} strokeWidth={top || (wrong && far) ? 2 : 1.2} dashed={!top && !(wrong && far)} />
-            <SketchRect seedKey={`match/fill/${index}`} x={278} y={y + 3} w={width} h={20} stroke="none" fill={colour} fillOpacity={0.18} />
-            <T x={448} y={y + 13} anchor="end" size={16} fill={colour} mono>{distance.toFixed(4)}</T>
-          </g>
-        );
-      })}
-      {step === 'sql' ? (
-        <T x={12} y={300} anchor="start" size={16} mono>MATCH ? · k = 2 · ORDER BY distance</T>
-      ) : null}
-      {step === 'distance' ? (
-        <T x={12} y={300} anchor="start" size={16} fill={accent}>top-2 = ระยะสองอันแรก</T>
-      ) : null}
-      {step === 'noise' ? (
-        <T x={12} y={300} anchor="start" size={16} fill={warning}>ใบ #2 ไม่ได้ตอบคำถาม</T>
-      ) : null}
-      {wrong ? (
-        <T x={12} y={300} anchor="start" size={16} fill={danger}>หยิบ #3 กับ #5 (ไกลสุด) → ไม่พบข้อมูล</T>
-      ) : null}
-      {step === 'limit' ? (
-        <>
-          <T x={12} y={286} anchor="start" size={16} fill={MUTED}>แผนที่ 2D = ภาพย่อของ 1,024 มิติ</T>
-          <T x={12} y={308} anchor="start" size={16} fill={danger}>ใกล้ ≠ ถูก: top-k อาจมีใบหลอก</T>
-        </>
-      ) : null}
-    </svg>
-  );
-}
+      <SketchRect
+        seedKey="ans/slip"
+        x={12}
+        y={130}
+        w={290}
+        h={164}
+        rounded
+        stroke={noRules ? danger : INK}
+        strokeWidth={noRules ? 2.6 : 1.8}
+      />
 
-/** The two matched cards go into the order slip (messages), with or without the "use only this" note. */
-export function OrderSlip({ step, danger = false }: { step: 'cards' | 'context' | 'guard' | 'noguard'; danger?: boolean }) {
-  const accent = roleColour('accent');
-  const success = roleColour('success');
-  const bad = danger || step === 'noguard';
-  const showCards = step !== 'cards';
-  const showGuard = step === 'guard';
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="การ์ดสองใบถูกแนบในใบสั่งพร้อมคำสั่งใช้ข้อมูลนี้เท่านั้น" fontFamily="var(--rs-font)">
-      <T x={12} y={24} anchor="start" weight={600}>การ์ดที่ค้นได้</T>
-      <T x={236} y={24} weight={600}>ใบสั่ง (messages)</T>
-      <T x={418} y={24} weight={600}>ครัว</T>
-      {[0, 1].map((index) => {
-        const y = 70 + index * 80;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`slip/card/${index}`} x={12} y={y} w={150} h={64} rounded stroke={INK} strokeWidth={1.6} />
-            <T x={24} y={y + 22} anchor="start" size={16} weight={600}>{`[${index + 1}]`}</T>
-            <T x={48} y={y + 22} anchor="start" size={16}>{index === 0 ? 'ลาพักร้อน' : 'ลาป่วย'}</T>
-            <T x={24} y={y + 46} anchor="start" size={16} fill={MUTED}>{index === 0 ? '10/15 วัน' : 'แจ้งหัวหน้า'}</T>
-          </g>
-        );
-      })}
-      <SketchRect seedKey="slip/slip" x={190} y={48} w={170} h={192} rounded stroke={bad ? roleColour('danger') : INK} strokeWidth={bad ? 2.6 : 1.8} />
-      <T x={275} y={68} size={16} weight={600}>ใบสั่ง</T>
-      <T x={204} y={100} anchor="start" size={16} fill={MUTED} mono>messages</T>
-      {showCards ? (
+      {rules ? (
         <>
-          <T x={204} y={130} anchor="start" size={16}>[1] ลาพักร้อน 10/15</T>
-          <T x={204} y={158} anchor="start" size={16}>[2] ลาป่วย 3 วัน</T>
+          <T x={24} y={152} anchor="start" fill={accent} weight={600}>
+            ใช้ข้อมูลนี้เท่านั้น
+          </T>
+          <T x={24} y={178} anchor="start" fill={accent} weight={600}>
+            ไม่พบ → บอกว่าไม่พบ
+          </T>
         </>
-      ) : (
+      ) : null}
+      {noRules ? (
+        <T x={24} y={152} anchor="start" fill={danger} weight={600}>
+          ไม่มีกฎ
+        </T>
+      ) : null}
+      {numbered || rules ? (
+        <SketchLine seedKey="ans/sep" x1={24} y1={196} x2={290} y2={196} stroke={MUTED} strokeWidth={1.2} dashed />
+      ) : null}
+
+      {numbered ? (
         <>
-          <SketchLine seedKey="slip/empty1" x1={204} y1={132} x2={346} y2={132} stroke={MUTED} strokeWidth={1.2} dashed />
-          <SketchLine seedKey="slip/empty2" x1={204} y1={160} x2={346} y2={160} stroke={MUTED} strokeWidth={1.2} dashed />
+          <T x={24} y={218} anchor="start">
+            [1] ลาพักร้อน 10/15
+          </T>
+          <T x={24} y={244} anchor="start">
+            [2] ลาป่วย
+          </T>
         </>
-      )}
-      {showGuard ? (
-        <T x={204} y={192} anchor="start" size={16} fill={accent} weight={600}>ใช้ข้อมูลนี้เท่านั้น</T>
-      ) : bad ? (
-        <T x={204} y={192} anchor="start" size={16} fill={roleColour('danger')} weight={600}>ไม่มีคำสั่ง</T>
-      ) : (
-        <SketchLine seedKey="slip/guard-empty" x1={204} y1={192} x2={346} y2={192} stroke={MUTED} strokeWidth={1.2} dashed />
-      )}
-      <T x={204} y={220} anchor="start" size={16}>ถาม: ลาพักร้อนกี่วัน</T>
-      <SketchArrow seedKey="slip/in1" x1={164} y1={102} x2={188} y2={102} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="slip/in2" x1={164} y1={182} x2={188} y2={182} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="slip/to-llm" x1={362} y1={136} x2={388} y2={136} stroke={bad ? roleColour('danger') : INK} strokeWidth={1.8} />
-      <SketchRect seedKey="slip/llm" x={390} y={100} w={58} h={74} rounded stroke={bad ? roleColour('danger') : INK} strokeWidth={bad ? 2.6 : 1.7} />
-      <T x={419} y={126} size={16} weight={600}>ครัว</T>
-      <T x={419} y={150} size={16} fill={MUTED}>LLM</T>
-      {showGuard ? (
-        <T x={230} y={286} size={16} fill={success} weight={600}>AI: 10 วัน/15 วัน</T>
-      ) : bad ? (
-        <>
-          <T x={230} y={276} size={16} fill={roleColour('danger')} weight={600}>AI: 6 วัน</T>
-          <T x={230} y={302} size={16} fill={MUTED}>ความรู้ตัวเอง ไม่ใช่คู่มือ</T>
-        </>
-      ) : (
-        <T x={230} y={286} size={16} fill={MUTED}>ยังไม่ได้ตอบ</T>
-      )}
-    </svg>
+      ) : null}
+      <T x={24} y={274} anchor="start">
+        ถาม: ลาพักร้อนกี่วัน
+      </T>
+
+      <SketchArrow seedKey="ans/to-llm" x1={304} y1={190} x2={328} y2={190} stroke={answered ? INK : MUTED} strokeWidth={1.8} />
+      <SketchRect
+        seedKey="ans/llm"
+        x={330}
+        y={152}
+        w={118}
+        h={76}
+        rounded
+        stroke={noRules ? danger : INK}
+        strokeWidth={noRules ? 2.6 : 1.7}
+      />
+      <T x={389} y={178} weight={600}>
+        ครัว
+      </T>
+      <T x={389} y={204} fill={MUTED}>
+        LLM
+      </T>
+
+      {step === 'answer' ? (
+        <T x={389} y={250} fill={success} weight={600}>
+          AI: 10/15 วัน
+        </T>
+      ) : null}
+      {noRules ? (
+        <T x={389} y={250} fill={danger} weight={600}>
+          AI: 6 วัน
+        </T>
+      ) : null}
+    </Svg>
   );
 }

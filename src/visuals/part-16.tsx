@@ -1,14 +1,20 @@
-// Part 16's drawings: the kitchen with a folder of tool cards (AgentDesk), one card enlarged (ToolCard),
-// and the message trace of one run (Trace). Steps stack (Stack) for the "next:" slides.
+// Part 16's drawings: the one question that needs two cards (Ask), the kitchen that reads the cards
+// and picks one itself (Desk), one card enlarged with the three labels the model reads (ToolCard),
+// and the five messages of one round (Trace).
+//
+// Every label here is a name, not a sentence, and every name is one the lesson really uses: the card
+// names get_weather / calculate, the two requisitions, the five message types, and the 33°C / 5,535
+// the run printed (part-16.data.ts, 2026-12-04).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
-function Svg({ w, h, label, children }: { w: number; h: number; label: string; children: ReactNode }) {
+/** 420 wide: a label drawn at 16 px is about 13.6 px on a phone, over the 12 px the check page allows. */
+function Svg({ h, label, children }: { h: number; label: string; children: ReactNode }) {
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
+    <svg className="rs-figure" viewBox={`0 0 420 ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
       {children}
     </svg>
   );
@@ -24,155 +30,181 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
 }
 
 // ---------------------------------------------------------------------------------------------
-// AgentDesk: the kitchen holds a folder of tool cards and writes the requisitions itself.
-// The cards never move; each step adds one thing (the second card, the arrows, the list, the hint,
-// the duplicate, the raw card), so the learner watches one picture change.
+// Ask: the opening problem. One sentence asks two things; only the number has a card to lend, so
+// one requisition comes back. Nothing here grows: it is the picture of the problem, shown once.
 
-export type AgentDeskStep = 'one' | 'two' | 'choose' | 'list' | 'hint' | 'dupe' | 'raw';
+export function Ask() {
+  const danger = roleColour('danger');
+  return (
+    <Svg h={254} label="คำถามเดียวสองเรื่อง: เรื่องอากาศไม่มีบัตรให้เบิก เรื่องเลขมีบัตร calculate">
+      <SketchRect seedKey="ask/question" x={12} y={8} w={396} h={94} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={210} y={36}>วันนี้อากาศที่กรุงเทพฯ เป็นยังไง</T>
+      <T x={210} y={72}>แล้ว 123 * 45 เท่ากับเท่าไร</T>
 
-const CARD_ROW = { y: 24, h: 66 };
-const CARD_A = { x: 16, w: 204 };
-const CARD_B = { x: 240, w: 204 };
-const CARD_WIDE = { x: 16, w: 428 };
-const CHEF = { x: 16, y: 130, w: 428, h: 76 };
-const SLIP = { y: 250, h: 36 };
+      <SketchLine seedKey="ask/lead/a" x1={107} y1={103} x2={107} y2={115} stroke={INK} strokeWidth={1.4} />
+      <SketchLine seedKey="ask/lead/b" x1={309} y1={103} x2={309} y2={115} stroke={INK} strokeWidth={1.4} />
 
-export function AgentDesk({ step }: { step: AgentDeskStep }) {
+      <SketchRect seedKey="ask/nocard" x={12} y={118} w={190} h={70} rounded stroke={danger} strokeWidth={2} dashed />
+      <T x={107} y={142}>อากาศกรุงเทพฯ</T>
+      <T x={107} y={170} fill={danger} weight={600}>
+        ไม่มีบัตร
+      </T>
+
+      <SketchRect seedKey="ask/card" x={210} y={118} w={198} h={70} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={309} y={142} size={17} mono weight={600}>
+        calculate
+      </T>
+      <T x={309} y={170}>บวก ลบ คูณ หาร</T>
+
+      <SketchRect seedKey="ask/slip" x={12} y={202} w={396} h={40} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={210} y={222}>ได้ใบเบิก 1 ใบ</T>
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Desk: the cards on the wall, the kitchen that reads them, and the requisitions it writes.
+// The cards, the kitchen and the rows keep their places on every slide; a step adds the array
+// around the cards, the note in the prompt, the mistake — or lights the kitchen that reads them.
+
+export type DeskStep = 'two' | 'pick' | 'list' | 'hint' | 'dupe' | 'raw';
+
+const CARD_Y = 30;
+const CARD_H = 62;
+const CARD_A = { x: 12, w: 192 };
+const CARD_B = { x: 216, w: 192 };
+const CARD_WIDE = { x: 12, w: 396 };
+const CHEF = { x: 12, y: 118, w: 396, h: 70 };
+const ROW_Y = 222;
+const ROW_H = 40;
+
+export function Desk({ step }: { step: DeskStep }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
+  const lit = step === 'pick';
   const dupe = step === 'dupe';
   const raw = step === 'raw';
-  const secondCard = step !== 'one' && !raw;
-  const bothSlips = step === 'choose' || step === 'list';
-  const slipA = step === 'one' || step === 'two' || step === 'choose' || step === 'list' || dupe;
+  const second = !raw;
+  const slips = step !== 'hint';
 
-  const card = (spec: { x: number; w: number }, name: string, desc: string, bad = false, nameSize = 17) => (
+  const card = (slot: { x: number; w: number }, name: string, desc: string, bad = false) => (
     <>
       <SketchRect
-        seedKey={`ad/card/${spec.x}`}
-        x={spec.x}
-        y={CARD_ROW.y}
-        w={spec.w}
-        h={CARD_ROW.h}
+        seedKey={`desk/card/${slot.x}`}
+        x={slot.x}
+        y={CARD_Y}
+        w={slot.w}
+        h={CARD_H}
         rounded
         stroke={bad ? danger : INK}
-        strokeWidth={bad ? 2.6 : 1.8}
-        dashed={bad && !raw}
+        strokeWidth={bad ? 2.4 : 1.8}
+        dashed={bad}
       />
-      <T x={spec.x + spec.w / 2} y={CARD_ROW.y + 22} size={nameSize} mono weight={700} fill={bad ? danger : INK}>
+      <T x={slot.x + slot.w / 2} y={CARD_Y + 20} size={17} mono weight={600} fill={bad ? danger : INK}>
         {name}
       </T>
-      <T x={spec.x + spec.w / 2} y={CARD_ROW.y + 48} fill={bad ? danger : MUTED}>
+      <T x={slot.x + slot.w / 2} y={CARD_Y + 48} fill={bad ? danger : MUTED}>
         {desc}
       </T>
     </>
   );
 
   return (
-    <Svg w={460} h={304} label={`ครัวถือบัตรรายการ ${raw ? 'แบบดิบ' : secondCard ? 'สอง' : 'หนึ่ง'} ใบ — ${step}`}>
-      {raw ? card(CARD_WIDE, '{ type: "function" }', 'บัตรดิบ ไม่ใช่ StructuredTool', true) : card(CARD_A, dupe ? 'get_weather' : 'calculate', dupe ? 'ใบเก่า' : 'บวก ลบ คูณ หาร')}
-      {secondCard ? card(CARD_B, dupe ? 'get_weather' : 'get_weather', dupe ? 'ถูกทิ้ง ไม่ถูกใช้' : 'อากาศของเมือง', dupe) : null}
-      {dupe || raw ? (
-        <T x={raw ? CARD_WIDE.x + CARD_WIDE.w - 24 : CARD_B.x + CARD_B.w - 22} y={CARD_ROW.y + 24} size={22} weight={700} fill={danger}>
-          ✗
-        </T>
-      ) : null}
-
+    <Svg h={274} label={`รายการบัตร บัตรสองใบ ครัว และใบเบิก — ${step}`}>
       {step === 'list' ? (
         <>
-          <SketchRect seedKey="ad/list" x={8} y={10} w={444} h={CARD_ROW.h + 20} rounded stroke={accent} strokeWidth={2.2} dashed />
-          <T x={230} y={112} mono fill={accent} weight={700}>
+          <SketchRect seedKey="desk/tools" x={6} y={8} w={408} h={96} rounded stroke={accent} strokeWidth={2} dashed />
+          <T x={210} y={21} mono fill={accent} weight={600}>
             tools: [ … ]
           </T>
         </>
       ) : null}
 
-      <SketchRect seedKey="ad/chef" x={CHEF.x} y={CHEF.y} w={CHEF.w} h={CHEF.h} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={CHEF.x + CHEF.w / 2} y={CHEF.y + 28} size={18} weight={700}>
+      {raw
+        ? card(CARD_WIDE, 'weather.tool.ts', 'บัตรดิบ ไม่ใช่ StructuredTool', true)
+        : dupe
+          ? card(CARD_A, 'get_weather', 'ใบที่ถูกเรียก')
+          : card(CARD_A, 'calculate', 'บวก ลบ คูณ หาร')}
+      {dupe ? card(CARD_B, 'get_weather', 'ใบที่ไม่ถูกเรียก', true) : null}
+      {step === 'two' || step === 'pick' || step === 'list' || step === 'hint' ? card(CARD_B, 'get_weather', 'อากาศของเมือง') : null}
+
+      {raw ? (
+        <T x={388} y={CARD_Y + 20} size={22} weight={700} fill={danger}>
+          ✗
+        </T>
+      ) : null}
+      <SketchRect seedKey="desk/chef" x={CHEF.x} y={CHEF.y} w={CHEF.w} h={CHEF.h} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.6 : 1.8} fill={lit ? accent : undefined} />
+      <T x={210} y={CHEF.y + 22} size={18} weight={600}>
         ครัว
       </T>
-      <T x={CHEF.x + CHEF.w / 2} y={CHEF.y + 60}>เขียนใบเบิก</T>
+      <T x={210} y={CHEF.y + 52}>อ่านป้ายบนบัตร</T>
 
-      {step !== 'raw' && step !== 'hint' ? (
-        <SketchArrow seedKey="ad/a-to-chef" x1={CARD_A.x + CARD_A.w / 2} y1={CARD_ROW.y + CARD_ROW.h + 2} x2={CARD_A.x + CARD_A.w / 2} y2={CHEF.y - 2} stroke={accent} strokeWidth={2.2} />
-      ) : null}
-      {step === 'choose' || step === 'list' ? (
-        <SketchArrow seedKey="ad/b-to-chef" x1={CARD_B.x + CARD_B.w / 2} y1={CARD_ROW.y + CARD_ROW.h + 2} x2={CARD_B.x + CARD_B.w / 2} y2={CHEF.y - 2} stroke={accent} strokeWidth={2.2} />
+      <SketchArrow seedKey="desk/up/a" x1={raw ? 210 : CARD_A.x + CARD_A.w / 2} y1={CARD_Y + CARD_H + 2} x2={raw ? 210 : CARD_A.x + CARD_A.w / 2} y2={CHEF.y - 2} stroke={lit ? accent : INK} strokeWidth={lit ? 2.4 : 1.8} />
+      {second && !dupe ? (
+        <SketchArrow seedKey="desk/up/b" x1={CARD_B.x + CARD_B.w / 2} y1={CARD_Y + CARD_H + 2} x2={CARD_B.x + CARD_B.w / 2} y2={CHEF.y - 2} stroke={lit ? accent : INK} strokeWidth={lit ? 2.4 : 1.8} />
       ) : null}
 
-      {slipA ? (
+      {slips ? (
         <>
-          <SketchArrow seedKey="ad/to-slip/a" x1={CARD_A.x + CARD_A.w / 2} y1={CHEF.y + CHEF.h + 2} x2={CARD_A.x + CARD_A.w / 2} y2={SLIP.y - 2} stroke={accent} strokeWidth={2.2} />
-          <SketchRect seedKey="ad/slip/a" x={CARD_A.x} y={SLIP.y} w={CARD_A.w + 8} h={SLIP.h} rounded stroke={INK} strokeWidth={1.6} />
-          <T x={CARD_A.x + CARD_A.w / 2} y={SLIP.y + SLIP.h / 2} mono>
-            {dupe ? 'ใบเบิก get_weather' : 'ใบเบิก calculate'}
-          </T>
+          <SketchArrow seedKey="desk/down/a" x1={CARD_A.x + CARD_A.w / 2} y1={CHEF.y + CHEF.h + 2} x2={CARD_A.x + CARD_A.w / 2} y2={ROW_Y - 2} stroke={INK} strokeWidth={1.8} />
+          {raw ? (
+            <>
+              <SketchRect seedKey="desk/row/a" x={CARD_A.x} y={ROW_Y} w={CARD_WIDE.w} h={ROW_H} rounded stroke={danger} strokeWidth={2} dashed />
+              <T x={210} y={ROW_Y + ROW_H / 2} fill={danger} weight={600}>
+                ใบส่งของ: error
+              </T>
+            </>
+          ) : (
+            <>
+              <SketchRect seedKey="desk/row/a" x={CARD_A.x} y={ROW_Y} w={CARD_A.w} h={ROW_H} rounded stroke={INK} strokeWidth={1.6} />
+              <T x={CARD_A.x + CARD_A.w / 2} y={ROW_Y + ROW_H / 2} mono>
+                {dupe ? 'ใบเบิก get_weather' : 'ใบเบิก calculate'}
+              </T>
+            </>
+          )}
+          {!raw && !dupe ? (
+            <>
+              <SketchArrow seedKey="desk/down/b" x1={CARD_B.x + CARD_B.w / 2} y1={CHEF.y + CHEF.h + 2} x2={CARD_B.x + CARD_B.w / 2} y2={ROW_Y - 2} stroke={INK} strokeWidth={1.8} />
+              <SketchRect seedKey="desk/row/b" x={CARD_B.x} y={ROW_Y} w={CARD_B.w} h={ROW_H} rounded stroke={INK} strokeWidth={1.6} />
+              <T x={CARD_B.x + CARD_B.w / 2} y={ROW_Y + ROW_H / 2} mono>
+                ใบเบิก get_weather
+              </T>
+            </>
+          ) : null}
         </>
-      ) : null}
-      {bothSlips ? (
+      ) : (
         <>
-          <SketchArrow seedKey="ad/to-slip/b" x1={CARD_B.x + CARD_B.w / 2} y1={CHEF.y + CHEF.h + 2} x2={CARD_B.x + CARD_B.w / 2} y2={SLIP.y - 2} stroke={accent} strokeWidth={2.2} />
-          <SketchRect seedKey="ad/slip/b" x={CARD_B.x} y={SLIP.y} w={CARD_B.w + 4} h={SLIP.h} rounded stroke={INK} strokeWidth={1.6} />
-          <T x={CARD_B.x + CARD_B.w / 2} y={SLIP.y + SLIP.h / 2} mono>
-            ใบเบิก get_weather
-          </T>
+          <SketchPath seedKey="desk/note-tail" d="M 200 222 L 210 202 L 220 222" stroke={accent} strokeWidth={1.8} fill={accent} />
+          <SketchRect seedKey="desk/note" x={12} y={ROW_Y} w={396} h={ROW_H} rounded stroke={accent} strokeWidth={1.8} />
+          <T x={210} y={ROW_Y + ROW_H / 2}>ใช้ get_weather เมื่อถามอากาศ</T>
         </>
-      ) : null}
-
-      {step === 'hint' ? (
-        <>
-          <SketchRect seedKey="ad/bubble" x={16} y={SLIP.y} w={296} h={SLIP.h} rounded stroke={accent} strokeWidth={1.8} />
-          <SketchPath seedKey="ad/tail" d="M 148 250 L 164 232 L 180 250" stroke={accent} strokeWidth={1.8} fill={accent} />
-          <T x={164} y={SLIP.y + SLIP.h / 2}>ใช้ get_weather เมื่อถามอากาศ</T>
-          <SketchRect seedKey="ad/ifelse" x={320} y={SLIP.y} w={134} h={SLIP.h} rounded stroke={danger} strokeWidth={2} dashed />
-          <T x={376} y={SLIP.y + SLIP.h / 2} mono size={16} fill={danger}>
-            if / else
-          </T>
-          <T x={436} y={SLIP.y + SLIP.h / 2} size={18} weight={700} fill={danger}>
-            ✗
-          </T>
-        </>
-      ) : null}
+      )}
     </Svg>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// ToolCard: the same card, enlarged, with the three things the model reads.
+// ToolCard: one card enlarged, with the three labels the kitchen reads. No step: it is the card
+// itself, the same on the one slide that shows it.
 
-export function ToolCard({ highlight }: { highlight?: 'name' | 'description' | 'schema' }) {
-  const accent = roleColour('accent');
-  const rows: { id: 'name' | 'description' | 'schema'; label: string; value: string; mono: boolean }[] = [
-    { id: 'name', label: 'name', value: 'get_weather', mono: true },
-    { id: 'description', label: 'description', value: 'ดึงข้อมูลอากาศของเมือง', mono: false },
-    { id: 'schema', label: 'schema', value: '{ location, unit }', mono: true },
+export function ToolCard() {
+  const rows = [
+    { field: 'name', value: 'get_weather', mono: true },
+    { field: 'description', value: 'อากาศของเมือง', mono: false },
+    { field: 'schema', value: '{ location, unit }', mono: true },
   ];
   return (
-    <Svg w={460} h={290} label="บัตรรายการหนึ่งใบ: name, description, schema">
-      <T x={16} y={16} anchor="start" fill={MUTED}>
-        บัตรรายการ 1 ใบ
-      </T>
-      <SketchRect seedKey="tc/card" x={16} y={34} w={428} h={238} rounded stroke={INK} strokeWidth={2} />
+    <Svg h={250} label="บัตรรายการหนึ่งใบ: name, description, schema">
+      <SketchRect seedKey="tool/card" x={12} y={10} w={396} h={228} rounded stroke={INK} strokeWidth={2} />
       {rows.map((row, index) => {
-        const y = 68 + index * 74;
-        const lit = highlight === row.id;
+        const y = 52 + index * 64;
         return (
-          <g key={row.id}>
-            <SketchRect
-              seedKey={`tc/chip/${row.id}`}
-              x={36}
-              y={y}
-              w={126}
-              h={34}
-              rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.4 : 1.4}
-              fill={lit ? accent : undefined}
-            />
-            <T x={99} y={y + 17} mono weight={lit ? 700 : undefined}>
-              {row.label}
+          <g key={row.field}>
+            <SketchRect seedKey={`tool/chip/${row.field}`} x={28} y={y - 17} w={112} h={34} rounded stroke={INK} strokeWidth={1.4} />
+            <T x={84} y={y} mono weight={600}>
+              {row.field}
             </T>
-            <T x={178} y={y + 17} anchor="start" size={row.mono ? 17 : 16} mono={row.mono} weight={lit ? 700 : undefined}>
+            <T x={152} y={y} anchor="start" size={17} mono={row.mono}>
               {row.value}
             </T>
           </g>
@@ -183,144 +215,85 @@ export function ToolCard({ highlight }: { highlight?: 'name' | 'description' | '
 }
 
 // ---------------------------------------------------------------------------------------------
-// Trace: the messages of one run, top to bottom. Rows never move; the run grows downward.
+// Trace: the five messages of one round, top to bottom, in the order result.messages holds them.
+// The two ai cards are the taller ones: they are the only messages with two fields, tool_calls and
+// text. Rows never move; a mark rings or tints the one thing the slide is about.
 
-export type TraceStep = 'ask' | 'calls' | 'answer';
-export type TraceMark = 'all' | 'type' | 'empty' | 'last' | 'calls' | 'result';
+export type TraceMark = 'calls' | 'empty' | 'type' | 'last';
 
-const TAG = { x: 8, w: 104, h: 46 };
-const BOX = { x: 124, w: 328 };
-const ROW = [14, 72, 130, 188, 246];
+const TRACE_ROWS = [
+  { y: 8, h: 46 },
+  { y: 66, h: 64 },
+  { y: 142, h: 46 },
+  { y: 200, h: 46 },
+  { y: 258, h: 64 },
+];
+const TRACE_TAG = { x: 8, w: 96 };
+const TRACE_BOX = { x: 112, w: 300 };
+const TRACE_H = 334;
 
-export function Trace({ step, highlight }: { step: TraceStep; highlight?: TraceMark }) {
+export function Trace({ highlight }: { highlight?: TraceMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const primary = roleColour('primary');
   const ok = roleColour('success');
-  const rows = step === 'ask' ? 1 : step === 'calls' ? 2 : 5;
+  const calls = highlight === 'calls';
+  const empty = highlight === 'empty';
+  const last = highlight === 'last';
 
-  const tag = (index: number, label: string, colour: string) => (
-    <g key={`tag${index}`}>
-      <SketchRect seedKey={`tr/tag/${index}`} x={TAG.x} y={ROW[index]} w={TAG.w} h={TAG.h} rounded stroke={colour} strokeWidth={2} fill={colour} />
-      <T x={TAG.x + TAG.w / 2} y={ROW[index] + TAG.h / 2} mono fill={colour} weight={700}>
-        {label}
-      </T>
-    </g>
-  );
+  const tag = (index: number, label: string, colour: string, bad = false) => {
+    const row = TRACE_ROWS[index];
+    return (
+      <g key={`tag${index}`}>
+        <SketchRect seedKey={`trace/tag/${index}`} x={TRACE_TAG.x} y={row.y} w={TRACE_TAG.w} h={row.h} rounded stroke={bad ? danger : colour} strokeWidth={2} fill={bad ? danger : colour} />
+        <T x={TRACE_TAG.x + TRACE_TAG.w / 2} y={row.y + row.h / 2} mono fill={bad ? danger : colour} weight={700}>
+          {label}
+        </T>
+      </g>
+    );
+  };
 
-  const box = (index: number, stroke: string, fill?: string, dashed = false, width = BOX.w, x = BOX.x) => (
-    <SketchRect
-      seedKey={`tr/box/${index}`}
-      x={x}
-      y={ROW[index]}
-      w={width}
-      h={TAG.h}
-      rounded
-      stroke={stroke}
-      strokeWidth={stroke === INK ? 1.6 : 2.4}
-      fill={fill}
-      dashed={dashed}
-    />
+  const box = (index: number, bad = false) => {
+    const row = TRACE_ROWS[index];
+    return (
+      <SketchRect seedKey={`trace/box/${index}`} x={TRACE_BOX.x} y={row.y} w={TRACE_BOX.w} h={row.h} rounded stroke={bad ? danger : INK} strokeWidth={bad ? 2.4 : 1.6} dashed={bad} />
+    );
+  };
+
+  /** A short rule under one line of a card: the field the slide is about. It runs below the
+   *  descenders, so it marks the line without touching the Thai marks above it. */
+  const underline = (seed: string, y: number, w: number) => (
+    <SketchLine seedKey={seed} x1={262 - w / 2} y1={y} x2={262 + w / 2} y2={y} stroke={danger} strokeWidth={2.4} />
   );
 
   return (
-    <Svg w={460} h={306} label={`result.messages 5 ใบ: human, ai ที่มี tool_calls สองใบ, tool, tool, ai — ${step}`}>
-      {highlight === 'all' ? (
-        <SketchRect seedKey="tr/ring" x={2} y={8} w={456} h={292} rounded stroke={accent} strokeWidth={2.2} dashed />
-      ) : null}
-      {highlight === 'type' ? <SketchRect seedKey="tr/type" x={2} y={8} w={116} h={292} rounded stroke={accent} strokeWidth={2.2} dashed fill={accent} /> : null}
+    <Svg h={TRACE_H} label="result.messages ห้าใบ: human, ai ที่มี tool_calls สองใบ, tool, tool, ai ที่ตอบ">
+      {highlight === 'type' ? <SketchRect seedKey="trace/ring-type" x={3} y={3} w={102} h={TRACE_H - 6} rounded stroke={accent} strokeWidth={2.2} dashed fill={accent} /> : null}
 
       {tag(0, 'human', primary)}
-      {box(0, INK)}
-      <T x={BOX.x + BOX.w / 2} y={ROW[0] + TAG.h / 2}>
-        คำถาม: อากาศ + 123 × 45
-      </T>
+      {box(0)}
+      <T x={262} y={TRACE_ROWS[0].y + TRACE_ROWS[0].h / 2}>คำถาม: อากาศ + 123 × 45</T>
 
-      {rows >= 2 ? tag(1, 'ai', ok) : null}
-      {rows >= 2 ? box(1, INK) : null}
-      {rows >= 2 ? (
-        <>
-          <SketchRect seedKey="tr/call/a" x={BOX.x + 10} y={ROW[1] + 8} w={112} h={30} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
-          <T x={BOX.x + 66} y={ROW[1] + 23} mono weight={700}>
-            get_weather
-          </T>
-          <SketchRect seedKey="tr/call/b" x={BOX.x + 130} y={ROW[1] + 8} w={100} h={30} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
-          <T x={BOX.x + 180} y={ROW[1] + 23} mono weight={700}>
-            calculate
-          </T>
-        </>
-      ) : null}
-      {rows >= 2 && highlight === 'calls' ? (
-        <SketchRect seedKey="tr/ring-calls" x={BOX.x - 5} y={ROW[1] - 4} w={BOX.w + 10} h={TAG.h + 8} rounded stroke={accent} strokeWidth={2.2} dashed />
-      ) : null}
-      {rows >= 4 && highlight === 'result' ? (
-        <SketchRect seedKey="tr/ring-result" x={BOX.x - 5} y={ROW[2] - 4} w={BOX.w + 10} h={ROW[3] - ROW[2] + TAG.h + 8} rounded stroke={accent} strokeWidth={2.2} dashed />
-      ) : null}
-      {rows >= 2 && highlight === 'empty' ? (
-        <>
-          <SketchLine seedKey="tr/empty-sep" x1={BOX.x + 238} y1={ROW[1] + 6} x2={BOX.x + 238} y2={ROW[1] + TAG.h - 6} stroke={danger} strokeWidth={1.6} dashed />
-          <T x={BOX.x + 246} y={ROW[1] + TAG.h / 2} anchor="start" mono fill={danger} weight={700}>
-            {'text: ""'}
-          </T>
-        </>
-      ) : null}
+      {tag(1, 'ai', ok)}
+      {box(1)}
+      <T x={262} y={84} weight={calls ? 600 : undefined}>tool_calls: 2 ใบ</T>
+      {empty ? underline('trace/under-text', 123, 96) : null}
+      <T x={262} y={112} mono fill={empty ? danger : MUTED} weight={empty ? 600 : undefined}>{'text: ""'}</T>
+      {calls ? <SketchRect seedKey="trace/ring-calls" x={107} y={61} w={310} h={74} rounded stroke={accent} strokeWidth={2.2} dashed /> : null}
 
-      {rows >= 3 ? tag(2, 'tool', accent) : null}
-      {rows >= 3 ? box(2, INK) : null}
-      {rows >= 3 ? (
-        <T x={BOX.x + BOX.w / 2} y={ROW[2] + TAG.h / 2}>
-          get_weather → 33°C
-        </T>
-      ) : null}
+      {tag(2, 'tool', accent)}
+      {box(2)}
+      <T x={262} y={TRACE_ROWS[2].y + TRACE_ROWS[2].h / 2}>get_weather → 33°C</T>
 
-      {rows >= 4 ? tag(3, 'tool', accent) : null}
-      {rows >= 4 ? box(3, INK) : null}
-      {rows >= 4 ? (
-        <T x={BOX.x + BOX.w / 2} y={ROW[3] + TAG.h / 2}>
-          calculate → 5,535
-        </T>
-      ) : null}
+      {tag(3, 'tool', accent)}
+      {box(3)}
+      <T x={262} y={TRACE_ROWS[3].y + TRACE_ROWS[3].h / 2}>calculate → 5,535</T>
 
-      {rows >= 5 ? tag(4, 'ai', highlight === 'last' ? danger : ok) : null}
-      {rows >= 5 ? box(4, highlight === 'last' ? danger : INK, undefined, highlight === 'last') : null}
-      {rows >= 5 ? (
-        <T x={highlight === 'last' ? BOX.x + 12 : BOX.x + BOX.w / 2} y={ROW[4] + TAG.h / 2} anchor={highlight === 'last' ? 'start' : 'middle'}>
-          ตอบ: 33°C · 5,535
-        </T>
-      ) : null}
-      {rows >= 5 && highlight === 'last' ? (
-        <T x={BOX.x + BOX.w - 12} y={ROW[4] + TAG.h / 2} anchor="end" mono fill={danger} weight={700}>
-          tool_calls: []
-        </T>
-      ) : null}
-    </Svg>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Stack: steps top to bottom (a row of four is too small on a phone), each joined to the next.
-
-export function Stack({ steps, highlight, mono = false }: { steps: string[]; highlight?: number; mono?: boolean }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 24;
-  const H = 24 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <Svg w={W} h={H} label={steps.join(' → ')}>
-      {steps.map((step, index) => {
-        const y = 12 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`st16/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono={mono} weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`st16/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
-          </g>
-        );
-      })}
+      {tag(4, 'ai', ok, last)}
+      {box(4, last)}
+      <T x={262} y={276} weight={last ? 600 : undefined}>ตอบ: 33°C · 5,535</T>
+      {last ? underline('trace/under-calls', 315, 132) : null}
+      <T x={262} y={304} mono fill={last ? danger : MUTED} weight={last ? 600 : undefined}>tool_calls: []</T>
     </Svg>
   );
 }

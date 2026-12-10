@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-interrupt',
   title: 'หยุดกราฟกลางทางด้วย interrupt()',
   language: 'th',
-  slideCount: 31,
+  slideCount: 25,
 };
 
 export const topics: Topics = {

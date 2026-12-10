@@ -1,11 +1,10 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { CacheDesk, EmptyCall, IndexDesk, StepGrid } from '../visuals/part-83';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary, Topic } from '../components';
+import { CacheDesk, EmptyCall, IndexDesk } from '../visuals/part-83';
 import { listings, meta, outputs, topics } from './part-83.data';
 
 const DIFF = 'ทำเฉพาะที่เปลี่ยน';
 const CACHE = 'cache ของ vector';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const TRY = 'ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)';
+const EXPERIMENT = <>โค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part83() {
   return (
@@ -20,17 +19,17 @@ export default function Part83() {
       <Explain
         id="83-002"
         section="Opening"
-        title={<>ที่ผ่านมา: ล้างกล่องแล้วใส่ใหม่ทั้งกอง</>}
-        body={<>Part 60: <C>embed</C> ทุกข้อความ แล้ว <C>replaceChunks</C> = DELETE ทั้งตาราง + INSERT ทุกใบ ทุกครั้งที่ index</>}
+        title={<>Part 60: ล้างกล่องแล้วใส่ใหม่ทั้งกอง</>}
+        body={<>index แบบเดิม: <C>embed</C> ทุกข้อความ แล้ว <C>replaceChunks</C> = DELETE ทั้งตาราง + INSERT ทุกใบ — เปลี่ยนใบเดียวก็จ่ายทั้งกอง</>}
         visual={<IndexDesk step="old" />}
       />
       <Output
         id="83-003"
         section="Opening"
-        title={<>แก้การ์ดใบเดียว แต่จ่ายทั้งกอง</>}
-        body={<>การ์ดเปลี่ยน 1 ใบ แต่ rebuild ทั้งชุด embed 3 ข้อความและเขียน 3 แถว</>}
+        title={<>เปลี่ยนใบเดียว แต่จ่ายทั้งกอง</>}
+        body={<>แก้ใบ 2 แล้ว rebuild: embed 3 ข้อความ เขียน 3 แถว — จ่ายตามจำนวนการ์ด ไม่ใช่ใบที่เปลี่ยน</>}
         snippet="cost"
-        notice={<>{TRY}</>}
+        notice={<>{EXPERIMENT} · ตัด 2 บรรทัด</>}
       />
 
       {/* ---------------- Topic 1: ทำเฉพาะที่เปลี่ยน ---------------- */}
@@ -40,256 +39,211 @@ export default function Part83() {
         topic="diff"
         title={<>ทำเฉพาะที่เปลี่ยน</>}
         body={<>เทียบของเดิมกับกองใหม่ แล้วแตะเฉพาะที่ต่าง</>}
-        visual={<IndexDesk step="diff" />}
+        visual={<IndexDesk step="compare" />}
       />
       <Explain
         id="83-005"
         section={DIFF}
         phase="know"
-        title={<>กองใหม่กับกล่องบัตร: สามกองที่ต้องแยก</>}
-        body={<>เทียบทีละ <C>rowid</C>: เหมือนเดิม = ไม่แตะ · ข้อความเปลี่ยนหรือใบใหม่ = เขียนใหม่ · อยู่ในกล่องแต่ไม่อยู่ในกอง = หายไป</>}
-        visual={<IndexDesk step="diff" highlight="groups" />}
-      />
-      <Example
-        id="83-006"
-        section={DIFF}
-        phase="know"
-        title={<>แก้ข้อความใบเดียว แล้วเรียก indexChunks</>}
-        body={<>แก้ <C>text</C> ของใบ 2 แล้วเรียกฟังก์ชันเดิม ได้ <C>written: 1</C> กับ <C>unchanged: 3</C></>}
-        snippet="update"
-        lines={[[165, 167]]}
-      />
-      <Explain
-        id="83-007"
-        section={DIFF}
-        phase="parts"
-        title={<>ต่อไป: 6 ชิ้นของ indexChunks</>}
-        body={<>อ่านของเดิม → ใบที่เปลี่ยน → ใบที่หายไป → embed เฉพาะที่เปลี่ยน → เขียนใน transaction → ตัวเลข 5 ช่อง</>}
-        visual={<StepGrid steps={['อ่านของเดิม', 'ใบที่เปลี่ยน', 'ใบที่หายไป', 'embed เฉพาะ', 'เขียน transaction', 'ตัวเลข 5 ช่อง']} />}
+        title={<>เทียบทีละ rowid ได้สามกอง</>}
+        body={<>เหมือนเดิม = ไม่แตะ · ใหม่หรือข้อความ/ป้ายเปลี่ยน = เขียนใหม่ · อยู่ในกล่องแต่ไม่อยู่ในกอง = ต้องลบ</>}
+        visual={<IndexDesk step="groups" />}
       />
       <Code
-        id="83-008"
+        id="83-006"
         section={DIFF}
         phase="parts"
-        title={<>ชิ้นที่ 1: อ่านของเดิมก่อน</>}
-        body={<>ดึง 4 ค่าเก็บเป็น <C>Map</C> จาก <C>rowid</C> — ของเดิมอยู่ในตารางแล้ว ไม่ต้องจำเอง</>}
+        title={<>ชิ้นที่ 1: อ่านของเดิมขึ้นมา</>}
+        body={<><C>SELECT</C> <C>rowid</C>, <C>text</C>, <C>source</C>, <C>category</C> จาก <C>vec_chunks</C> แล้วเก็บเป็น <C>Map</C> จาก rowid — ค่าที่ต้องเทียบอยู่ในมือแล้ว</>}
         snippet="lesson"
         lines={[[83, 85], [91, 92]]}
       />
-      <Explain
-        id="83-009"
+      <Code
+        id="83-007"
         section={DIFF}
         phase="parts"
-        title={<>ชิ้นที่ 2: ใบใหม่หรือค่าเปลี่ยน</>}
-        body={<>ไม่มีแถวเดิม = ใบใหม่; <C>text</C> <C>source</C> <C>category</C> ไม่ตรง = เปลี่ยน — ป้ายเปลี่ยนก็ต้องเขียนใหม่</>}
-        visual={<IndexDesk step="changed" />}
+        title={<>ชิ้นที่ 2: หาใบที่ต้องเขียน</>}
+        body={<><C>changed</C> = ใบใหม่หรือค่าที่เก็บไม่ตรง; อีกฝั่งคือ <C>removedIds</C> = rowid ที่ตารางมีแต่กองใหม่ไม่มี — ทั้งคู่จะถูกแตะใน transaction</>}
+        snippet="lesson"
+        lines={[[94, 103]]}
       />
       <Explain
-        id="83-010"
+        id="83-008"
         section={DIFF}
         phase="parts"
-        title={<>ชิ้นที่ 3: ใบที่หายไปจากเอกสาร</>}
-        body={<>หาว่า <C>rowid</C> ไหนอยู่ในตารางแต่ไม่อยู่ในกองใหม่ — ใบที่ไม่มีใครลบจะยังตอบอยู่</>}
-        visual={<IndexDesk step="removed" />}
-      />
-      <Explain
-        id="83-011"
-        section={DIFF}
-        phase="parts"
-        title={<>ชิ้นที่ 4: embed เฉพาะที่เปลี่ยน</>}
-        body={<>ส่งเฉพาะการ์ดที่เปลี่ยนเข้าครัวครั้งเดียว — ไม่มีใบเปลี่ยน = ไม่เรียก embed เลย</>}
+        title={<>ชิ้นที่ 3: embed เฉพาะที่เปลี่ยน</>}
+        body={<>ส่งข้อความของ <C>changed</C> เข้าครัวครั้งเดียว — ไม่มีใบเปลี่ยน = ไม่เรียก <C>embed</C> เลย ไม่ต้องส่งลิสต์ว่าง</>}
         visual={<IndexDesk step="embed" />}
       />
       <Code
-        id="83-012"
+        id="83-009"
         section={DIFF}
         phase="parts"
-        title={<>ชิ้นที่ 5: เขียนใน transaction — ลบก่อนแล้วใส่</>}
-        body={<>vec0 เขียนทับด้วย <C>INSERT</C> ไม่ได้ จึงลบแถวเดิมก่อนแล้วใส่ใหม่ใน transaction เดียว</>}
+        title={<>ชิ้นที่ 4: เขียนใน transaction</>}
+        body={<>ใน <C>db.transaction</C>: ลบแถวเดิมของใบที่เปลี่ยนก่อน แล้ว INSERT ใหม่; ใบที่หายไปก็ลบในลูปเดียวกัน</>}
         snippet="lesson"
         lines={[[118, 119], [122, 124], [132, 132]]}
       />
       <Output
-        id="83-013"
+        id="83-010"
         section={DIFF}
         phase="parts"
-        title={<>ของจริง: เขียนทับแถวเดิมไม่ได้</>}
-        body={<>INSERT ซ้ำ = UNIQUE · UPSERT = not implemented · UPDATE ที่ไม่มีแถว = 0</>}
+        title={<>ของจริง: เขียนทับแถวเดิม</>}
+        body={<>INSERT ซ้ำ = UNIQUE, UPSERT ไม่รองรับ; UPDATE แก้ได้เฉพาะแถวที่มี — ใบใหม่ได้ 0 แถวเงียบ ๆ</>}
         snippet="upsert"
-        notice={<>{TRY} · ตัด 2 บรรทัด</>}
+        notice={<>{EXPERIMENT} · ตัด 2 บรรทัด</>}
       />
-      <Explain
-        id="83-014"
-        section={DIFF}
-        phase="parts"
-        title={<>ชิ้นที่ 6: อ่านตัวเลข 5 ช่องที่คืนมา</>}
-        body={<><C>written</C> 0 แปลว่าไม่มีใบต้องเขียน ไม่ใช่กองว่าง · 3 ใบเดิมยังอยู่ · <C>cacheSize</C> 5 คีย์ในทะเบียน</>}
-        visual={<IndexDesk step="numbers" />}
-      />
-      <Output
-        id="83-015"
+      <Example
+        id="83-011"
         section={DIFF}
         phase="example"
-        title={<>ผลจริงหลังแก้: ค้นเจอข้อความใหม่</>}
-        body={<>ใบ 2 ถูกเขียนใหม่ทั้งแถวและ vector คำถามเดิมจึงได้ข้อความใหม่เป็นใบแรก</>}
+        title={<>ผลจริง: แก้ใบเดียว เขียนใบเดียว</>}
+        body={<>แก้ <C>text</C> ใบ 2 แล้วเรียก <C>indexChunks</C>: เขียน 1 ใบ ไม่ลบใบไหน และ 3 ใบเดิมไม่ถูกแตะ — <C>embedded</C>/<C>cacheSize</C> มาจากทะเบียนในหัวข้อถัดไป</>}
+        snippet="update"
+        lines={[[165, 167]]}
+      />
+      <Output
+        id="83-012"
+        section={DIFF}
+        phase="example"
+        title={<>ผลจริง: คำถามเดิมได้ข้อความใหม่</>}
+        body={<>คำถามเดิม “ลาป่วยได้กี่วัน” ได้ข้อความใหม่ของใบ 2 เป็นใบแรก — เพราะทั้งแถวและ vector ถูกเขียนใหม่</>}
         snippet="search"
       />
-      <Explain
-        id="83-016"
-        section={DIFF}
-        phase="watchout"
-        title={<>ต่อไป: 2 จุดที่ทำให้ index ผิด</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
       <Error
-        id="83-017"
+        id="83-013"
         section={DIFF}
         phase="watchout"
         title={<>ลืมหาใบที่หายไป</>}
         symptom={<>ใบที่เอาออกจากเอกสารแล้วยังตอบ</>}
-        cause={<>ไม่มีใครลบแถวในกล่อง</>}
+        cause={<>ไม่มีโค้ดลบแถวที่ไม่อยู่ในกองใหม่</>}
         fix={<>หา <C>removedIds</C> แล้วลบก่อน insert</>}
         visual={<IndexDesk step="removed" danger />}
       />
       <Output
-        id="83-018"
+        id="83-014"
         section={DIFF}
         phase="watchout"
-        title={<>ของจริง: ใบที่ลบแล้วยังเป็นใบแรก</>}
-        body={<>ตารางยังมี 3 แถว และค้น <C>WFH ได้กี่วัน</C> ได้ใบที่ลบแล้ว 0.4151</>}
+        title={<>ผลจริง: ใบที่ลบแล้วยังเป็นใบแรก</>}
+        body={<>ทั้งที่ใบ 3 ไม่อยู่ในกองใหม่แล้ว — แถวเก่ายังอยู่ในตารางและยังตอบเป็นใบแรก 0.4151</>}
         snippet="orphans"
-        notice={<>{TRY} · ตัด 3 บรรทัด</>}
+        notice={<>{EXPERIMENT} · ตัด 3 บรรทัด</>}
       />
       <Error
-        id="83-019"
+        id="83-015"
         section={DIFF}
         phase="watchout"
         title={<>ไม่มีอะไรเปลี่ยนแต่ยังเรียก embed([])</>}
-        symptom={<>400 input is required for embeddings</>}
+        symptom={<>400: input is required for embeddings</>}
         cause={<>ส่งลิสต์ว่างเข้าครัว</>}
-        fix={<>ถ้า <C>changed.length === 0</C> ก็ไม่ต้องเรียก</>}
+        fix={<>ถ้า <C>changed.length === 0</C> ก็ไม่เรียก <C>embed</C></>}
         visual={<EmptyCall />}
       />
 
       {/* ---------------- Topic 2: cache ของ vector ---------------- */}
       <Topic
-        id="83-020"
+        id="83-016"
         section={CACHE}
         topic="cache"
         title={<>cache ของ vector</>}
-        body={<>ข้อความเดิมไม่ต้องถามครัวซ้ำ</>}
+        body={<>จด vector ที่เคยได้ไว้ ใช้ซ้ำโดยไม่ต้องถามครัว</>}
         visual={<CacheDesk step="flow" />}
       />
-      <Explain
-        id="83-021"
+      <Compare
+        id="83-017"
         section={CACHE}
         phase="know"
-        title={<>ข้อความเดิม ครัวให้ vector ใกล้เดิม</>}
-        body={<>Part 53: embed ซ้ำได้ค่าใกล้เดิม ไม่เป๊ะ — เก็บของเดิมไว้ใช้ได้ ไม่ต้องจ่ายอีกครั้ง</>}
-        visual={<CacheDesk step="flow" highlight="hit" />}
+        title={<>ข้อความเดิมไม่ต้องถามครัวซ้ำ</>}
+        left={<><B>ครั้งแรก</B>: ข้อความใหม่ → embed</>}
+        right={<><B>ครั้งต่อไป</B>: ทะเบียนมีแล้ว → ใช้ vector เดิม</>}
+        takeaway={<>Part 53: embed ซ้ำได้ vector ใกล้เดิม — ใช้ของเดิมได้</>}
       />
       <Code
-        id="83-022"
+        id="83-018"
         section={CACHE}
         phase="know"
         title={<>เลขทะเบียน: ชื่อโมเดล + ข้อความ</>}
-        body={<>ตัด <C>ชื่อโมเดล + {'\\0'} + ข้อความ</C> เป็นเลขสั้น ๆ: คนละโมเดล = คนละ vector และ <C>{'\\0'}</C> กันสองคู่ให้เลขเดียวกัน</>}
+        body={<><C>hashText</C> ใช้ sha256 ตัด (ชื่อโมเดล + <C>{'\\0'}</C> + ข้อความ) เป็นเลข 64 ตัวของทั้งคู่; <C>{'\\0'}</C> คั่นไม่ให้ชื่อโมเดลกับข้อความต่อกัน</>}
         snippet="lesson"
         lines={[[28, 34]]}
       />
-      <Explain
-        id="83-023"
-        section={CACHE}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ embedWithCache</>}
-        body={<>ไฟล์ที่จด → ใบที่ขาด → ถามครัวครั้งเดียวแล้วจดกลับ</>}
-        visual={<Flow steps={['loadCache', 'missing', 'embed+save']} />}
-      />
       <Code
-        id="83-024"
+        id="83-019"
         section={CACHE}
         phase="parts"
-        title={<>ชิ้นที่ 1: ทะเบียนคือไฟล์ JSON ไฟล์เดียว</>}
-        body={<><C>loadCache</C> คืน {'{}'} เมื่อยังไม่มีไฟล์; <C>saveCache</C> สร้างโฟลเดอร์ก่อนแล้วเขียนทั้งไฟล์ทับ</>}
+        title={<>ชิ้นที่ 1: ทะเบียนคือไฟล์ JSON</>}
+        body={<>ทะเบียนคือ <C>data/embedding-cache.json</C> ไฟล์เดียว: <C>loadCache</C> คืน <C>{'{}'}</C> เมื่อยังไม่มีไฟล์; <C>saveCache</C> สร้างโฟลเดอร์ก่อนแล้วเขียนทับ</>}
         snippet="lesson"
-        lines={[[36, 37], [42, 45]]}
+        lines={[[36, 45]]}
       />
       <Explain
-        id="83-025"
+        id="83-020"
         section={CACHE}
         phase="parts"
-        title={<>ชิ้นที่ 2: ใบที่ไม่มีในทะเบียนเท่านั้นที่ขาด</>}
-        body={<>ไล่ <C>texts</C> ทีละใบ: เจอในทะเบียน = หยิบ vector มาเลย, ไม่เจอ = เข้า <C>missing</C></>}
+        title={<>ชิ้นที่ 2: ใบที่ไม่มีในทะเบียนคือใบที่ขาด</>}
+        body={<>ไล่ <C>texts</C> ทีละใบ: เจอในทะเบียน = หยิบ vector เดิมมาเลย, ไม่เจอ = เข้า <C>missing</C> รอ embed</>}
         visual={<CacheDesk step="miss" />}
       />
-      <Explain
-        id="83-026"
+      <Code
+        id="83-021"
         section={CACHE}
         phase="parts"
         title={<>ชิ้นที่ 3: ถามครัวครั้งเดียวแล้วจดกลับ</>}
-        body={<><C>embed</C> รับใบที่ขาดทั้งกองครั้งเดียว แล้วเขียนลงทะเบียนก่อน <C>saveCache</C> ครั้งเดียว</>}
-        visual={<CacheDesk step="save" />}
+        body={<><C>embed(missing.map(...))</C> ครั้งเดียว; เขียน vector ลงทะเบียนทุกใบแล้ว <C>saveCache</C> ครั้งเดียว — ไม่มีใบขาด = ไม่เรียก embed</>}
+        snippet="lesson"
+        lines={[[62, 72]]}
       />
       <Output
-        id="83-027"
+        id="83-022"
         section={CACHE}
         phase="example"
-        title={<>ผลจริง: embedded กับ cacheSize ตลอด 4 รอบ</>}
-        body={<>รอบที่ไม่มีใบเปลี่ยน embed 0 ข้อความ · <C>cacheSize</C> ขึ้นเป็น 5 ทั้งที่การ์ดเหลือ 3</>}
+        title={<>ผลจริง: 4 รอบของ embedded กับ cacheSize</>}
+        body={<>รอบที่ 4 ไม่มีใบเปลี่ยน: <C>embedded</C> 0 · <C>cacheSize</C> 5 ทั้งที่การ์ดเหลือ 3 — ทะเบียนเก็บของเก่าไว้ ไม่มีใครลบ</>}
         snippet="rounds"
       />
-      <Explain
-        id="83-028"
-        section={CACHE}
-        phase="watchout"
-        title={<>ต่อไป: 2 จุดที่ทำให้ cache หลอกเรา</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
       <Error
-        id="83-029"
+        id="83-023"
         section={CACHE}
         phase="watchout"
-        title={<>คีย์ไม่มีชื่อโมเดล</>}
-        symptom={<>Dimension mismatch: Expected 1024 received 768</>}
-        cause={<>หยิบ vector ของโมเดลเก่ามาใช้</>}
-        fix={<>ใส่ชื่อโมเดลในคีย์</>}
+        title={<>เลขทะเบียนไม่มีชื่อโมเดล</>}
+        symptom={<>Dimension mismatch for inserted vector: Expected 1024 dimensions but received 768.</>}
+        cause={<>เลขทะเบียนมีแค่ข้อความ</>}
+        fix={<>ใส่ชื่อโมเดลตอนทำเลขทะเบียน</>}
         visual={<CacheDesk step="key" danger />}
       />
       <Error
-        id="83-030"
+        id="83-024"
         section={CACHE}
         phase="watchout"
         title={<>ทะเบียนไม่มีใครลบหน้าเก่า</>}
         symptom={<><C>cacheSize</C> 5 ทั้งที่การ์ด 3 · ไฟล์ 108,786 ไบต์</>}
         cause={<>ไม่มีโค้ดลบ และเขียนทั้งไฟล์ทุกครั้ง</>}
-        fix={<>กำหนดเองว่าเมื่อไรจะลบ ตามเวลาหรือขนาด</>}
-        visual={<CacheDesk step="grow" />}
+        fix={<>กำหนดเองว่าจะลบเมื่อไร ตามเวลาหรือขนาด</>}
+        visual={<CacheDesk step="grow" danger />}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="83-031"
+        id="83-025"
         section="Closing"
-        title={<>แก้การ์ดใบเดียว ทางไหนจ่ายเท่าไร</>}
-        left={<><B>rebuild ทั้งชุด</B>: embed 3 · เขียน 3 แถว</>}
-        right={<><B>diff + cache</B>: embed 1 · เขียน 1 แถว</>}
-        takeaway={<>กลางทาง: diff แต่ embed ทั้งกอง = embed 3 · เขียน 1</>}
+        title={<>แก้ใบเดียว ทางไหนจ่ายเท่าไร</>}
+        left={<><B>rebuild ทั้งชุด</B>: embed 3 · เขียน 3</>}
+        right={<><B>เทียบ + cache</B>: embed 1 · เขียน 1</>}
+        takeaway={<>กลางทาง: เทียบแต่ embed ทั้งกอง = 3 · เขียน 1</>}
       />
       <Summary
-        id="83-032"
+        id="83-026"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <>อัปเดต index เฉพาะใบที่เปลี่ยน</>,
           <>อ่าน 5 ตัวเลขที่คืนมา</>,
-          <>เก็บ vector ด้วยคีย์ที่มีชื่อโมเดล</>,
+          <>เก็บ vector ด้วยเลขทะเบียนที่มีชื่อโมเดล</>,
           <>ต่อไป Part 84: Deep Agent เบื้องต้น</>,
         ]}
       />
       <Sources
-        id="83-033"
+        id="83-027"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

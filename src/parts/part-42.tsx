@@ -1,11 +1,10 @@
-import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { SubgraphMap } from '../visuals/part-42';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Focus, Output, Sources, Summary, Topic } from '../components';
+import { Bridge, Modes, Plan } from '../visuals/part-42';
 import { listings, meta, outputs, topics } from './part-42.data';
 
-const SUB = 'กราฟย่อย: เอากราฟไปเป็นสถานี';
-const PRIVATE = 'state ส่วนตัว: แมปเข้า-ออกเอง';
-const MODES = 'checkpointer ของกราฟย่อย';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const SUB = 'กราฟลูก: เอากราฟไปเป็นสถานี';
+const PRIVATE = 'state คนละชุด: แมปเข้า-ออกเอง';
+const MODES = 'checkpointer ของกราฟลูก';
 
 export default function Part42() {
   return (
@@ -15,73 +14,81 @@ export default function Part42() {
         id="42-001"
         section="Opening"
         title={<>กราฟซ้อนกราฟ: เอากราฟไปเป็นสถานี</>}
-        body={<>จบ Part นี้ คุณเอากราฟที่เขียนไว้ไปเป็นสถานีของอีกกราฟ เลือกได้ว่า state ร่วมหรือแยก และจะจำข้ามการเรียกไหม</>}
+        body={<>จบ Part นี้ คุณเอากราฟที่เขียนไว้แล้วไปเป็นสถานีของอีกกราฟได้ และเลือกได้ว่าอีกกราฟจะจำ state ข้ามการเรียกหรือไม่</>}
       />
       <Explain
         id="42-002"
         section="Opening"
-        title={<>Part 34–41: กราฟหนึ่งใบ มีสถานีของตัวเอง</>}
-        body={<>ที่ผ่านมา node เป็นฟังก์ชัน; แฟ้มออเดอร์ใบเดียวเดินผ่านทุกสถานี — ยังไม่เคยมีกราฟซ้อนในกราฟ</>}
-        visual={<SubgraphMap step="plain" />}
+        title={<>ที่ผ่านมา สถานีของกราฟคือฟังก์ชัน</>}
+        body={<>Part 34–41: สถานีเป็นฟังก์ชันที่รับ state แล้วคืนค่า; ยังไม่เคยมีกราฟทั้งใบเป็นสถานี</>}
+        visual={<Plan step="plain" />}
+      />
+      <Focus
+        id="42-003"
+        section="Opening"
+        title={<>อยากใช้กราฟเดิมซ้ำในกราฟใหม่</>}
+        body={<>ทางหนึ่งคือคัดลอกทุกสถานีมาวางในกราฟใหม่ — แล้วต้องดูแลสองชุดให้ตรงกันตลอดไป</>}
+        visual={<Plan step="copy" />}
       />
 
-      {/* ---------------- Topic 1: subgraph ---------------- */}
-      <Topic id="42-003" section={SUB} topic="sub" title={<>กราฟย่อย: เอากราฟไปเป็นสถานี</>} body={<>กราฟเล็กที่ใช้ซ้ำได้ กลายเป็นสถานีเดียวของกราฟใหญ่</>} visual={<SubgraphMap step="shared" />} />
-      <Explain
+      {/* ---------------- Topic 1: the child graph ---------------- */}
+      <Topic
         id="42-004"
         section={SUB}
-        phase="know"
-        title={<>กราฟหนึ่งใบกลายเป็นสถานีของอีกกราฟ</>}
-        body={<>กราฟลูกมี START/END ของตัวเอง; แม่เห็นเป็นกล่องเดียว แล้วส่งงานต่อ. ไล่ hello: start เติม → ลูกเติม sub</>}
-        visual={<SubgraphMap step="shared" highlight="box" />}
+        topic="child"
+        title={<>กราฟลูก: เอากราฟไปเป็นสถานี</>}
+        body={<>กราฟที่ compile แล้วใส่เป็นสถานีของอีกกราฟได้เลย</>}
+        visual={<Plan step="box" />}
       />
-      <Code
+      <Explain
         id="42-005"
         section={SUB}
         phase="know"
-        title={<>กราฟย่อยที่เล็กที่สุด</>}
-        body={<>สร้างกราฟลูกแล้ว compile — กราฟแม่เอาไปใส่เป็นสถานีได้เลย</>}
-        snippet="lesson46"
-        lines={[[11, 19]]}
+        title={<>กราฟลูกมี START กับ END ของตัวเอง</>}
+        body={<>กราฟที่เอากราฟลูกไปใส่เรียกว่ากราฟแม่: แม่เห็นลูกเป็นกล่องเดียว แต่ข้างในมีประตูและสถานีของมันครบ</>}
+        visual={<Plan step="inner" />}
       />
-      <Explain
+      <Code
         id="42-006"
         section={SUB}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของการเอากราฟไปเป็นสถานี</>}
-        body={<>กราฟที่ compile แล้ว, การใส่เป็นสถานี และช่อง state ที่ใช้ร่วมกัน</>}
-        visual={<Flow steps={['1 compile', '2 addNode', '3 ช่องร่วม']} />}
+        title={<>ชิ้นที่ 1: กราฟลูกที่ compile แล้ว</>}
+        body={<>สร้างเหมือนกราฟปกติทุกอย่าง ต่างแค่วันนี้เราจะไม่เรียกมันตรง ๆ แต่เอาไปวางเป็นสถานี</>}
+        snippet="lesson46"
+        lines={[[11, 19]]}
       />
-      <Explain
+      <Code
         id="42-007"
         section={SUB}
         phase="parts"
-        title={<>ชิ้นที่ 1: กราฟที่ compile แล้ว</>}
-        body={<><C>compile()</C> คืนกราฟที่พร้อมทำงาน มี START/END ของตัวเอง; builder ที่ยังไม่ compile ใส่เป็นสถานีไม่ได้</>}
-        visual={<SubgraphMap step="shared" highlight="inner" />}
+        title={<>ชิ้นที่ 2: <C>addNode</C> รับกราฟได้เลย</>}
+        body={<>กราฟลูกนั่งเป็นสถานีชื่อ <C>child</C>; ลูกศรของแม่ต่อเข้าที่กล่อง ไม่ต้องมีฟังก์ชันห่อ</>}
+        snippet="lesson46"
+        lines={[[21, 27]]}
+        highlight={[[23, 23]]}
       />
       <Explain
         id="42-008"
         section={SUB}
         phase="parts"
-        title={<>ชิ้นที่ 2: addNode รับกราฟได้เลย</>}
-        body={<><C>addNode("child", subgraph)</C> วางกราฟลูกเป็นสถานี; ลูกศรของแม่ต่อเข้าที่กล่อง ไม่ต้องมีฟังก์ชันห่อ</>}
-        visual={<SubgraphMap step="shared" highlight="box" />}
+        title={<>ชิ้นที่ 3: ชื่อช่องตรงกัน = ช่องเดียวกัน</>}
+        body={<>กราฟลูกอ่าน-เขียนช่อง <C>foo</C> ของ state ก้อนเดียวกับแม่ เพราะทั้งคู่ประกาศ <C>foo</C> ไว้ใน schema</>}
+        visual={<Plan step="shared" />}
       />
       <Explain
         id="42-009"
         section={SUB}
         phase="parts"
-        title={<>ชิ้นที่ 3: ช่อง state ชื่อเดียวกัน</>}
-        body={<>ลูกอ่านและเขียนช่อง <C>foo</C> ของแฟ้มเดียวกับแม่; ช่องที่ลูกมีคนเดียวไม่โผล่ที่แม่</>}
-        visual={<SubgraphMap step="shared" highlight="key" />}
+        title={<>ช่องที่มีแต่ในลูก ไม่โผล่ที่แม่</>}
+        body={<>ช่องที่กราฟลูกประกาศเพิ่มใช้ได้แค่ในลูก; state ที่แม่ถือมีเฉพาะช่องที่แม่ประกาศไว้</>}
+        visual={<Plan step="extra" />}
       />
       <Output
         id="42-010"
         section={SUB}
         phase="parts"
-        title={<>ผลจริง: ช่องส่วนตัวของลูกไม่โผล่ที่แม่</>}
-        body={<>ลูกมี <C>foo</C> กับ <C>bar</C>; แม่มีแค่ <C>foo</C> — bar ใช้ข้างในแต่ไม่โผล่ที่แม่</>}
+        title={<>ผลจริง: แม่ได้แค่ช่องที่แม่รู้จัก</>}
+        body={<>ผลของแม่มีแค่ <C>foo</C>: ช่อง <C>bar</C> ที่ลูกเขียนไว้ไม่โผล่ขึ้นมา</>}
         snippet="sharedExtra"
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
@@ -89,42 +96,39 @@ export default function Part42() {
         id="42-011"
         section={SUB}
         phase="example"
-        title={<>ตัวอย่างจริง: กราฟแม่เรียกกราฟลูก</>}
-        body={<>เริ่ม hello → start เติม → ลูกเติม sub; invoke คืนแฟ้มทั้งใบ</>}
+        title={<>รันจริง: hello → start → sub</>}
+        body={<>เรียกครั้งเดียว: แม่เติม <C>→ start</C> แล้วลูกเติม <C>→ sub</C>; <C>invoke</C> คืน state ทั้งก้อน</>}
         snippet="lesson46"
         lines={[[21, 27], [29, 29]]}
       />
 
       {/* ---------------- Topic 2: private state ---------------- */}
-      <Topic id="42-012" section={PRIVATE} topic="private" title={<>state ส่วนตัว: แมปเข้า-ออกเอง</>} body={<>schema คนละชุด: ส่งเข้า-ส่งออกเองในโหนด</>} visual={<SubgraphMap step="private" />} />
+      <Topic
+        id="42-012"
+        section={PRIVATE}
+        topic="private"
+        title={<>state คนละชุด: แมปเข้า-ออกเอง</>}
+        body={<>แม่มี <C>foo</C> กับ <C>result</C>; ลูกมีแค่ <C>bar</C> — ไม่มีชื่อช่องตรงกัน</>}
+        visual={<Bridge step="split" />}
+      />
       <Explain
         id="42-013"
         section={PRIVATE}
         phase="know"
-        title={<>schema คนละชุด: แมปเองในโหนด</>}
-        body={<>แม่มี <C>foo</C>, ลูกมี <C>bar</C>; โหนดแมปคัดลอก foo → bar, เรียกลูก แล้วคัดลอก bar → result กลับ</>}
-        visual={<SubgraphMap step="private" highlight="maps" />}
+        title={<>สถานีของแม่เรียกกราฟลูกเองได้</>}
+        body={<>สถานีเป็นฟังก์ชันธรรมดา: ข้างในเรียก <C>subgraph.invoke(...)</C> ได้ แล้วคืนช่องที่แม่อยากได้</>}
+        visual={<Bridge step="call" />}
       />
-      <Code
+      <Explain
         id="42-014"
         section={PRIVATE}
         phase="know"
-        title={<>โหนดที่แมปเข้า-ออก</>}
-        body={<>ฟังก์ชันเดียวทำสามอย่าง: แมปเข้า, invoke, แมปออก</>}
-        snippet="lesson47"
-        lines={[[38, 45]]}
-        notice={<>แสดงเฉพาะโหนด; ที่เหลือของกราฟตัดออก</>}
-      />
-      <Explain
-        id="42-015"
-        section={PRIVATE}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของโหนดแมป</>}
-        body={<>แมปเข้า, รอผลจาก invoke และแมปออก</>}
-        visual={<Flow steps={['1 แมปเข้า', '2 await invoke', '3 แมปออก']} />}
+        title={<>แมป: แปลง state ของแม่ให้เป็นของลูก</>}
+        body={<>เขียนเองสองจุด: ตอนส่งเข้า <C>foo</C> → <C>bar</C>, ตอนรับออก <C>bar</C> → <C>result</C></>}
+        visual={<Bridge step="inout" />}
       />
       <Anatomy
-        id="42-016"
+        id="42-015"
         section={PRIVATE}
         phase="parts"
         title={<>ชิ้นที่ 1: แมปเข้า {'{ bar: state.foo }'}</>}
@@ -137,22 +141,21 @@ export default function Part42() {
           { text: 'state.foo', n: 3 },
           { text: ' })' },
         ]}
-        items={[<>เรียกกราฟลูก</>, <>ชื่อช่องของลูก</>, <>ค่าที่มาจากช่อง foo ของแม่</>]}
+        items={[<>เรียกกราฟลูก</>, <>ชื่อช่องของลูก</>, <>ค่าที่มาจากช่อง <C>foo</C> ของแม่</>]}
       />
       <Explain
+        id="42-016"
+        section={PRIVATE}
+        phase="parts"
+        title={<>ชิ้นที่ 2: <C>await</C> รอผลของลูก</>}
+        body={<><C>invoke</C> คืน Promise; <C>await</C> แล้วเก็บ state ก้อนสุดท้ายไว้ใน <C>output</C> ก่อนอ่าน <C>output.bar</C></>}
+      />
+      <Anatomy
         id="42-017"
         section={PRIVATE}
         phase="parts"
-        title={<>ชิ้นที่ 2: invoke แล้วรอผล</>}
-        body={<><C>subgraph.invoke</C> คืน state สุดท้ายของลูกทั้งก้อน (Promise); ต้อง <C>await</C> ก่อนอ่าน <C>output.bar</C></>}
-        visual={<SubgraphMap step="private" highlight="call" />}
-      />
-      <Anatomy
-        id="42-018"
-        section={PRIVATE}
-        phase="parts"
         title={<>ชิ้นที่ 3: แมปออก {'{ result: output.bar }'}</>}
-        body={<>เขียนค่าจากแฟ้มของลูกกลับเข้าช่องของแม่; result ต้องมีใน schema ของแม่</>}
+        body={<>เขียนค่าจาก state ของลูกกลับเข้าช่องของแม่</>}
         pieces={[
           { text: 'return', n: 1 },
           { text: ' ' },
@@ -161,185 +164,175 @@ export default function Part42() {
           { text: 'output.bar', n: 3 },
           { text: ' };' },
         ]}
-        items={[<>คืนให้กราฟแม่</>, <>ชื่อช่องของแม่</>, <>ค่าที่อ่านจากแฟ้มลูก</>]}
+        items={[<>คืนให้กราฟแม่</>, <>ชื่อช่องของแม่</>, <>ค่าที่อ่านจาก state ของลูก</>]}
       />
       <Example
-        id="42-019"
+        id="42-018"
         section={PRIVATE}
         phase="example"
-        title={<>ตัวอย่างจริง: hello กลายเป็น HELLO</>}
-        body={<>foo ของแม่ถูกส่งเป็น bar ของลูก; ลูกแปลงเป็นตัวใหญ่แล้วส่งกลับเป็น result</>}
+        title={<>รันจริง: hello → HELLO</>}
+        body={<><C>foo</C> ของแม่ถูกส่งเป็น <C>bar</C> ของลูก; ลูกแปลงเป็นตัวใหญ่แล้วคืนมาเป็น <C>result</C></>}
         snippet="lesson47"
-        lines={[[38, 45], [50, 50]]}
+        lines={[[28, 28], [39, 44], [50, 50]]}
       />
-      <Explain
+      <Error
+        id="42-019"
+        section={PRIVATE}
+        phase="watchout"
+        title={<>ใส่กราฟลูกตรง ๆ ทั้งที่ชื่อช่องไม่ตรง</>}
+        symptom={<>TypeError ในสถานีของลูก</>}
+        cause={<>แม่ส่ง <C>foo</C> แต่ลูกอ่าน <C>bar</C> — ไม่มีใครเติม <C>bar</C> ให้</>}
+        fix={<>ห่อด้วย <C>subgraph.invoke</C> ในสถานีของแม่</>}
+        visual={<Bridge step="broken" />}
+      />
+      <Output
         id="42-020"
         section={PRIVATE}
         phase="watchout"
-        title={<>ต่อไป: 2 ทางที่การแมปพลาด</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ผลจริง: TypeError ตอน invoke</>}
+        body={<>ลูกเรียก <C>toUpperCase</C> บน <C>bar</C> ที่เป็น <C>undefined</C></>}
+        snippet="typeError"
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
       <Error
         id="42-021"
         section={PRIVATE}
         phase="watchout"
-        title={<>addNode ตรง ๆ ทั้งที่ schema ไม่ร่วมกัน</>}
-        symptom={<>TypeError ใน node ลูก</>}
-        cause={<>แม่ไม่ได้ส่งค่า <C>bar</C> เข้ามา</>}
-        fix={<>ใช้โหนดแมป</>}
-        visual={<SubgraphMap step="private" highlight="wrongDirect" />}
+        title={<>เรียกแล้วแต่ไม่ได้คืนค่าที่แมป</>}
+        symptom={<><C>result</C> ยังเป็น <C>{'\'\''}</C> ไม่มี error</>}
+        cause={<>ไม่ <C>return</C> เลย หรือ <C>{'return output'}</C> ตรง ๆ (ชื่อช่องไม่ตรงกับแม่)</>}
+        fix={<><C>{'return { result: output.bar }'}</C></>}
+        visual={<Bridge step="noout" />}
       />
       <Output
         id="42-022"
         section={PRIVATE}
         phase="watchout"
-        title={<>ผลจริง: TypeError ตอน invoke</>}
-        body={<>กราฟลูกเรียก <C>toUpperCase</C> บนช่องที่แม่ไม่ได้ส่งไป</>}
-        snippet="typeError"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
-      />
-      <Error
-        id="42-023"
-        section={PRIVATE}
-        phase="watchout"
-        title={<>เรียกแล้วแต่ไม่คืนค่าที่แมป</>}
-        symptom={<>result ยังเป็น <C>''</C> ไม่มี error</>}
-        cause={<>return output ตรง ๆ หรือไม่ return</>}
-        fix={<><C>{'return { result: output.bar }'}</C></>}
-        visual={<SubgraphMap step="private" highlight="noMap" />}
-      />
-      <Output
-        id="42-024"
-        section={PRIVATE}
-        phase="watchout"
-        title={<>ผลจริง: ได้ผลลัพธ์ว่างเงียบ ๆ</>}
-        body={<>ทั้งไม่ return และ return output ตรง ๆ ให้ result เป็น <C>''</C></>}
+        title={<>ผลจริง: <C>result</C> ว่างเงียบ ๆ</>}
+        body={<>ทั้งสองแบบไม่ฟ้อง error — ต้องดูที่ค่าที่คืนมาเอง</>}
         snippet="emptyResult"
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
 
-      {/* ---------------- Topic 3: checkpointer modes ---------------- */}
-      <Topic id="42-025" section={MODES} topic="modes" title={<>checkpointer ของกราฟย่อย</>} body={<>ลิ้นชัก = checkpointer, เลขโต๊ะ = thread_id (Part 19)</>} visual={<SubgraphMap step="modes" />} />
+      {/* ---------------- Topic 3: the child's checkpointer ---------------- */}
+      <Topic
+        id="42-023"
+        section={MODES}
+        topic="modes"
+        title={<>checkpointer ของกราฟลูก</>}
+        body={<>checkpointer (ลิ้นชัก) ของกราฟลูก: เลือกตอน compile ว่าจะจำข้ามการเรียกไหม</>}
+        visual={<Modes step="drawer" />}
+      />
+      <Code
+        id="42-024"
+        section={MODES}
+        phase="know"
+        title={<>ของที่จะวัด: ตัวนับในกราฟลูก</>}
+        body={<>ลูกมี <C>count</C> กับ <C>result</C>; แม่มีแค่ <C>result</C> — ถ้าลูกจำ <C>count</C> ได้ ตัวเลขจะโตขึ้น</>}
+        snippet="lesson47"
+        lines={[[55, 58], [61, 64]]}
+      />
+      <Explain
+        id="42-025"
+        section={MODES}
+        phase="know"
+        title={<>กราฟลูกจะจำ state ไหม</>}
+        body={<>ที่ <C>compile</C>: ไม่ระบุ = ชั่วคราว, <C>checkpointer: false</C> = ไม่เก็บเลย, <C>checkpointer: true</C> = ยืมของแม่ (Part 41)</>}
+        visual={<Modes step="cards" />}
+      />
       <Explain
         id="42-026"
         section={MODES}
-        phase="know"
-        title={<>กราฟย่อยมีลิ้นชักของตัวเองไหม</>}
-        body={<>3 แบบ: <C>false</C> = ไม่มีลิ้นชัก, ไม่ระบุ = ชั่วคราว, <C>true</C> = ยืมลิ้นชักของเลขโต๊ะ (Part 19)</>}
-        visual={<SubgraphMap step="modes" />}
+        phase="parts"
+        title={<>ชิ้นที่ 1: <C>false</C> = ไม่มี checkpointer</>}
+        body={<>ลูกเริ่มจากค่าเริ่มต้นทุกครั้ง: <C>count</C> กลับไป 0 แล้วบวกเป็น 1</>}
+        visual={<Modes step="false" />}
       />
-      <Output
+      <Explain
         id="42-027"
         section={MODES}
-        phase="know"
-        title={<>ผลจริง: เรียกสองครั้งด้วยเลขโต๊ะเดิม</>}
-        body={<>ตัวนับบวก 1 ทุกครั้ง; แบบไหนจำ แบบไหนเริ่มใหม่ เห็นจากเลขท้าย</>}
-        snippet="modes"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        phase="parts"
+        title={<>ชิ้นที่ 2: ไม่ระบุ = ลิ้นชักชั่วคราว</>}
+        body={<>LangGraph เปิด checkpointer ให้เฉพาะการเรียกครั้งนี้ พอจบก็ทิ้ง — ครั้งหน้าเริ่มที่ 0 อีก</>}
+        visual={<Modes step="omit" />}
       />
       <Explain
         id="42-028"
         section={MODES}
         phase="parts"
-        title={<>ต่อไป: 3 โหมดของลิ้นชัก</>}
-        body={<>false, ไม่ระบุ และ true</>}
-        visual={<Flow steps={['1 false', '2 ไม่ระบุ', '3 true']} />}
+        title={<>ชิ้นที่ 3: <C>true</C> = ยืม checkpointer ของแม่</>}
+        body={<>LangGraph เก็บ state ของลูกไว้ในลิ้นชักเดียวกับแม่ แยกตาม <C>thread_id</C>; ครั้งหน้าโหลด <C>count</C> เดิมมาบวกต่อ</>}
+        visual={<Modes step="true" />}
       />
-      <Explain
+      <Code
         id="42-029"
         section={MODES}
         phase="parts"
-        title={<>ชิ้นที่ 1: false = ไม่มีลิ้นชัก</>}
-        body={<><C>checkpointer: false</C> = stateless; ทุกครั้งเริ่มจากค่าเริ่มต้น ไม่มีอะไรจำข้ามครั้ง</>}
-        visual={<SubgraphMap step="modes" highlight="noDrawer" />}
-      />
-      <Explain
-        id="42-030"
-        section={MODES}
-        phase="parts"
-        title={<>ชิ้นที่ 2: ไม่ระบุ = จำเฉพาะครั้งนี้</>}
-        body={<>per-invocation: ยืมลิ้นชักของแม่ชั่วคราวเฉพาะครั้งนี้ แต่ครั้งหน้าเริ่มใหม่</>}
-        visual={<SubgraphMap step="modes" highlight="tempDrawer" />}
-      />
-      <Explain
-        id="42-031"
-        section={MODES}
-        phase="parts"
-        title={<>ชิ้นที่ 3: true = ยืมลิ้นชักของแม่</>}
-        body={<>per-thread: ยืม checkpointer ของแม่ (Part 41) เก็บตามเลขโต๊ะ (thread_id); ครั้งหน้าไปต่อจากเดิม</>}
-        visual={<SubgraphMap step="modes" highlight="drawer" />}
-      />
-      <Code
-        id="42-032"
-        section={MODES}
-        phase="parts"
-        title={<>ทวน Part 41: เลือกโหมดตอน compile</>}
-        body={<>สองบรรทัดเลือก false/true; แม่ compile ด้วย MemorySaver (Part 41) เพื่อให้ลูกยืมได้</>}
+        title={<>สองลูกต่างกันแค่บรรทัด <C>compile</C></>}
+        body={<>แม่ compile ด้วย <C>new MemorySaver()</C> เพื่อให้ลูกที่เลือก <C>true</C> ยืมลิ้นชักได้</>}
         snippet="lesson47"
         lines={[[68, 69], [75, 80]]}
       />
-      <Example
-        id="42-033"
+      <Output
+        id="42-030"
         section={MODES}
         phase="example"
-        title={<>ตัวอย่างจริง: ไม่จำได้ 1 จำได้ 2</>}
-        body={<>เริ่ม result 0; ลูกเขียน count กับ result; แม่เห็นแค่ result — เรียกสองครั้งด้วยเลขโต๊ะเดิม</>}
-        snippet="lesson47counter"
-        lines={[[84, 85], [89, 90], [92, 93]]}
+        title={<>ผลจริง: 1, 1 และ 2</>}
+        body={<>เรียกสองครั้งด้วย <C>thread_id</C> เดิม; ตัวเลขคือ <C>result</C> ของการเรียกครั้งที่สอง</>}
+        snippet="modes"
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
       <Error
-        id="42-034"
+        id="42-031"
         section={MODES}
         phase="watchout"
-        title={<>true แต่แม่ไม่มี checkpointer</>}
-        symptom={<>error ว่าใช้ true กับ root graph ไม่ได้</>}
-        cause={<>แม่ไม่มี checkpointer — ลูกถูกมองเป็น root</>}
-        fix={<>ใส่ MemorySaver ให้แม่ (Part 41)</>}
-        visual={<SubgraphMap step="modes" highlight="rootError" />}
+        title={<><C>true</C> แต่แม่ไม่มี checkpointer</>}
+        symptom={<><C>checkpointer: true cannot be used for root graphs.</C></>}
+        cause={<>แม่ไม่มี checkpointer → ลูกถูกมองเป็นกราฟราก</>}
+        fix={<>ใส่ <C>MemorySaver</C> ให้แม่</>}
+        visual={<Modes step="rootError" />}
       />
       <Output
-        id="42-035"
+        id="42-032"
         section={MODES}
         phase="watchout"
-        title={<>ผลจริง: error ตอน invoke</>}
-        body={<>ข้อความเต็มจาก LangGraph เมื่อแม่ไม่มีลิ้นชัก</>}
+        title={<>ผลจริง: error จาก LangGraph</>}
+        body={<>กราฟราก (<C>root graph</C>) = กราฟที่ไม่มีกราฟแม่ — ข้อความเต็มคือ:</>}
         snippet="modeError"
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="42-036"
+        id="42-033"
         section="Closing"
-        title={<>state ร่วม หรือ state ส่วนตัว</>}
+        title={<>state ร่วม หรือ state คนละชุด</>}
         left={<><B>ร่วม</B>: ชื่อช่องตรงกัน → <C>addNode</C></>}
-        right={<><B>แยก</B>: ไม่มีช่องร่วม → โหนดแมป</>}
-        takeaway={<>ดูชื่อช่องก่อน; ไม่ร่วมใช้โหนดแมป</>}
+        right={<><B>แยก</B>: ชื่อไม่ตรง → เรียก <C>subgraph.invoke</C> เอง</>}
+        takeaway={<>ดูชื่อช่องของสองกราฟก่อนตัดสินใจ</>}
       />
       <Compare
-        id="42-037"
+        id="42-034"
         section="Closing"
-        title={<>ครัวจริง กับกราฟย่อย</>}
-        left={<><B>ครัวจริง</B>: สถานีย่อยมีที่เก็บของเสมอ</>}
-        right={<><B>กราฟลูก</B>: เลือกได้แม้ไม่มีลิ้นชัก</>}
-        takeaway={<>ร้านจริงไม่มีโหมดให้เลือก — โค้ดเลือกตอน compile</>}
+        title={<>ครัวจริง กับกราฟลูก</>}
+        left={<><B>ครัวจริง</B>: ห้องครัวย่อยมีที่เก็บของเสมอ</>}
+        right={<><B>กราฟลูก</B>: <C>false</C> = ไม่มี checkpointer เลย</>}
+        takeaway={<>ครัวจริงเลือกไม่ได้ — โค้ดเราเลือกตอน compile</>}
       />
       <Summary
-        id="42-038"
+        id="42-035"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>เอากราฟเป็นสถานี</>,
-          <>state ร่วมด้วย <C>addNode</C></>,
-          <>state แยกด้วยโหนดแมป</>,
-          <>3 โหมด checkpointer</>,
-          <>true ต้องมีลิ้นชักที่แม่</>,
+          <>กราฟทั้งใบเป็นสถานีของแม่</>,
+          <>ชื่อช่องตรงกัน → <C>addNode</C></>,
+          <>คนละชุด → <C>invoke</C> เอง</>,
+          <>checkpointer: <C>false</C> / ไม่ระบุ / <C>true</C></>,
           <>ต่อไป Part 43: time travel</>,
         ]}
       />
       <Sources
-        id="42-039"
+        id="42-036"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

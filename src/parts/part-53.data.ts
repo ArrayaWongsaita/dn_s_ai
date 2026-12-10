@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "embedding-basics",
   "title": "Embedding: ข้อความเป็นตัวเลข",
   "language": "th",
-  "slideCount": 42
+  "slideCount": 38
 };
 
 export const topics: Topics = {

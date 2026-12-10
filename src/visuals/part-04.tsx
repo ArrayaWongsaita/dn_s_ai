@@ -1,5 +1,6 @@
-// Part 4's drawings: the tool card (what the model may ask for), the returned tool_calls slip,
-// and the tool_choice board. All continue the restaurant from Parts 1–3.
+// Part 4's drawings: why a model guesses (Guess), what we send and keep (Pass), the tool card
+// and its three fields (Card), the tool_calls it returns (Slip), turning arguments into an object
+// (Unwrap), and who decides whether a tool is called (Who).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
@@ -15,19 +16,29 @@ function Svg({ w, h, label, children }: { w: number; h: number; label: string; c
 }
 
 function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
+/** A number used by the parts slides, so each step names a piece the picture also marks. */
 function Badge({ seed, x, y, n }: { seed: string; x: number; y: number; n: number }) {
   return (
     <g>
-      <SketchEllipse seedKey={seed} cx={x} cy={y} w={28} h={28} stroke={roleColour('primary')} strokeWidth={2} fill={roleColour('primary')} fillStyle="solid" fillOpacity={1} />
-      <T x={x} y={y} size={17} fill="#ffffff" weight={700}>
+      <SketchEllipse seedKey={seed} cx={x} cy={y} w={26} h={26} stroke={roleColour('primary')} strokeWidth={2} fill={roleColour('primary')} fillStyle="solid" fillOpacity={1} />
+      <T x={x} y={y} fill="#ffffff" weight={700}>
         {n}
       </T>
     </g>
@@ -35,76 +46,111 @@ function Badge({ seed, x, y, n }: { seed: string; x: number; y: number; n: numbe
 }
 
 // ---------------------------------------------------------------------------------------------
-// ToolCard: the requisition catalogue: name, description, parameters.
+// Guess: the model answers from what it learned; today's data is out of its reach.
 
-export type ToolMark = 'name' | 'description' | 'parameters';
+export function Guess() {
+  const danger = roleColour('danger');
+  return (
+    <Svg w={440} h={280} label="คำถามเข้าโมเดล ได้คำตอบที่เดาจากความจำ ส่วนข้อมูลสดวันนี้ส่งไปไม่ถึง">
+      <SketchRect seedKey="gs/q" x={16} y={96} w={112} h={56} rounded stroke={INK} />
+      <T x={72} y={124}>อากาศวันนี้?</T>
+      <SketchArrow seedKey="gs/a1" x1={132} y1={124} x2={164} y2={124} stroke={INK} />
+      <SketchRect seedKey="gs/model" x={168} y={88} w={110} h={72} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={223} y={124} weight={700}>โมเดล</T>
+      <SketchArrow seedKey="gs/a2" x1={282} y1={124} x2={314} y2={124} stroke={INK} />
+      <SketchRect seedKey="gs/ans" x={318} y={80} w={106} h={88} rounded stroke={MUTED} />
+      <T x={371} y={108}>เดา</T>
+      <T x={371} y={140} fill={MUTED}>จากความจำ</T>
+      <SketchRect seedKey="gs/live" x={150} y={208} w={148} h={56} rounded stroke={MUTED} dashed />
+      <T x={224} y={236} fill={MUTED}>ข้อมูลสดวันนี้</T>
+      <SketchArrow seedKey="gs/up" x1={224} y1={204} x2={224} y2={166} stroke={MUTED} dashed />
+      <SketchLine seedKey="gs/x1" x1={213} y1={175} x2={235} y2={197} stroke={danger} strokeWidth={2.6} />
+      <SketchLine seedKey="gs/x2" x1={235} y1={175} x2={213} y2={197} stroke={danger} strokeWidth={2.6} />
+      <T x={248} y={186} anchor="start" fill={danger}>ไม่ถึง</T>
+    </Svg>
+  );
+}
 
-const TOOL_ROWS: { id: ToolMark; label: string; value: string; y: number; h: number }[] = [
-  { id: 'name', label: 'name', value: 'get_weather', y: 72, h: 52 },
-  { id: 'description', label: 'description', value: 'ดึงข้อมูลสภาพอากาศปัจจุบัน', y: 132, h: 52 },
-  { id: 'parameters', label: 'parameters', value: 'location: string (ต้องมี)', y: 192, h: 76 },
+// ---------------------------------------------------------------------------------------------
+// Pass: we send the list of tools, the model answers with tool_calls, and our code runs the function.
+
+export function Pass({ missing = false }: { missing?: boolean }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  return (
+    <Svg w={440} h={300} label={missing ? 'ไม่ได้ส่ง tools: โมเดลจึงตอบเป็นข้อความ ไม่มี tool_calls' : 'เราส่ง tools ให้โมเดล โมเดลตอบ tool_calls กลับมา แล้วโค้ดเรารัน getWeather เอง'}>
+      <SketchRect
+        seedKey="ps/tools"
+        x={16}
+        y={44}
+        w={118}
+        h={64}
+        rounded
+        stroke={missing ? danger : accent}
+        strokeWidth={missing ? 2.6 : 2.4}
+        fill={missing ? undefined : accent}
+        dashed={missing}
+      />
+      <T x={75} y={76} mono weight={600}>{missing ? 'tools ?' : 'tools'}</T>
+      {missing ? null : <SketchArrow seedKey="ps/1" x1={138} y1={76} x2={166} y2={76} stroke={INK} />}
+      <SketchRect seedKey="ps/model" x={170} y={44} w={104} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={222} y={76} weight={700}>โมเดล</T>
+      <SketchArrow seedKey="ps/2" x1={278} y1={76} x2={306} y2={76} stroke={INK} />
+      <SketchRect seedKey="ps/calls" x={310} y={44} w={114} h={64} rounded stroke={missing ? MUTED : INK} dashed={missing} />
+      <T x={367} y={76} mono={!missing} weight={missing ? undefined : 600} fill={missing ? MUTED : undefined}>{missing ? 'ข้อความตอบ' : 'tool_calls'}</T>
+      {missing ? null : (
+        <>
+          <SketchArrow seedKey="ps/3" x1={367} y1={112} x2={367} y2={184} stroke={INK} />
+          <T x={356} y={148} anchor="end" fill={MUTED}>โค้ดเรารัน</T>
+        </>
+      )}
+      <SketchRect seedKey="ps/fn" x={262} y={188} w={162} h={64} rounded stroke={missing ? MUTED : INK} dashed={missing} />
+      <T x={343} y={220} mono fill={missing ? MUTED : undefined}>getWeather(args)</T>
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Card: one tool, three fields. `step` adds the code we keep behind it; `highlight` lights one field.
+
+export type CardMark = 'name' | 'description' | 'parameters';
+
+const CARD_ROWS: { id: CardMark; label: string; value: string; line: number; h: number }[] = [
+  { id: 'name', label: 'name', value: 'get_weather', line: 100, h: 58 },
+  { id: 'description', label: 'description', value: 'ดึงข้อมูลสภาพอากาศปัจจุบันของเมือง', line: 158, h: 58 },
+  { id: 'parameters', label: 'parameters', value: 'location: string (ต้องมี)', line: 216, h: 80 },
 ];
 
-export function ToolCard({
-  step,
-  highlight,
-  numbers = false,
-}: {
-  step: 'card' | 'read';
-  highlight?: ToolMark;
-  numbers?: boolean;
-}) {
+const CARD_TOP = { name: 64, description: 122, parameters: 180 };
+
+export function Card({ step, highlight, numbers = false }: { step: 'card' | 'cut'; highlight?: CardMark; numbers?: boolean }) {
   const accent = roleColour('accent');
-  const read = step === 'read';
+  const second = roleColour('secondary');
   return (
-    <Svg w={480} h={300} label="บัตรรายการ tool: name get_weather, description, parameters location และ unit">
-      <SketchRect seedKey="tc/card" x={16} y={24} w={344} h={252} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={32} y={44} anchor="start" weight={700}>
-        บัตรรายการ (tool)
-      </T>
-      <SketchLine seedKey="tc/line/1" x1={30} y1={128} x2={346} y2={128} stroke={MUTED} strokeWidth={1} />
-      <SketchLine seedKey="tc/line/2" x1={30} y1={188} x2={346} y2={188} stroke={MUTED} strokeWidth={1} />
-      {TOOL_ROWS.map((row, index) => {
-        const lit = highlight === row.id;
-        return (
-          <g key={row.id}>
-            {lit ? (
-              <SketchRect
-                seedKey={`tc/row/${row.id}`}
-                x={22}
-                y={row.y - 6}
-                w={332}
-                h={row.h + 10}
-                rounded
-                stroke={accent}
-                strokeWidth={2.6}
-                fill={accent}
-              />
-            ) : null}
-            <T x={38} y={row.y + 14} anchor="start" mono size={17} fill={roleColour('secondary')} weight={700}>
-              {row.label}
-            </T>
-            <T x={38} y={row.y + 44} anchor="start" size={17} mono={row.id !== 'description'}>
-              {row.value}
-            </T>
-            {row.id === 'parameters' ? (
-              <T x={38} y={row.y + 72} anchor="start" size={17} mono>
-                unit: celsius | fahrenheit
-              </T>
-            ) : null}
-            {numbers ? <Badge seed={`tc/n/${row.id}`} x={12} y={row.y + 26} n={index + 1} /> : null}
-          </g>
-        );
-      })}
-      {read ? (
+    <Svg w={440} h={336} label="บัตร tool: name get_weather, description, parameters location และ unit">
+      <SketchRect seedKey="cd/card" x={24} y={16} w={392} h={240} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={40} y={38} anchor="start" mono weight={700}>tool</T>
+      <T x={400} y={38} anchor="end" mono fill={MUTED}>weatherTool</T>
+      <SketchLine seedKey="cd/l1" x1={32} y1={60} x2={408} y2={60} stroke={MUTED} strokeWidth={1} />
+      <SketchLine seedKey="cd/l2" x1={32} y1={118} x2={408} y2={118} stroke={MUTED} strokeWidth={1} />
+      <SketchLine seedKey="cd/l3" x1={32} y1={176} x2={408} y2={176} stroke={MUTED} strokeWidth={1} />
+      {CARD_ROWS.map((row, index) => (
+        <g key={row.id}>
+          {highlight === row.id ? (
+            <SketchRect seedKey={`cd/lit/${row.id}`} x={32} y={CARD_TOP[row.id]} w={376} h={row.h - 8} rounded stroke={accent} strokeWidth={2.6} fill={accent} />
+          ) : null}
+          {numbers ? <Badge seed={`cd/n/${row.id}`} x={46} y={row.line - 26} n={index + 1} /> : null}
+          <T x={66} y={row.line - 26} anchor="start" mono fill={second} weight={700}>{row.label}</T>
+          <T x={66} y={row.line} anchor="start" mono={row.id !== 'description'}>{row.value}</T>
+          {row.id === 'parameters' ? (
+            <T x={66} y={row.line + 26} anchor="start" mono>unit: celsius | fahrenheit</T>
+          ) : null}
+        </g>
+      ))}
+      {step === 'cut' ? (
         <>
-          <SketchArrow seedKey="tc/read" x1={380} y1={150} x2={352} y2={150} stroke={accent} strokeWidth={2.6} />
-          <T x={404} y={150} size={18} weight={600}>
-            ครัว
-          </T>
-          <T x={404} y={178} size={17} fill={MUTED}>
-            อ่าน
-          </T>
+          <SketchRect seedKey="cd/code" x={24} y={280} w={392} h={44} rounded stroke={MUTED} dashed />
+          <T x={220} y={302} mono fill={MUTED}>getWeather() {'{ … }'}</T>
         </>
       ) : null}
     </Svg>
@@ -112,231 +158,74 @@ export function ToolCard({
 }
 
 // ---------------------------------------------------------------------------------------------
-// CallSlip: the order goes to the kitchen, and a tool_calls requisition slip comes back.
+// Slip: what the model sends back. `numbers` marks the four points, `highlight` lights one of them.
 
-export type SlipMark = 'id' | 'name' | 'arguments' | 'content';
+export type SlipMark = 'content' | 'id' | 'name' | 'arguments';
 
-const SLIP_ROWS: { id: SlipMark; label: string; value: string; y: number; h: number }[] = [
-  { id: 'id', label: 'id', value: 'call_…', y: 92, h: 30 },
-  { id: 'name', label: 'function.name', value: 'get_weather', y: 126, h: 30 },
-  { id: 'arguments', label: 'function.arguments', value: "'{\"location\":\"…\"}'", y: 160, h: 48 },
-  { id: 'content', label: 'content', value: 'null', y: 216, h: 30 },
-];
+const SLIP_LIT: Record<SlipMark, { x: number; y: number; w: number }> = {
+  content: { x: 32, y: 74, w: 376 },
+  id: { x: 32, y: 140, w: 376 },
+  name: { x: 48, y: 192, w: 360 },
+  arguments: { x: 48, y: 218, w: 360 },
+};
 
-const ARG_RAW = "'{\"location\":\"กรุงเทพฯ\",\"unit\":\"celsius\"}'";
-
-export function CallSlip({
-  step,
-  highlight,
-  numbers = false,
-  noTools = false,
-  danger,
-}: {
-  step: 'ask' | 'idea' | 'send' | 'back' | 'read' | 'raw' | 'parse' | 'check' | 'none';
-  highlight?: SlipMark;
-  /** Number the slip rows in the order the parts slides take them. */
-  numbers?: boolean;
-  /** ask: the tools tag is missing. */
-  noTools?: boolean;
-  /** Draw a cell (or the missing tools tag) in the danger colour. */
-  danger?: SlipMark | 'tools';
-}) {
+export function Slip({ numbers = false, highlight, danger }: { numbers?: boolean; highlight?: SlipMark; danger?: SlipMark }) {
   const accent = roleColour('accent');
-  const dangerC = roleColour('danger');
-  const ok = roleColour('success');
-  const slipMode = step === 'back' || step === 'read';
-  const scene = step === 'ask' || step === 'idea' || step === 'send' || step === 'none';
-
-  if (slipMode) {
-    return (
-      <Svg w={480} h={300} label="ใบเบิก tool_calls: id, function.name, function.arguments, content null">
-        <SketchRect seedKey="cs/slip" x={24} y={16} w={432} h={272} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={40} y={38} anchor="start" mono weight={700}>
-          tool_calls[0]
-        </T>
-        <T x={40} y={64} anchor="start" size={17} fill={MUTED} mono>
-          {numbers ? '1. ' : ''}finish_reason: tool_calls
-        </T>
-        {SLIP_ROWS.map((row) => {
-          const lit = highlight === row.id;
-          const bad = danger === row.id;
-          const label = numbers && row.id !== 'content' ? `${row.id === 'id' ? 2 : row.id === 'name' ? 3 : 4}. ${row.id}` : row.label;
-          const line = row.id === 'arguments';
-          return (
-            <g key={row.id}>
-              <SketchRect
-                seedKey={`cs/row/${row.id}`}
-                x={40}
-                y={row.y}
-                w={400}
-                h={row.h}
-                rounded
-                stroke={bad ? dangerC : lit ? accent : MUTED}
-                strokeWidth={bad || lit ? 2.6 : 0}
-                fill={bad ? dangerC : lit ? accent : undefined}
-              />
-              <T x={48} y={row.y + (line ? 14 : 15)} anchor="start" mono size={17} fill={MUTED}>
-                {label}
-              </T>
-              <T
-                x={line ? 48 : 262}
-                y={row.y + (line ? 36 : 15)}
-                anchor="start"
-                mono
-                size={17}
-                fill={bad ? dangerC : INK}
-                weight={lit || bad ? 600 : undefined}
-              >
-                {row.value}
-              </T>
-            </g>
-          );
-        })}
-      </Svg>
-    );
-  }
-
-  if (scene) {
-    const showTools = step !== 'ask' || noTools;
-    const showChoice = step === 'send' || step === 'none' || (step === 'ask' && noTools);
-    return (
-      <Svg w={480} h={300} label="ใบสั่งมี messages และ tools ไปที่ครัว แล้วครัวส่งใบเบิก tool_calls กลับมา">
-        <SketchRect seedKey="cs/order" x={14} y={64} w={172} h={172} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={28} y={84} anchor="start" weight={700}>
-          ใบสั่ง
-        </T>
-        <T x={28} y={118} anchor="start" mono size={17}>
-          messages
-        </T>
-        {showTools ? (
-          <>
-            <SketchRect
-              seedKey="cs/tools"
-              x={26}
-              y={138}
-              w={148}
-              h={34}
-              rounded
-              stroke={noTools || danger === 'tools' ? dangerC : step === 'send' ? accent : MUTED}
-              strokeWidth={noTools || danger === 'tools' || step === 'send' ? 2.6 : 1.2}
-              fill={noTools || danger === 'tools' ? dangerC : step === 'send' ? accent : undefined}
-              dashed={step !== 'send'}
-            />
-            <T x={100} y={155} size={17} mono fill={noTools || danger === 'tools' ? dangerC : INK} weight={step === 'send' ? 600 : undefined}>
-              {noTools ? 'tools ?' : 'tools'}
-            </T>
-          </>
-        ) : null}
-        {showChoice ? (
-          <>
-            <T x={28} y={196} anchor="start" mono size={17}>
-              tool_choice
-            </T>
-            <T x={28} y={220} anchor="start" mono size={17} fill={MUTED}>
-              auto
-            </T>
-          </>
-        ) : null}
-        <SketchArrow seedKey="cs/to-kitchen" x1={190} y1={118} x2={208} y2={118} stroke={INK} strokeWidth={1.8} />
-        <SketchRect seedKey="cs/kitchen" x={212} y={84} w={76} h={76} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={250} y={122}>ครัว</T>
-        {step === 'ask' ? <T x={250} y={68} size={26} weight={700} fill={MUTED}>?</T> : null}
-        {step === 'idea' ? (
-          <>
-            <SketchArrow seedKey="cs/idea-arrow" x1={290} y1={118} x2={316} y2={118} stroke={accent} strokeWidth={2.4} />
-            <SketchRect seedKey="cs/idea-slip" x={320} y={80} w={146} h={86} rounded stroke={accent} strokeWidth={2.4} dashed />
-            <T x={393} y={108} size={17} weight={600} fill={accent}>
-              ใบเบิก
-            </T>
-            <T x={393} y={136} size={17} fill={MUTED} mono>
-              tool_calls
-            </T>
-          </>
-        ) : null}
-        {step === 'send' ? (
-          <>
-            <SketchArrow seedKey="cs/send-arrow" x1={290} y1={118} x2={316} y2={118} stroke={MUTED} strokeWidth={1.6} dashed />
-            <SketchRect seedKey="cs/send-slip" x={320} y={80} w={146} h={86} rounded stroke={MUTED} strokeWidth={1.4} dashed />
-            <T x={393} y={112} size={17} fill={MUTED}>
-              ครัวเลือก
-            </T>
-            <T x={393} y={140} size={17} fill={MUTED}>
-              ทำเอง / เบิก
-            </T>
-          </>
-        ) : null}
-        {step === 'none' ? (
-          <>
-            <SketchArrow seedKey="cs/none-arrow" x1={290} y1={118} x2={316} y2={118} stroke={MUTED} strokeWidth={1.6} />
-            <SketchRect seedKey="cs/none-bubble" x={320} y={76} w={146} h={84} rounded stroke={dangerC} strokeWidth={2.4} fill={dangerC} />
-            <T x={393} y={106} size={17} weight={600} fill={dangerC}>
-              2 + 2 = 4
-            </T>
-            <T x={393} y={138} size={17} mono fill={dangerC}>
-              ไม่มีใบเบิก
-            </T>
-          </>
-        ) : null}
-      </Svg>
-    );
-  }
-
-  if (step === 'raw') {
-    const bad = danger === 'arguments';
-    return (
-      <Svg w={480} h={300} label="arguments เป็น JSON string อยู่ในเครื่องหมายคำพูด">
-        <T x={30} y={28} anchor="start" mono weight={700}>
-          tool_calls[0].function.arguments
-        </T>
-        <SketchRect seedKey="cs/raw" x={16} y={52} w={448} h={84} rounded stroke={bad ? dangerC : accent} strokeWidth={2.6} fill={bad ? dangerC : accent} />
-        <T x={240} y={94} size={17} mono weight={600} fill={bad ? dangerC : INK}>
-          {ARG_RAW}
-        </T>
-        <SketchArrow seedKey="cs/raw-arrow" x1={240} y1={150} x2={240} y2={178} stroke={bad ? dangerC : MUTED} strokeWidth={1.8} />
-        <SketchRect seedKey="cs/raw-type" x={160} y={192} w={160} h={48} rounded stroke={bad ? dangerC : INK} strokeWidth={1.8} />
-        <T x={240} y={216} size={17} mono fill={bad ? dangerC : INK}>
-          typeof: string
-        </T>
-        <T x={240} y={268} size={17} fill={bad ? dangerC : MUTED}>
-          {bad ? 'args.location → undefined' : 'ยังใช้ .location ไม่ได้'}
-        </T>
-      </Svg>
-    );
-  }
-
-  // parse / check: the string becomes an object, then zod checks it.
+  const bad = roleColour('danger');
+  const lit = highlight ? SLIP_LIT[highlight] : null;
+  const litColour = danger ? bad : accent;
+  const n = (mark: SlipMark, text: string) => (numbers && mark === 'content' ? `1. ${text}` : text);
   return (
-    <Svg w={480} h={300} label="arguments string ผ่าน JSON.parse เป็น object แล้วตรวจด้วย zod">
-      <SketchRect seedKey="cs/parse-raw" x={16} y={16} w={448} h={58} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={36} y={36} anchor="start" size={17} mono fill={MUTED}>
-        arguments (string)
-      </T>
-      <T x={240} y={58} size={17} mono>
-        {ARG_RAW}
-      </T>
-      <SketchArrow seedKey="cs/parse-a" x1={240} y1={78} x2={240} y2={102} stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey="cs/parse-box" x={184} y={108} w={112} h={40} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={240} y={128} size={17} mono>
-        JSON.parse
-      </T>
-      <SketchArrow seedKey="cs/parse-b" x1={240} y1={152} x2={240} y2={176} stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey="cs/parse-obj" x={96} y={182} w={288} h={64} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={240} y={204} size={17} mono>
-        {'{ location: \'กรุงเทพฯ\','}
-      </T>
-      <T x={240} y={228} size={17} mono>
-        {"  unit: 'celsius' }"}
-      </T>
+    <Svg w={440} h={300} label="คำตอบ tool_calls: finish_reason, content null, id, function.name, function.arguments">
+      <T x={24} y={26} anchor="start" mono fill={MUTED}>choices[0].message</T>
+      <T x={24} y={58} anchor="start" mono>finish_reason: tool_calls</T>
+      {lit ? <SketchRect seedKey={`sl/lit/${highlight}`} x={lit.x} y={lit.y} w={lit.w} h={24} rounded stroke={litColour} strokeWidth={2.2} fill={litColour} /> : null}
+      {lit && danger ? (
+        <>
+          <SketchLine seedKey={`sl/x1/${danger}`} x1={lit.x + lit.w - 26} y1={lit.y + 5} x2={lit.x + lit.w - 10} y2={lit.y + 19} stroke={bad} strokeWidth={2.4} />
+          <SketchLine seedKey={`sl/x2/${danger}`} x1={lit.x + lit.w - 10} y1={lit.y + 5} x2={lit.x + lit.w - 26} y2={lit.y + 19} stroke={bad} strokeWidth={2.4} />
+        </>
+      ) : null}
+      <T x={24} y={86} anchor="start" mono>{n('content', 'content: null')}</T>
+      <SketchRect seedKey="sl/slip" x={24} y={104} w={392} h={174} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={40} y={126} anchor="start" mono fill={MUTED}>tool_calls[0]</T>
+      <T x={40} y={152} anchor="start" mono>{n('id', 'id: call_d9fd7a3d…')}</T>
+      <T x={40} y={178} anchor="start" mono>function: {'{'}</T>
+      <T x={56} y={204} anchor="start" mono>{n('name', "name: 'get_weather'")}</T>
+      <T x={56} y={230} anchor="start" mono>{n('arguments', "arguments: '{\"location\": …}'")}</T>
+      <T x={40} y={256} anchor="start" mono>{'}'}</T>
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Unwrap: arguments is a string. JSON.parse makes it an object, zod checks it.
+
+export function Unwrap({ step, wrong = false }: { step: 'raw' | 'parse' | 'check'; wrong?: boolean }) {
+  const danger = roleColour('danger');
+  const ok = roleColour('success');
+  return (
+    <Svg w={440} h={300} label="arguments เป็นสตริง JSON, JSON.parse ได้ object, zod ตรวจผ่าน schema">
+      <SketchRect seedKey="uw/raw" x={24} y={24} w={392} h={76} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={40} y={52} anchor="start" mono>{"'{\"location\":\"กรุงเทพฯ\","}</T>
+      <T x={40} y={78} anchor="start" mono>{`"unit":"celsius"}'`}</T>
+      <T x={24} y={118} anchor="start" mono fill={MUTED}>typeof: string</T>
+      {wrong ? <T x={24} y={150} anchor="start" mono fill={danger}>arguments.location → undefined</T> : null}
+      {step !== 'raw' ? (
+        <>
+          <SketchArrow seedKey="uw/parse" x1={220} y1={128} x2={220} y2={152} stroke={INK} strokeWidth={1.8} />
+          <T x={232} y={140} anchor="start" mono>JSON.parse</T>
+          <SketchRect seedKey="uw/obj" x={24} y={158} w={392} h={78} rounded stroke={INK} strokeWidth={1.8} />
+          <T x={40} y={186} anchor="start" mono>{"{ location: 'กรุงเทพฯ',"}</T>
+          <T x={40} y={212} anchor="start" mono>{"  unit: 'celsius' }"}</T>
+        </>
+      ) : null}
       {step === 'check' ? (
         <>
-          <SketchArrow seedKey="cs/check-arrow" x1={388} y1={214} x2={410} y2={214} stroke={ok} strokeWidth={2.4} />
-          <SketchEllipse seedKey="cs/check-stamp" cx={440} cy={214} w={44} h={44} stroke={ok} strokeWidth={2.6} />
-          <T x={440} y={214} size={20} weight={700} fill={ok}>
-            ✓
-          </T>
-          <T x={440} y={252} size={17} fill={ok} mono>
-            zod
-          </T>
+          <SketchRect seedKey="uw/ok" x={24} y={252} w={392} h={44} rounded stroke={ok} strokeWidth={2.4} fill={ok} />
+          <SketchEllipse seedKey="uw/tick" cx={48} cy={274} w={26} h={26} stroke={ok} strokeWidth={2.2} fill={ok} fillStyle="solid" fillOpacity={1} />
+          <T x={48} y={274} fill="#ffffff" weight={700}>✓</T>
+          <T x={72} y={274} anchor="start">ผ่าน weatherArgsSchema</T>
         </>
       ) : null}
     </Svg>
@@ -344,78 +233,49 @@ export function CallSlip({
 }
 
 // ---------------------------------------------------------------------------------------------
-// Choice: the four tool_choice values, and what auto leads to.
+// Who: tool_choice decides whether the model may ask, must ask, or may not ask at all.
 
-const CHOICES = [
-  { id: 'auto', meaning: 'อาจเรียกหรือตอบเอง' },
-  { id: 'none', meaning: 'ห้ามเรียก' },
-  { id: 'required', meaning: 'ต้องเรียกอย่างน้อย 1' },
-  { id: 'named', meaning: 'เรียกเฉพาะ get_weather' },
-] as const;
+const CHOICES: { value: string; meaning: string; lines?: string[] }[] = [
+  { value: '"auto"', meaning: 'โมเดลเลือกเอง' },
+  { value: '"none"', meaning: 'ห้ามขอ tool' },
+  { value: '"required"', meaning: 'ต้องขออย่างน้อย 1' },
+  { value: '', meaning: 'บังคับ get_weather', lines: ['{type: "function",', '"function": {…}}'] },
+];
 
-export function Choice({ step }: { step: 'board' | 'all' | 'auto' }) {
+export function Who({ step }: { step: 'auto' | 'all' }) {
   const accent = roleColour('accent');
   if (step === 'auto') {
     return (
-      <Svg w={480} h={300} label="auto: ครัวเลือกได้ระหว่างตอบเองกับเขียนใบเบิก">
-        <SketchRect seedKey="ch/auto" x={152} y={20} w={176} h={52} rounded stroke={accent} strokeWidth={2.8} fill={accent} />
-        <T x={240} y={46} size={19} mono weight={700}>
-          auto
-        </T>
-        <SketchArrow seedKey="ch/left" x1={210} y1={76} x2={130} y2={128} stroke={INK} strokeWidth={1.8} />
-        <SketchArrow seedKey="ch/right" x1={270} y1={76} x2={350} y2={128} stroke={INK} strokeWidth={1.8} />
-        <SketchRect seedKey="ch/answer" x={24} y={136} w={196} h={68} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={122} y={160} size={17}>
-          ตอบเอง
-        </T>
-        <T x={122} y={186} size={17} mono fill={MUTED}>
-          content
-        </T>
-        <SketchRect seedKey="ch/slip" x={260} y={136} w={196} h={68} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={358} y={160} size={17}>
-          เขียนใบเบิก
-        </T>
-        <T x={358} y={186} size={17} mono fill={MUTED}>
-          tool_calls
-        </T>
-        <T x={240} y={258} size={17} fill={MUTED}>
-          ครัวเลือกเองว่าจะทำอะไร
-        </T>
+      <Svg w={440} h={300} label="auto: โมเดลเลือกได้ระหว่างตอบเองกับขอ tool">
+        <SketchRect seedKey="wh/auto" x={110} y={20} w={220} h={52} rounded stroke={accent} strokeWidth={2.8} fill={accent} />
+        <T x={220} y={46} mono weight={700}>tool_choice: "auto"</T>
+        <SketchArrow seedKey="wh/l" x1={170} y1={76} x2={111} y2={124} stroke={INK} strokeWidth={1.8} />
+        <SketchArrow seedKey="wh/r" x1={270} y1={76} x2={329} y2={124} stroke={INK} strokeWidth={1.8} />
+        <SketchRect seedKey="wh/answer" x={16} y={128} w={190} h={80} rounded stroke={INK} />
+        <T x={111} y={156}>ตอบเอง</T>
+        <T x={111} y={184} mono fill={MUTED}>content</T>
+        <SketchRect seedKey="wh/slip" x={234} y={128} w={190} h={80} rounded stroke={INK} />
+        <T x={329} y={156}>ขอ tool</T>
+        <T x={329} y={184} mono fill={MUTED}>tool_calls</T>
       </Svg>
     );
   }
-  const all = step === 'all';
   return (
-    <Svg w={480} h={300} label="tool_choice มีสี่ค่า: auto, none, required, named">
-      <SketchRect seedKey="ch/board" x={16} y={18} w={448} h={264} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={32} y={40} anchor="start" mono weight={700}>
-        tool_choice
-      </T>
+    <Svg w={440} h={300} label="tool_choice สี่ค่า: auto, none, required และ object ที่ระบุชื่อ tool">
       {CHOICES.map((choice, index) => {
-        const y = 58 + index * 52;
-        const first = index === 0;
+        const y = index < 3 ? 20 + index * 56 : 188;
+        const h = index < 3 ? 44 : 64;
         return (
-          <g key={choice.id}>
-            <SketchRect
-              seedKey={`ch/row/${choice.id}`}
-              x={30}
-              y={y}
-              w={420}
-              h={42}
-              rounded
-              stroke={first ? accent : MUTED}
-              strokeWidth={first ? 2.6 : 1.2}
-              fill={first ? accent : undefined}
-              dashed={!first}
-            />
-            <T x={44} y={y + 21} anchor="start" size={17} mono weight={700}>
-              {choice.id}
-            </T>
-            {all ? (
-              <T x={200} y={y + 21} anchor="start" size={17}>
-                {choice.meaning}
-              </T>
-            ) : null}
+          <g key={choice.meaning}>
+            <SketchRect seedKey={`wh/row/${index}`} x={24} y={y} w={200} h={h} rounded stroke={MUTED} strokeWidth={1.4} />
+            {choice.lines ? (
+              choice.lines.map((line, i) => (
+                <T key={line} x={40} y={y + 22 + i * 26} anchor="start" mono>{line}</T>
+              ))
+            ) : (
+              <T x={124} y={y + h / 2} mono weight={700}>{choice.value}</T>
+            )}
+            <T x={248} y={y + h / 2} anchor="start">{choice.meaning}</T>
           </g>
         );
       })}

@@ -1,5 +1,8 @@
-// Part 84's drawings: the same waiter (agent) with a company bag (the harness kit),
-// and the two defaults createDeepAgent fills in for us.
+// Part 84's drawings: the waiter (agent) we build, the bag the harness brings with it,
+// the same question asked to two waiters, and the two settings createDeepAgent fills in
+// for us. Every tool name and count here is one the lesson or this Part's probes really
+// printed (2026-12-04): the bag's 7 + 1 cards are the "8 ใบ" of `tools: []`, and
+// messages 2 / 6 are the two runs' `messages:` lines.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
 
@@ -16,7 +19,7 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
@@ -33,374 +36,288 @@ function T(props: {
   );
 }
 
-export type HarnessStep = 'plain' | 'bag' | 'run';
-export type HarnessMark = 'three' | 'kit' | 'loop' | 'all' | 'read' | 'write' | 'help' | 'notes';
-
-const ROWS: { id: HarnessMark; label: string; right: string; y: number }[] = [
-  { id: 'read', label: 'กระดานจด', right: 'อ่าน · เขียน', y: 176 },
-  { id: 'help', label: 'ผู้ช่วย', right: 'task', y: 228 },
-  { id: 'notes', label: 'โน้ตสรุป', right: 'สรุป', y: 280 },
-];
-
-function TwoLanes({ danger = false, trace = false }: { danger?: boolean; trace?: boolean }) {
-  const dangerColour = roleColour('danger');
-  const accent = roleColour('accent');
+function Svg({ label, h = 300, children }: { label: string; h?: number; children: ReactNode }) {
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 344"
-      role="img"
-      aria-label="ครัว llm ตัวเดิม สองพนักงาน: createAgent 2 ใบ กับ createDeepAgent 6 ใบ"
-      fontFamily="var(--rs-font)"
-    >
-      {/* one kitchen for both lanes */}
-      <SketchRect
-        seedKey="h/run/kitchen"
-        x={165}
-        y={8}
-        w={150}
-        h={66}
-        rounded
-        stroke={danger ? dangerColour : accent}
-        strokeWidth={danger ? 2.8 : 2.2}
-      />
-      <T x={240} y={32} weight={600}>
-        ครัว llm
-      </T>
-      <T x={240} y={58} size={17} fill={danger ? dangerColour : MUTED}>
-        ตัวเดิม
-      </T>
-
-      {/* the shared line down to both waiters */}
-      <SketchLine seedKey="h/run/bus" x1={70} y1={96} x2={410} y2={96} stroke={INK} strokeWidth={1.6} />
-      <SketchLine seedKey="h/run/up" x1={240} y1={96} x2={240} y2={74} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="h/run/a1" x1={105} y1={96} x2={105} y2={122} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="h/run/a2" x1={375} y1={96} x2={375} y2={122} stroke={INK} strokeWidth={1.6} />
-
-      {/* left lane: plain agent */}
-      <SketchRect seedKey="h/run/plain" x={30} y={124} w={150} h={54} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={105} y={151} size={17} mono>
-        createAgent
-      </T>
-      <SketchRect seedKey="h/run/card" x={55} y={196} w={100} h={38} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={105} y={215} size={17} mono>
-        calculate
-      </T>
-      <T x={105} y={268} size={17} fill={trace ? dangerColour : MUTED}>
-        ไม่มีมือไฟล์
-      </T>
-      <T x={105} y={300} size={17} mono weight={600}>
-        messages: 2
-      </T>
-
-      {/* right lane: deep agent with the bag */}
-      <SketchRect seedKey="h/run/deep" x={300} y={124} w={150} h={54} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={375} y={141} size={17} mono>
-        create
-      </T>
-      <T x={375} y={168} size={17} mono>
-        DeepAgent
-      </T>
-      <SketchRect seedKey="h/run/bag" x={310} y={192} w={130} h={72} rounded stroke={trace ? accent : INK} strokeWidth={trace ? 2.6 : 1.7} />
-      <T x={375} y={212} size={17} weight={600}>
-        กระเป๋า
-      </T>
-      <T x={375} y={240} size={17} mono={trace} fill={trace ? accent : INK}>
-        {trace ? '/notes.md' : '3 ช่อง'}
-      </T>
-      <T x={375} y={300} size={17} mono weight={600}>
-        messages: 6
-      </T>
-
-      {danger ? (
-        <>
-          <T x={375} y={330} size={17} fill={dangerColour} weight={600}>
-            โมเดลใหม่ ?
-          </T>
-        </>
-      ) : null}
+    <svg className="rs-figure" viewBox={`0 0 440 ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
     </svg>
   );
 }
 
-export function Harness({
+/* ------------------------------------------------------------------ Waiter */
+
+export type WaiterStep = 'plain' | 'bag';
+export type WaiterMark = 'three' | 'kit' | 'loop';
+
+/**
+ * The three fields we fill, the waiter, the kitchen with the loop, and — from `bag` on —
+ * the bag the harness hangs on the waiter. The bag is drawn only from its step, in the
+ * place it keeps on every slide, so the picture grows instead of jumping.
+ */
+export function Waiter({
   step,
   highlight,
-  danger = false,
-  trace = false,
+  emptyTools = false,
 }: {
-  step: HarnessStep;
-  highlight?: HarnessMark;
-  /** The wrong state: tools: [] while the bag is still full, or "a new model". */
-  danger?: boolean;
-  /** The run slide that shows the file the deep agent wrote. */
-  trace?: boolean;
+  step: WaiterStep;
+  highlight?: WaiterMark;
+  /** The mistake: the `tools` field is `[]`, yet the bag is still on the waiter. */
+  emptyTools?: boolean;
 }) {
-  if (step === 'run') return <TwoLanes danger={danger} trace={trace} />;
-
   const accent = roleColour('accent');
-  const dangerColour = roleColour('danger');
+  const red = roleColour('danger');
   const bag = step === 'bag';
-  const litBag = highlight === 'kit';
   const litThree = highlight === 'three';
+  const litKit = highlight === 'kit';
   const litLoop = highlight === 'loop';
-
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 330"
-      role="img"
-      aria-label={
-        bag
-          ? 'พนักงาน agent สะพายกระเป๋า: กระดานจด ผู้ช่วย โน้ตสรุป'
-          : 'พนักงาน agent ที่เราส่งบัตร calculate ให้ใบเดียว'
-      }
-      fontFamily="var(--rs-font)"
-    >
+    <Svg label="สามช่องที่เราเขียน (model, tools, systemPrompt) ส่งให้ agent ซึ่งวนกับครัว llm; กระเป๋าที่ harness ให้มาแขวนอยู่กับ agent">
       {/* the three fields we pass */}
       <SketchRect
-        seedKey="h/left"
-        x={2}
-        y={54}
-        w={150}
-        h={168}
+        seedKey="w/left"
+        x={8}
+        y={40}
+        w={148}
+        h={176}
         rounded
-        stroke={litThree ? accent : danger ? dangerColour : INK}
-        strokeWidth={litThree || danger ? 2.8 : 1.6}
+        stroke={litThree ? accent : INK}
+        strokeWidth={litThree ? 2.8 : 1.6}
         fill={litThree ? accent : undefined}
       />
-      <T x={77} y={76} size={17} weight={600} mono={danger}>
-        {danger ? 'tools: []' : 'สร้าง agent'}
+      <T x={82} y={66} weight={600}>
+        สร้าง agent
       </T>
-      {danger ? (
-        <T x={77} y={130} size={17} fill={dangerColour}>
-          ไม่มีบัตร
-        </T>
-      ) : (
-        <>
-          <T x={77} y={110} size={17}>
-            model
-          </T>
-          <T x={77} y={140} size={17}>
-            tools
-          </T>
-          <T x={77} y={170} size={17}>
-            systemPrompt
-          </T>
-          <T x={77} y={200} size={17} fill={MUTED}>
-            3 ช่องเดิม
-          </T>
-        </>
-      )}
+      <T x={24} y={100} anchor="start">
+        model
+      </T>
+      <T x={24} y={128} anchor="start">
+        tools
+      </T>
+      <T x={38} y={154} anchor="start" size={16} mono fill={emptyTools ? red : MUTED}>
+        {emptyTools ? '[]' : 'calculate'}
+      </T>
+      <T x={24} y={186} anchor="start">
+        systemPrompt
+      </T>
 
-      <SketchArrow seedKey="h/a1" x1={154} y1={86} x2={178} y2={86} stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="w/a1" x1={158} y1={92} x2={172} y2={92} stroke={INK} strokeWidth={1.6} />
 
       {/* the waiter */}
-      <SketchRect seedKey="h/agent" x={180} y={54} w={140} h={64} rounded stroke={INK} strokeWidth={1.9} />
-      <T x={250} y={86} weight={600}>
-        พนักงาน agent
+      <SketchRect seedKey="w/agent" x={174} y={60} w={132} h={60} rounded stroke={INK} strokeWidth={1.9} />
+      <T x={240} y={90} size={18} weight={600}>
+        agent
       </T>
-      <SketchArrow seedKey="h/a2" x1={322} y1={86} x2={360} y2={86} stroke={INK} strokeWidth={1.6} />
+
+      <SketchArrow seedKey="w/a2" x1={308} y1={90} x2={330} y2={90} stroke={INK} strokeWidth={1.6} />
 
       {/* the kitchen */}
-      <SketchRect seedKey="h/kitchen" x={362} y={54} w={110} h={64} rounded stroke={INK} strokeWidth={1.9} />
-      <T x={417} y={86} weight={600}>
+      <SketchRect seedKey="w/kitchen" x={332} y={60} w={100} h={60} rounded stroke={INK} strokeWidth={1.9} />
+      <T x={382} y={90}>
         ครัว llm
       </T>
 
+      {/* the loop both agents run */}
+      <SketchPath
+        seedKey="w/loop"
+        d="M 210 56 Q 282 20 360 56"
+        stroke={litLoop ? accent : INK}
+        strokeWidth={litLoop ? 2.6 : 1.6}
+        dashed
+      />
+      <T x={285} y={16} fill={litLoop ? accent : MUTED} weight={litLoop ? 600 : undefined}>
+        ลูปเดิม
+      </T>
+
+      {/* the bag the harness brings: there from the `bag` step on */}
       {bag ? (
         <>
-          <SketchLine seedKey="h/s1" x1={205} y1={118} x2={200} y2={140} stroke={INK} strokeWidth={1.4} />
-          <SketchLine seedKey="h/s2" x1={295} y1={118} x2={300} y2={140} stroke={INK} strokeWidth={1.4} />
+          <SketchLine seedKey="w/strap" x1={240} y1={121} x2={240} y2={139} stroke={INK} strokeWidth={1.6} />
           <SketchRect
-            seedKey="h/bag"
-            x={158}
+            seedKey="w/bag"
+            x={174}
             y={140}
-            w={190}
-            h={180}
+            w={132}
+            h={96}
             rounded
-            stroke={danger ? dangerColour : litBag ? accent : INK}
-            strokeWidth={danger || litBag ? 3 : 1.8}
-            fill={litBag ? accent : undefined}
+            stroke={emptyTools ? red : litKit ? accent : INK}
+            strokeWidth={emptyTools || litKit ? 2.8 : 1.8}
+            fill={litKit && !emptyTools ? accent : undefined}
           />
-          <T x={253} y={162} size={17} weight={600} fill={danger ? dangerColour : INK}>
+          <T x={240} y={168} size={17} weight={600}>
             กระเป๋า
           </T>
-          {ROWS.map((row) => {
-            const lit = highlight === 'all' || highlight === row.id || (highlight === 'write' && row.id === 'read');
-            const stroke = danger ? dangerColour : lit ? accent : INK;
-            return (
-              <g key={row.id}>
-                <SketchRect
-                  seedKey={`h/row/${row.id}`}
-                  x={168}
-                  y={row.y}
-                  w={170}
-                  h={44}
-                  rounded
-                  stroke={stroke}
-                  strokeWidth={lit || danger ? 2.6 : 1.4}
-                  fill={lit ? accent : danger ? dangerColour : undefined}
-                />
-                <T x={180} y={row.y + 22} size={row.id === 'read' ? 15 : 17} anchor="start" weight={lit ? 600 : undefined}>
-                  {row.label}
-                </T>
-                {row.id === 'read' ? (
-                  <>
-                    <SketchRect
-                      seedKey="h/row/read-read"
-                      x={268}
-                      y={row.y + 12}
-                      w={32}
-                      h={22}
-                      rounded
-                      stroke={highlight === 'read' ? accent : 'none'}
-                      strokeWidth={highlight === 'read' ? 1.6 : 0}
-                      fill={highlight === 'read' ? accent : undefined}
-                    />
-                    <T x={284} y={row.y + 22} size={13} fill={highlight === 'read' || highlight === 'all' ? INK : MUTED} weight={highlight === 'read' ? 600 : undefined}>
-                      อ่าน
-                    </T>
-                    <SketchRect
-                      seedKey="h/row/read-write"
-                      x={302}
-                      y={row.y + 12}
-                      w={34}
-                      h={22}
-                      rounded
-                      stroke={highlight === 'write' ? accent : 'none'}
-                      strokeWidth={highlight === 'write' ? 1.6 : 0}
-                      fill={highlight === 'write' ? accent : undefined}
-                    />
-                    <T x={319} y={row.y + 22} size={13} fill={highlight === 'write' || highlight === 'all' ? INK : MUTED} weight={highlight === 'write' ? 600 : undefined}>
-                      เขียน
-                    </T>
-                  </>
-                ) : (
-                  <T x={326} y={row.y + 22} size={17} anchor="end" fill={lit ? INK : MUTED}>
-                    {row.right}
-                  </T>
-                )}
-              </g>
-            );
-          })}
-        </>
-      ) : (
-        <>
-          <SketchLine seedKey="h/card-line" x1={250} y1={118} x2={250} y2={168} stroke={MUTED} strokeWidth={1.4} dashed />
-          <SketchRect
-            seedKey="h/card"
-            x={180}
-            y={170}
-            w={140}
-            h={56}
-            rounded
-            stroke={highlight === 'three' ? accent : INK}
-            strokeWidth={highlight === 'three' ? 2.6 : 1.6}
-          />
-          <T x={250} y={198} size={17} mono>
-            calculate
-          </T>
-          <T x={250} y={252} size={17} fill={MUTED}>
-            บัตรที่เราส่งเอง
-          </T>
-        </>
-      )}
-
-      {litLoop ? (
-        <>
-          <SketchPath
-            seedKey="h/loop"
-            d="M 250 48 Q 333 8 417 48"
-            stroke={accent}
-            strokeWidth={2.6}
-            dashed
-          />
-          <T x={333} y={18} size={17} fill={accent} weight={600}>
-            ลูปเดิม
+          <T x={240} y={197} fill={emptyTools ? red : MUTED}>
+            บัตร 8 ใบ
           </T>
         </>
       ) : null}
-    </svg>
+    </Svg>
   );
 }
 
-export function Defaults({
-  highlight,
-  danger = false,
-}: {
-  highlight?: 'model' | 'planning' | 'dials';
-  danger?: boolean;
-}) {
+/* ------------------------------------------------------------------ Bag */
+
+export type BagMark = 'all' | 'files' | 'task' | 'notes';
+
+const BAG_ROWS: { id: BagMark; label: string; right: string; y: number }[] = [
+  { id: 'files', label: 'กระดานจด', right: '7 บัตร', y: 54 },
+  { id: 'task', label: 'ผู้ช่วย', right: 'task', y: 132 },
+  { id: 'notes', label: 'โน้ตสรุป', right: 'middleware', y: 210 },
+];
+
+/** The bag opened: the three groups of cards and helpers inside it. */
+export function Bag({ highlight }: { highlight?: BagMark }) {
   const accent = roleColour('accent');
-  const dangerColour = roleColour('danger');
-  const cards = [
-    { id: 'model' as const, y: 22, head: 'model', value: 'Anthropic', note: 'ถ้าไม่ส่งมา harness เลือกให้' },
-    { id: 'planning' as const, y: 178, head: 'planning', value: 'write_todos: ไม่มี', note: 'ต้องเพิ่ม todoListMiddleware เอง' },
-  ];
+  const lit = (id: BagMark) => highlight === 'all' || highlight === id;
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 320"
-      role="img"
-      aria-label="ค่าเริ่มต้นสองข้อ: model เป็น Anthropic และ planning ยังไม่มี write_todos"
-      fontFamily="var(--rs-font)"
-    >
-      {cards.map((card) => {
-        const lit = highlight === 'dials' || highlight === card.id;
+    <Svg label="กระเป๋าของ deep agent แบ่งสามกลุ่ม: กระดานจด 7 บัตร, ผู้ช่วย task, โน้ตสรุป middleware">
+      <T x={220} y={20} size={18} weight={600}>
+        กระเป๋า
+      </T>
+      <SketchRect seedKey="b/outer" x={14} y={38} w={412} h={250} rounded stroke={INK} strokeWidth={1.8} />
+      {BAG_ROWS.map((row) => (
+        <g key={row.id}>
+          <SketchRect
+            seedKey={`b/row/${row.id}`}
+            x={28}
+            y={row.y}
+            w={384}
+            h={70}
+            rounded
+            stroke={lit(row.id) ? accent : INK}
+            strokeWidth={lit(row.id) ? 2.8 : 1.5}
+            fill={lit(row.id) ? accent : undefined}
+          />
+          <T x={44} y={row.y + 35} anchor="start" size={17} weight={600}>
+            {row.label}
+          </T>
+          <T x={396} y={row.y + 35} anchor="end" mono fill={lit(row.id) ? INK : MUTED}>
+            {row.right}
+          </T>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ TwoLanes */
+
+export type TwoLanesStep = 'ask' | 'answer';
+
+/**
+ * One question, two waiters: the plain agent (one card) and the deep agent (a bag with
+ * file cards). `answer` adds what each run printed: 2 messages against 6.
+ */
+export function TwoLanes({ step }: { step: TwoLanesStep }) {
+  const muted = MUTED;
+  const answered = step === 'answer';
+  return (
+    <Svg h={330} label="คำถามเดียวกันถามสอง agent: createAgent ได้ 2 ใบ ตอบว่าทำไม่ได้; createDeepAgent ได้ 6 ใบ เขียนแล้วอ่านคืน">
+      <SketchRect seedKey="t/q" x={90} y={8} w={260} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={220} y={34}>
+        จดโน้ตลง /notes.md
+      </T>
+
+      {/* fork down to both waiters */}
+      <SketchLine seedKey="t/fork" x1={220} y1={62} x2={220} y2={74} stroke={INK} strokeWidth={1.6} />
+      <SketchLine seedKey="t/bar" x1={110} y1={74} x2={330} y2={74} stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="t/al" x1={110} y1={74} x2={110} y2={86} stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="t/ar" x1={330} y1={74} x2={330} y2={86} stroke={INK} strokeWidth={1.6} />
+
+      {/* left lane: the plain agent */}
+      <SketchRect seedKey="t/plain" x={20} y={88} w={180} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={110} y={120} mono>
+        createAgent
+      </T>
+      <SketchLine seedKey="t/l1" x1={110} y1={152} x2={110} y2={164} stroke={INK} strokeWidth={1.6} />
+      <SketchRect seedKey="t/card" x={45} y={166} w={130} h={48} rounded stroke={INK} strokeWidth={1.5} />
+      <T x={110} y={190} mono>
+        calculate
+      </T>
+
+      {/* right lane: the deep agent and its file cards */}
+      <SketchRect seedKey="t/deep" x={240} y={88} w={180} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={330} y={120} mono>
+        createDeepAgent
+      </T>
+      <SketchLine seedKey="t/r1" x1={330} y1={152} x2={330} y2={164} stroke={INK} strokeWidth={1.6} />
+      <SketchRect seedKey="t/bag" x={255} y={166} w={150} h={74} rounded stroke={INK} strokeWidth={1.5} />
+      <T x={330} y={190} mono>
+        write_file
+      </T>
+      <T x={330} y={216} mono>
+        read_file
+      </T>
+
+      {/* what each run printed */}
+      {answered ? (
+        <>
+          <T x={110} y={270} mono weight={600}>
+            messages: 2
+          </T>
+          <T x={110} y={298} fill={muted}>
+            ตอบว่าทำไม่ได้
+          </T>
+          <T x={330} y={270} mono weight={600}>
+            messages: 6
+          </T>
+          <T x={330} y={298} fill={muted}>
+            เขียนแล้วอ่านคืน
+          </T>
+        </>
+      ) : null}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ Defaults */
+
+export type DefaultMark = 'model' | 'planning' | 'both';
+
+const CARDS = [
+  { id: 'model' as const, x: 14, head: 'model', value: 'Anthropic', note: ['ไม่ได้ติดตั้ง', 'ในโปรเจกต์'] },
+  { id: 'planning' as const, x: 230, head: 'write_todos', value: 'ไม่มี', note: ['ต้องเพิ่มเอง', 'ด้วย middleware'] },
+];
+
+/** The two defaults of deepagents 1.17.1: the model it picks, and the planner it leaves out. */
+export function Defaults({ highlight, danger = false }: { highlight?: DefaultMark; danger?: boolean }) {
+  const accent = roleColour('accent');
+  const red = roleColour('danger');
+  return (
+    <Svg label="ค่าเริ่มต้นสองข้อ: ไม่ส่ง model ได้ Anthropic ซึ่งยังไม่ได้ติดตั้ง และไม่มี write_todos ต้องเพิ่ม middleware เอง">
+      {CARDS.map((card) => {
+        const lit = highlight === 'both' || highlight === card.id;
         const bad = danger && card.id === 'planning';
-        const stroke = bad ? dangerColour : lit ? accent : INK;
+        const stroke = bad ? red : lit ? accent : INK;
+        const value = bad ? red : INK;
         return (
           <g key={card.id}>
             <SketchRect
               seedKey={`d/${card.id}`}
-              x={20}
-              y={card.y}
-              w={420}
-              h={120}
+              x={card.x}
+              y={24}
+              w={196}
+              h={200}
               rounded
               stroke={stroke}
               strokeWidth={lit || bad ? 2.8 : 1.7}
-              fill={lit ? accent : bad ? dangerColour : undefined}
+              fill={lit ? accent : bad ? red : undefined}
             />
-            <T x={44} y={card.y + 30} size={17} anchor="start" mono fill={bad ? dangerColour : INK}>
+            <T x={card.x + 20} y={54} anchor="start" mono fill={MUTED}>
               {card.head}
             </T>
-            <T x={44} y={card.y + 66} size={20} anchor="start" weight={600}>
+            <T x={card.x + 20} y={96} anchor="start" size={18} weight={600} fill={value}>
               {card.value}
             </T>
-            <T x={44} y={card.y + 98} size={17} anchor="start" fill={bad ? dangerColour : MUTED}>
-              {card.note}
+            <T x={card.x + 20} y={140} anchor="start" fill={bad ? red : MUTED}>
+              {card.note[0]}
+            </T>
+            <T x={card.x + 20} y={168} anchor="start" fill={bad ? red : MUTED}>
+              {card.note[1]}
             </T>
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-/** Steps stacked top to bottom: four boxes in a row get too small on a phone. */
-export function Stack({ steps }: { steps: string[] }) {
-  const W = 340;
-  const BOX = 46;
-  const GAP = 20;
-  const H = 20 + steps.length * BOX + (steps.length - 1) * GAP;
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`p84/st/${index}`} x={30} y={y} w={W - 60} h={BOX} rounded stroke={INK} strokeWidth={1.7} />
-            <T x={W / 2} y={y + BOX / 2} size={18}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`p84/st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.6} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
+    </Svg>
   );
 }

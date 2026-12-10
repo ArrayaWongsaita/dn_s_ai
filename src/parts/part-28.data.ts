@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "expense-prisma",
   "title": "เก็บรายจ่ายลงฐานข้อมูลด้วย Prisma",
   "language": "th",
-  "slideCount": 40
+  "slideCount": 34
 };
 
 export const topics: Topics = {

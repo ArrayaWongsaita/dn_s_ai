@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "messages-prompt-template",
   "title": "ข้อความสนทนาและแม่แบบคำสั่ง",
   "language": "th",
-  "slideCount": 31
+  "slideCount": 27
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'messages', section: 'message 3 ชนิดกับ history', title: 'message 3 ชนิดกับ history', components: ['SystemMessage', 'HumanMessage', 'AIMessage', '.text'] },
-    { id: 'template', section: 'ChatPromptTemplate: แม่แบบคำสั่ง', title: 'ChatPromptTemplate: แม่แบบคำสั่ง', components: ['fromMessages', 'formatMessages', 'pipe + invoke'] },
+    { id: 'messages', section: 'messages: 3 ชนิดกับ history', title: 'message 3 ชนิดกับ history', tagline: 'สามชนิดที่แทน role และ history ที่โตขึ้นทุกคำถาม', components: ['SystemMessage', 'HumanMessage', 'AIMessage', '.text'] },
+    { id: 'template', section: 'ChatPromptTemplate: แม่แบบคำสั่ง', title: 'ChatPromptTemplate: แม่แบบคำสั่ง', tagline: 'เขียนรูปคำสั่งครั้งเดียว เติมช่องทุกครั้งที่เรียก', components: ['fromMessages', 'formatMessages', 'pipe + invoke'] },
   ],
 };
 

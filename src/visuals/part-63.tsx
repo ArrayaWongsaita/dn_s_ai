@@ -1,240 +1,315 @@
-// Part 63's drawings: the request (systemMessage + tools) and the tool deck a role is allowed to see.
+// Part 63's drawings: the deck of tool cards that reaches the kitchen, the gate that filters it by
+// role, a card slipping past the gate, and the tool function that stays callable behind the gate.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
+function T(props: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  size?: number;
+  fill?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: number;
+  mono?: boolean;
+}) {
   const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
-/** The request that reaches the kitchen: Part 62 changed the note; today changes the tool deck. */
-export function RequestSlip() {
+export type FlowStep = 'all' | 'gate' | 'viewer' | 'admin' | 'forgot' | 'typo' | 'state';
+export type FlowFocus = 'request' | 'gate' | 'kitchen' | 'context';
+
+const TOOLS = [
+  { name: 'get_weather', y: 36 },
+  { name: 'calculate', y: 86 },
+  { name: 'delete_all', y: 136 },
+];
+
+/** The request's tool deck, the gate that filters it and the deck that reaches the kitchen. */
+export function ToolFlow({ step, focus }: { step: FlowStep; focus?: FlowFocus }) {
   const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const gated = step !== 'all';
+  const leak = step === 'forgot' || step === 'typo';
+  const dropped = step === 'viewer' || step === 'state';
+  const role = step === 'admin' || step === 'state' ? 'admin' : 'viewer';
+  const lit = (name: FlowFocus) => focus === name;
+  const stroke = (name: FlowFocus) => (lit(name) ? accent : INK);
+  const width = (name: FlowFocus) => (lit(name) ? 2.8 : 1.8);
+  const tint = (name: FlowFocus) => (lit(name) ? accent : undefined);
+
+  const card = (name: string, y: number, x: number, w: number, state: 'normal' | 'danger' | 'dropped' = 'normal') => {
+    const wrong = state === 'danger' || state === 'dropped';
+    return (
+      <g key={`${x}-${name}`}>
+        <SketchRect
+          seedKey={`tf/card/${x}/${name}`}
+          x={x}
+          y={y}
+          w={w}
+          h={42}
+          rounded
+          stroke={wrong ? danger : INK}
+          strokeWidth={wrong ? 2.4 : 1.6}
+          dashed={state === 'dropped'}
+          fill={wrong ? danger : undefined}
+          fillOpacity={wrong ? 0.1 : undefined}
+        />
+        <T x={x + w / 2} y={y + 21} mono fill={wrong ? danger : INK} weight={wrong ? 700 : undefined}>
+          {name}
+        </T>
+        {state === 'dropped' ? (
+          <T x={x + w - 12} y={y + 12} fill={danger} weight={700}>
+            ✗
+          </T>
+        ) : null}
+      </g>
+    );
+  };
+
   return (
-    <svg className="rs-figure" viewBox="0 0 460 240" role="img" aria-label="request มีช่อง systemMessage และ tools" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="rq/box" x={20} y={36} w={420} h={176} rounded stroke={INK} strokeWidth={2} />
-      <T x={32} y={18} anchor="start" size={18} weight={700} mono>
-        request
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="กองบัตร tool ด่าน middleware และครัวที่เห็นบัตรตามสิทธิ์" fontFamily="var(--rs-font)">
+      {/* request: the deck of cards our code sends */}
+      <SketchRect seedKey="tf/request" x={14} y={8} w={146} h={196} rounded stroke={stroke('request')} strokeWidth={width('request')} fill={tint('request')} />
+      <T x={87} y={24} mono size={16} weight={lit('request') ? 700 : 600}>
+        request.tools
       </T>
+      {TOOLS.map((tool) => card(tool.name, tool.y, 22, 130))}
 
-      <SketchRect seedKey="rq/system" x={40} y={64} w={200} h={56} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={140} y={86} mono size={16} weight={600}>
-        systemMessage
+      {/* kitchen: the deck it can choose from */}
+      <SketchRect seedKey="tf/kitchen" x={302} y={8} w={146} h={196} rounded stroke={stroke('kitchen')} strokeWidth={width('kitchen')} fill={tint('kitchen')} />
+      <T x={375} y={24} size={16} weight={700}>
+        ครัว (LLM)
       </T>
-      <T x={140} y={110} size={16} fill={MUTED}>
-        โน้ตถึงครัว
-      </T>
+      {TOOLS.map((tool) => {
+        const state = tool.name === 'delete_all' ? (leak ? 'danger' : dropped ? 'dropped' : 'normal') : 'normal';
+        return card(tool.name, tool.y, 310, 130, state);
+      })}
+      {step === 'gate' ? (
+        <T x={375} y={220} size={16} fill={MUTED}>
+          ก่อนกรอง
+        </T>
+      ) : null}
 
-      <SketchRect seedKey="rq/tools" x={40} y={136} w={200} h={56} rounded stroke={accent} strokeWidth={2.8} fill={accent} />
-      <T x={140} y={158} mono size={16} weight={700}>
-        tools
-      </T>
-      <T x={140} y={182} size={16} weight={600}>
-        บัตร 3 ใบ
-      </T>
+      {/* the path from the request to the kitchen, with or without the gate */}
+      {gated ? (
+        <>
+          <SketchRect seedKey="tf/gate" x={175} y={76} w={110} h={84} rounded stroke={stroke('gate')} strokeWidth={width('gate')} fill={tint('gate')} />
+          <T x={230} y={102} size={18} weight={700}>
+            ด่าน
+          </T>
+          <T x={230} y={132} mono size={16} fill={step === 'forgot' || step === 'typo' ? danger : lit('gate') ? accent : MUTED} weight={step === 'forgot' || step === 'typo' ? 700 : undefined}>
+            {step === 'forgot' ? 'handler' : step === 'typo' ? 'item.name' : 'middleware'}
+          </T>
+          <SketchArrow seedKey="tf/in" x1={160} y1={118} x2={173} y2={118} stroke={lit('gate') ? accent : MUTED} strokeWidth={1.8} />
+          <SketchArrow seedKey="tf/out" x1={287} y1={118} x2={300} y2={118} stroke={lit('gate') ? accent : MUTED} strokeWidth={1.8} />
+        </>
+      ) : (
+        <>
+          <SketchArrow seedKey="tf/open" x1={160} y1={118} x2={300} y2={118} stroke={MUTED} strokeWidth={1.8} />
+          <T x={375} y={226} size={16} fill={danger} weight={700}>
+            ตอบ: ลบแล้ว
+          </T>
+        </>
+      )}
 
-      <SketchLine seedKey="rq/l1" x1={246} y1={92} x2={262} y2={92} stroke={MUTED} strokeWidth={1.4} />
-      <T x={272} y={92} anchor="start" size={16} fill={MUTED}>
-        Part 62 เปลี่ยนตรงนี้
-      </T>
-      <SketchLine seedKey="rq/l2" x1={246} y1={164} x2={262} y2={164} stroke={accent} strokeWidth={2} />
-      <T x={272} y={164} anchor="start" size={16} fill={accent} weight={600}>
-        Part 63 เปลี่ยนตรงนี้
-      </T>
+      {/* the role card that comes with the call */}
+      {gated && step !== 'state' ? (
+        <>
+          <SketchRect
+            seedKey="tf/context"
+            x={150}
+            y={238}
+            w={160}
+            h={64}
+            rounded
+            stroke={stroke('context')}
+            strokeWidth={width('context')}
+            fill={tint('context')}
+          />
+          <T x={230} y={256} mono size={16} fill={MUTED}>
+            context
+          </T>
+          <T x={230} y={284} mono size={16} weight={step === 'admin' ? 700 : undefined} fill={step === 'admin' ? accent : INK}>
+            role: {role}
+          </T>
+          <SketchArrow seedKey="tf/context-in" x1={230} y1={238} x2={230} y2={162} stroke={lit('context') ? accent : MUTED} strokeWidth={lit('context') ? 2.4 : 1.6} />
+        </>
+      ) : null}
+
+      {/* the wrong source: state instead of context */}
+      {step === 'state' ? (
+        <>
+          <SketchRect seedKey="tf/ctx" x={120} y={238} w={150} h={64} rounded stroke={MUTED} strokeWidth={1.6} dashed />
+          <T x={195} y={256} mono size={16} fill={MUTED}>
+            context
+          </T>
+          <T x={195} y={284} mono size={16} fill={MUTED}>
+            role: admin
+          </T>
+          <SketchRect seedKey="tf/state" x={280} y={238} w={150} h={64} rounded stroke={danger} strokeWidth={2.4} fill={danger} />
+          <T x={355} y={256} mono size={16} fill={danger}>
+            state
+          </T>
+          <T x={355} y={284} mono size={16} fill={danger} weight={700}>
+            role: undefined
+          </T>
+          <SketchArrow seedKey="tf/ctx-in" x1={250} y1={238} x2={222} y2={162} stroke={MUTED} strokeWidth={1.4} dashed />
+          <SketchArrow seedKey="tf/state-in" x1={310} y1={238} x2={262} y2={162} stroke={danger} strokeWidth={2.4} />
+        </>
+      ) : null}
+
+      {/* what the gate did in the two leaking mistakes */}
+      {step === 'forgot' ? (
+        <T x={230} y={64} mono size={16} fill={danger}>
+          allowed: 2
+        </T>
+      ) : null}
+      {step === 'typo' ? (
+        <T x={230} y={64} mono size={16} fill={danger}>
+          &quot;deleteAll&quot;
+        </T>
+      ) : null}
     </svg>
   );
 }
 
-export type ToolStep = 'all' | 'full' | 'menu' | 'role' | 'tools' | 'pass' | 'admin' | 'leak' | 'typo' | 'state' | 'locked';
-
-type Card = { name: string; y: number; danger?: boolean; dashed?: boolean; sub?: string };
-
-/** One deck of tool cards: context card → sieve by role → the deck the kitchen sees. */
-export function ToolDeck({ step }: { step: ToolStep }) {
-  const accent = roleColour('accent');
+/** One card slips under the gate: the filter missed it and nothing threw. */
+export function Leak() {
   const danger = roleColour('danger');
-  const secondary = roleColour('secondary');
-
-  const admin = step === 'admin';
-  const leak = step === 'leak';
-  const typo = step === 'typo';
-  const state = step === 'state';
-  const menu = step === 'menu';
-  const full = step === 'full';
-  const locked = step === 'locked';
-  const pass = step === 'pass';
-  const roleLit = step === 'role';
-  const stackLit = step === 'tools';
-  const sieveLit = menu;
-  const deckLit = pass;
-
-  const roleText = state ? 'role: undefined' : admin ? 'role: admin' : full ? 'viewer 2 · admin 3' : 'role: viewer';
-  const roleFill = state ? danger : roleLit || full ? INK : secondary;
-  const roleStroke = state ? danger : roleLit || full ? accent : INK;
-  const roleWeight = state || roleLit || full ? 700 : 600;
-
-  const deckCount = admin || leak || typo || full || step === 'all' ? 3 : 2;
-  const cards: Card[] = [
-    { name: 'get_weather', y: 112 },
-    { name: 'calculate', y: 166 },
-    ...(deckCount === 3
-      ? [{ name: 'delete_all', y: 220, danger: leak || typo || admin || step === 'all', dashed: full, sub: full ? 'admin' : undefined }]
-      : []),
-  ];
-
-  const sieveStroke = leak || typo ? danger : sieveLit ? accent : INK;
-  const sieveLine2 = typo ? 'ชื่อ' : 'filter';
-
   return (
-    <svg className="rs-figure" viewBox="0 0 460 350" role="img" aria-label="role คัดบัตร tool ก่อนถึงครัว" fontFamily="var(--rs-font)">
-      {/* who is asking */}
-      <SketchRect seedKey="td/context" x={12} y={10} w={186} h={56} rounded stroke={roleStroke} strokeWidth={roleStroke === INK ? 1.6 : 2.8} fill={roleStroke === INK ? undefined : roleStroke} />
-      <T x={24} y={28} anchor="start" size={16} fill={MUTED} mono>
-        context
-      </T>
-      <T x={24} y={52} anchor="start" size={17} fill={roleFill} weight={roleWeight} mono={!full}>
-        {roleText}
-      </T>
-
-      {/* the kitchen */}
-      <SketchRect seedKey="td/kitchen" x={322} y={10} w={126} h={56} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={385} y={28} size={16} weight={600}>
-        ครัว
-      </T>
-      <T x={385} y={52} size={16} fill={MUTED}>
-        โมเดล
-      </T>
-
-      {/* the stack of all tool cards */}
-      <T x={90} y={84} size={16} fill={MUTED}>
-        บัตรทั้งหมด
+    <svg className="rs-figure" viewBox="0 0 460 280" role="img" aria-label="การ์ด delete_all ลอดใต้ด่านไปถึงกองบัตรของครัว" fontFamily="var(--rs-font)">
+      <SketchRect seedKey="lk/request" x={14} y={24} w={136} h={196} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={82} y={40} mono size={16} weight={600}>
+        request.tools
       </T>
       {['get_weather', 'calculate', 'delete_all'].map((name, index) => {
-        const y = 96 + index * 60;
-        const hot = (menu && name === 'delete_all') || (typo && name === 'delete_all');
+        const wrong = name === 'delete_all';
         return (
           <g key={name}>
-            <SketchRect seedKey={`td/card/${name}`} x={12} y={y} w={156} h={52} rounded stroke={hot ? danger : stackLit ? accent : INK} strokeWidth={hot || stackLit ? 2.8 : 1.8} fill={stackLit ? accent : undefined} />
-            <T x={90} y={y + 26} size={16} mono weight={hot || stackLit ? 700 : undefined} fill={hot ? danger : INK}>
+            <SketchRect seedKey={`lk/card/${name}`} x={22} y={52 + index * 50} w={120} h={38} rounded stroke={wrong ? danger : INK} strokeWidth={wrong ? 2.2 : 1.6} />
+            <T x={82} y={71 + index * 50} mono fill={wrong ? danger : INK}>
               {name}
             </T>
           </g>
         );
       })}
 
-      {/* the sieve */}
-      <T x={232} y={84} size={16} fill={MUTED}>
-        ตะแกรง
+      <SketchLine seedKey="lk/post-l" x1={165} y1={60} x2={165} y2={180} stroke={INK} strokeWidth={2} />
+      <SketchLine seedKey="lk/post-r" x1={295} y1={60} x2={295} y2={180} stroke={INK} strokeWidth={2} />
+      <SketchLine seedKey="lk/top" x1={165} y1={60} x2={295} y2={60} stroke={INK} strokeWidth={2} />
+      <T x={230} y={84} size={18} weight={700}>
+        ด่าน
       </T>
-      <SketchRect seedKey="td/sieve" x={196} y={96} w={72} h={196} rounded dashed stroke={sieveStroke} strokeWidth={sieveStroke === INK ? 1.8 : 2.8} fill={sieveLit ? accent : undefined} />
-      {leak ? (
-        <T x={232} y={318} size={24} fill={danger} weight={700}>
-          ✗
-        </T>
-      ) : null}
-      <T x={232} y={150} size={16} mono weight={600}>
-        role
+      <T x={230} y={110} mono size={16} fill={MUTED}>
+        middleware
       </T>
-      <T x={232} y={178} size={16} mono={typo} weight={typo ? 700 : 600} fill={typo ? danger : INK}>
-        {sieveLine2}
-      </T>
-      {[0, 1, 2].map((index) => (
-        <SketchLine key={index} seedKey={`td/bar/${index}`} x1={210 + index * 22} y1={196} x2={210 + index * 22} y2={280} stroke={sieveStroke} strokeWidth={1.2} />
-      ))}
-      {typo ? (
-        <T x={232} y={318} size={16} mono fill={danger} weight={700}>
-          deleteAll
-        </T>
-      ) : null}
+      <SketchArrow seedKey="lk/in" x1={150} y1={120} x2={163} y2={120} stroke={MUTED} strokeWidth={1.6} />
 
-      {/* the deck that reaches the kitchen */}
-      <T x={367} y={302} size={16} fill={MUTED}>
-        กองบัตร
+      <SketchRect seedKey="lk/leak" x={172} y={150} w={116} h={34} rounded dashed stroke={danger} strokeWidth={2.2} />
+      <T x={230} y={167} mono size={16} fill={danger} weight={700}>
+        delete_all
       </T>
-      <SketchRect seedKey="td/deck" x={286} y={96} w={162} h={190} rounded stroke={deckLit ? accent : INK} strokeWidth={deckLit ? 2.8 : 1.8} />
-      {cards.map((card) => {
-        const hot = card.danger;
+      <SketchArrow seedKey="lk/out" x1={288} y1={167} x2={312} y2={167} stroke={danger} strokeWidth={2.2} />
+
+      <SketchRect seedKey="lk/kitchen" x={312} y={24} w={134} h={196} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={379} y={40} size={16} weight={700}>
+        ครัว
+      </T>
+      {['get_weather', 'calculate', 'delete_all'].map((name, index) => {
+        const wrong = name === 'delete_all';
         return (
-          <g key={card.name}>
-            <SketchRect seedKey={`td/deck/${card.name}`} x={294} y={card.y} w={146} h={46} rounded dashed={card.dashed} stroke={hot ? danger : card.dashed ? MUTED : INK} strokeWidth={hot ? 2.8 : 1.8} />
-            {card.sub ? (
-              <>
-                <T x={367} y={card.y + 16} size={16} mono fill={MUTED}>
-                  {card.name}
-                </T>
-                <T x={367} y={card.y + 36} size={16} fill={MUTED}>
-                  {card.sub}
-                </T>
-              </>
-            ) : (
-              <T x={367} y={card.y + 23} size={16} mono fill={hot ? danger : INK} weight={hot ? 700 : undefined}>
-                {card.name}
-              </T>
-            )}
+          <g key={name}>
+            <SketchRect
+              seedKey={`lk/kcard/${name}`}
+              x={320}
+              y={52 + index * 50}
+              w={118}
+              h={38}
+              rounded
+              stroke={wrong ? danger : INK}
+              strokeWidth={wrong ? 2.4 : 1.6}
+              fill={wrong ? danger : undefined}
+            />
+            <T x={379} y={71 + index * 50} mono fill={wrong ? danger : INK} weight={wrong ? 700 : undefined}>
+              {name}
+            </T>
           </g>
         );
       })}
-
-      {/* the normal path: sieve → deck → kitchen */}
-      <SketchArrow seedKey="td/to-deck" x1={268} y1={182} x2={286} y2={182} stroke={sieveLit ? accent : MUTED} strokeWidth={sieveLit ? 2.8 : 1.6} />
-      <SketchArrow seedKey="td/to-kitchen" x1={367} y1={96} x2={367} y2={66} stroke={pass ? accent : MUTED} strokeWidth={pass ? 3 : 1.6} />
-
-      {menu ? (
-        <>
-          <SketchRect seedKey="td/dropped" x={182} y={300} w={96} h={38} rounded stroke={danger} strokeWidth={2.2} dashed />
-          <T x={230} y={319} size={16} mono fill={danger} weight={700}>
-            delete_all
-          </T>
-        </>
-      ) : null}
-
-      {locked ? (
-        <>
-          <SketchRect seedKey="td/door" x={12} y={286} w={156} h={52} rounded stroke={danger} strokeWidth={2.4} />
-          <T x={84} y={304} size={16} fill={danger} weight={600}>
-            ฟังก์ชันยังอยู่
-          </T>
-          <T x={84} y={326} size={16} mono fill={danger}>
-            delete_all
-          </T>
-          <SketchEllipse seedKey="td/knob" cx={154} cy={312} w={9} h={9} stroke={danger} strokeWidth={1.6} />
-        </>
-      ) : null}
     </svg>
   );
 }
 
-/** A small stack of steps, for the “next:” slides. */
-export function StepStack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 22;
-  const H = 24 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
+/** The gate hides the card, but the function behind it is still wired to our own code. */
+export function Door() {
+  const danger = roleColour('danger');
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 12 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`ss/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} size={17} weight={lit ? 700 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`ss/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
+    <svg className="rs-figure" viewBox="0 0 460 300" role="img" aria-label="ครัวเห็นสองใบ ด่านกั้นการ์ดไว้ แต่โค้ดยังเรียกฟังก์ชัน delete_all ได้" fontFamily="var(--rs-font)">
+      {/* the kitchen and what it can see */}
+      <SketchRect seedKey="dr/kitchen" x={14} y={24} w={146} h={100} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={87} y={46} size={18} weight={700}>
+        ครัว
+      </T>
+      <T x={87} y={76} mono size={16}>
+        get_weather
+      </T>
+      <T x={87} y={102} mono size={16}>
+        calculate
+      </T>
+
+      {/* the gate */}
+      <SketchRect seedKey="dr/gate" x={180} y={24} w={70} h={100} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={215} y={58} size={18} weight={700}>
+        ด่าน
+      </T>
+      <T x={215} y={86} mono size={16} fill={MUTED}>
+        role
+      </T>
+      <SketchArrow seedKey="dr/k-g" x1={160} y1={74} x2={178} y2={74} stroke={MUTED} strokeWidth={1.6} />
+      <SketchArrow seedKey="dr/g-f" x1={250} y1={74} x2={298} y2={74} stroke={danger} strokeWidth={2} dashed />
+      <T x={274} y={94} size={18} fill={danger} weight={700}>
+        ✗
+      </T>
+
+      {/* the function that still exists */}
+      <SketchRect seedKey="dr/fn" x={300} y={24} w={146} h={116} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={373} y={46} size={16} weight={700}>
+        ฟังก์ชัน
+      </T>
+      <T x={373} y={78} mono size={16} fill={danger} weight={700}>
+        delete_all
+      </T>
+      <T x={373} y={108} size={16} fill={MUTED}>
+        ยังอยู่ในโค้ด
+      </T>
+
+      {/* our own code can still call it */}
+      <SketchRect seedKey="dr/code" x={14} y={200} w={146} h={64} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={87} y={232} size={16} weight={700}>
+        โค้ดเรา
+      </T>
+      <SketchArrow seedKey="dr/code-fn" x1={160} y1={232} x2={330} y2={142} stroke={danger} strokeWidth={2.2} />
+      <T x={260} y={214} size={16} fill={danger} weight={600}>
+        เรียกโดยตรง
+      </T>
     </svg>
   );
 }

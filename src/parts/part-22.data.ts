@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "agent-context",
   "title": "ให้ agent รู้ว่ากำลังรับใช้ใคร",
   "language": "th",
-  "slideCount": 31
+  "slideCount": 26
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'context', section: 'context: การ์ดของรอบนี้', title: 'context: การ์ดของรอบนี้', components: ['context', 'per-run', 'การ์ด'] },
+    { id: 'context', section: 'context: การ์ดของรอบนี้', title: 'context: การ์ดของรอบนี้', components: ['context', 'messages', 'การ์ด'] },
     { id: 'use', section: 'ส่งและอ่าน context', title: 'ส่งและอ่าน context', components: ['contextSchema', 'context', 'runtime.context', 'ToolRuntime'] },
-    { id: 'notmemory', section: 'context ไม่ใช่ memory', title: 'context ไม่ใช่ memory', components: ['state', 'per-run', 'ไม่ถูกจำ'] },
+    { id: 'notmemory', section: 'context ไม่ใช่ memory', title: 'context ไม่ใช่ memory', components: ['checkpointer', 'state', 'per-run'] },
   ],
 };
 

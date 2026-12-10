@@ -8,7 +8,7 @@ export const meta: PartMeta = {
   "slug": "dynamic-tools",
   "title": "ให้โมเดลเห็น tool ตามสิทธิ์",
   "language": "th",
-  "slideCount": 28
+  "slideCount": 25
 };
 
 export const topics: Topics = {

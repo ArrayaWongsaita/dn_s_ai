@@ -6,12 +6,12 @@ export const meta: PartMeta = {
   "slug": "agent-basic",
   "title": "สร้าง agent ตัวแรก",
   "language": "th",
-  "slideCount": 30
+  "slideCount": 27
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'createagent', section: 'createAgent: สามชิ้นที่ต้องบอก', title: 'createAgent: สามชิ้นที่ต้องบอก', components: ['model', 'tools', 'systemPrompt'] },
+    { id: 'createagent', section: 'createAgent: สามค่าที่ต้องบอก', title: 'createAgent: สามค่าที่ต้องบอก', components: ['model', 'tools', 'systemPrompt'] },
     { id: 'invoke', section: 'agent.invoke: เรียกครั้งเดียว', title: 'agent.invoke: เรียกครั้งเดียว', components: ['messages ที่ส่งเข้า', 'result.messages', 'at(-1).text'] },
   ],
 };

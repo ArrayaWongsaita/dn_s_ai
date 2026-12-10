@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "model-params",
   "title": "temperature กับ maxTokens: สองปุ่มที่คุมคำตอบ",
   "language": "th",
-  "slideCount": 38
+  "slideCount": 35
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'temp', section: 'temperature: ปุ่มที่คุมการเดาคำ', title: 'temperature: ปุ่มที่คุมการเดาคำ', components: ['ช่วง 0–2', 'ความคมของกองคำ', 'ตั้งตอนสร้างโมเดล'] },
-    { id: 'max', section: 'maxTokens: เพดานที่นับเป็น token', title: 'maxTokens: เพดานที่นับเป็น token', components: ['token', 'output เท่านั้น', 'ชื่อฟิลด์'] },
+    { id: 'temp', section: 'temperature: ปุ่มที่คุมการเดาคำ', title: 'temperature: ปุ่มที่คุมการเดาคำ', components: ['ช่วง 0–2', 'ตั้งใน config', 'ตอนสร้างโมเดล'] },
+    { id: 'max', section: 'maxTokens: เพดานของคำตอบ', title: 'maxTokens: เพดานของคำตอบ', components: ['token', 'output เท่านั้น', 'ชื่อ field'] },
     { id: 'reason', section: 'เมื่อเพดานไม่พอ: reasoning tokens', title: 'เมื่อเพดานไม่พอ: reasoning tokens', components: ['reasoning tokens', 'finish_reason', 'เพดานเดียวรวมสองอย่าง'] },
   ],
 };

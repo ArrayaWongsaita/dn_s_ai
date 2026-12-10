@@ -1,310 +1,418 @@
-// Part 68's drawings: the pass between our code and the kitchen (PII), the four
-// stamps of strategy, the detector's five chips, and the history the gate cannot see.
+// Part 68's drawings: one message on three lanes through the gate, the two things PII lets a
+// stranger do, the three switches of piiMiddleware, the four stamps of strategy, the detector's
+// chips, and the history the gate cannot see. Every value shown is one the lesson or a probe printed.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#6b6b6b';
 
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
+function T(props: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  size?: number;
+  fill?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: number;
+  mono?: boolean;
+}) {
   const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
-type Lane = 'input' | 'output' | 'tool';
-export type PiiPassMark = 'gate' | 'input' | 'output' | 'tool' | 'paths' | 'fields';
+function Svg({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The three lanes through the gate                                     */
+/* ------------------------------------------------------------------ */
+
+export type PiiLane = 'input' | 'output' | 'tool';
+export type PiiStep = 'leak' | 'gate' | PiiLane;
 
 /**
- * The pass: three lanes cross one checkpoint. Top = the slip going in, middle =
- * the answer coming back, bottom = a tool result. `leak` has no checkpoint;
- * `danger` shows the lane that still gets through.
+ * One message leaves the code on three lanes, and the gate sits across all three: `leak` has no
+ * gate, `gate` has it, a lane step lights the one lane the slide is about, and `danger` marks the
+ * lane the value still gets out on. `paths` drops the gate and numbers the three lanes instead.
  */
-export function PiiPass({ step, highlight, danger }: { step: 'leak' | 'gate' | 'input' | 'output' | 'tool'; highlight?: PiiPassMark; danger?: Lane }) {
+export function PiiPass({ step, danger, paths = false }: { step: PiiStep; danger?: PiiLane; paths?: boolean }) {
   const accent = roleColour('accent');
   const dangerC = roleColour('danger');
   const ok = roleColour('success');
-  const gate = step !== 'leak';
-  const laneColour = (lane: Lane) => {
-    if (danger === lane) return dangerC;
-    if (danger === 'input' && lane === 'output') return ok;
-    if (step === lane) return accent;
-    if (step === 'leak') return dangerC;
-    if (step === 'gate' && highlight === lane) return accent;
-    if (highlight === lane) return accent;
-    return INK;
-  };
-  const cardText = (lane: Lane, side: 'raw' | 'seen') => {
-    if (step === 'leak') return 'somchai@…';
-    if (danger === lane) return side === 'seen' ? 'somchai@…' : 'somchai@…';
-    return side === 'seen' ? '[REDACTED]' : 'somchai@…';
-  };
-  const seenColour = (lane: Lane, side: 'raw' | 'seen') => {
-    if (danger === lane && side === 'seen') return dangerC;
-    if (danger === 'input' && lane === 'output' && side === 'seen') return ok;
-    if (step === lane && side === 'seen') return accent;
-    if (step === 'leak') return dangerC;
-    return INK;
-  };
-
-  const dimLane = (lane: Lane) => {
-    if (step === 'leak' || step === 'gate' || highlight === 'paths' || highlight === 'fields') return false;
-    if (danger === 'input' || danger === 'output') return lane === 'tool';
-    return step !== lane;
-  };
-
-  const card = (x: number, y: number, label: string, value: string, colour: string, muted = false, pii = false) => {
-    const lit = highlight === 'fields' && pii ? accent : colour;
-    return (
-      <g>
-        <SketchRect seedKey={`pp/${label}/${x}/${y}`} x={x} y={y} w={150} h={56} rounded stroke={muted ? MUTED : lit} strokeWidth={lit === INK ? 1.5 : 2.6} fill={lit === INK ? undefined : lit} fillOpacity={0.08} />
-        <T x={x + 10} y={y + 16} anchor="start" size={16} fill={muted ? MUTED : INK}>
-          {label}
-        </T>
-        <T x={x + 10} y={y + 42} anchor="start" size={16} mono fill={muted ? MUTED : lit}>
-          {value}
-        </T>
-      </g>
-    );
-  };
+  const gated = step !== 'leak';
+  const lit: PiiLane | null = step === 'input' || step === 'output' || step === 'tool' ? step : null;
+  const rows: { lane: PiiLane; left: string; right: string; out: boolean }[] = [
+    { lane: 'input', left: 'ใบสั่ง', right: 'โมเดลเห็น', out: true },
+    { lane: 'output', left: 'ถึงผู้ใช้', right: 'คำตอบ', out: false },
+    { lane: 'tool', left: 'เข้า state', right: 'ผลจาก tool', out: false },
+  ];
+  const raw = 'somchai@…';
+  const seen = (lane: PiiLane) => (step === 'leak' || danger === lane ? raw : '[REDACTED_EMAIL]');
+  const leaks = (lane: PiiLane) => step === 'leak' || danger === lane;
+  const rowColour = (lane: PiiLane) => (leaks(lane) ? dangerC : lit === lane ? accent : INK);
+  const faded = (lane: PiiLane) => lit !== null && danger === undefined && lane !== lit;
 
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="ใบสั่งสามทางผ่านด่าน: ขาเข้า ขาออก และผลจาก tool" fontFamily="var(--rs-font)">
-      {/* the checkpoint */}
-      {gate ? (
+    <Svg label="ข้อความออกจากโค้ดสามทาง — ใบสั่ง คำตอบ และผลจาก tool — ผ่านด่านที่แก้ค่าก่อนถึงโมเดล">
+      {paths ? null : gated ? (
         <g>
-          <SketchRect seedKey="pp/gate-sign" x={196} y={8} w={68} h={26} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.16} />
-          <T x={230} y={21} size={16} fill={accent} weight={700}>
+          <SketchRect seedKey="pp/sign" x={186} y={6} w={88} h={30} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.16} />
+          <T x={230} y={21} fill={accent} weight={700}>
             ด่าน
           </T>
-          <SketchLine seedKey="pp/gate-line" x1={230} y1={36} x2={230} y2={292} stroke={accent} strokeWidth={2.2} dashed />
-          <SketchRect seedKey="pp/stamp" x={206} y={150} w={48} h={30} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.18} />
-          <T x={230} y={165} size={16} fill={accent} weight={700}>
-            {highlight === 'gate' ? '✓' : 'ทับ'}
-          </T>
+          <SketchLine seedKey="pp/line" x1={230} y1={38} x2={230} y2={308} stroke={accent} strokeWidth={2.2} dashed />
         </g>
       ) : (
         <g>
-          <SketchRect seedKey="pp/no-gate" x={178} y={8} w={104} h={26} rounded stroke={dangerC} strokeWidth={2.2} fill={dangerC} fillOpacity={0.12} dashed />
-          <T x={230} y={21} size={16} fill={dangerC} weight={700}>
+          <SketchRect seedKey="pp/sign-off" x={186} y={6} w={88} h={30} rounded stroke={dangerC} strokeWidth={2} fill={dangerC} fillOpacity={0.1} dashed />
+          <T x={230} y={21} fill={dangerC} weight={700}>
             ไม่มีด่าน
           </T>
-          <SketchLine seedKey="pp/no-line" x1={230} y1={36} x2={230} y2={292} stroke={dangerC} strokeWidth={2} dashed />
+          <SketchLine seedKey="pp/line-off" x1={230} y1={38} x2={230} y2={308} stroke={dangerC} strokeWidth={1.6} dashed />
         </g>
       )}
 
-      {/* top lane: the slip goes in */}
-      <g opacity={dimLane('input') ? 0.35 : 1}>
-        {card(18, 64, 'ใบสั่ง', cardText('input', 'raw'), laneColour('input'), false, true)}
-        {card(292, 64, 'ครัวเห็น', cardText('input', 'seen'), seenColour('input', 'seen'), false)}
-        <SketchArrow seedKey="pp/in" x1={168} y1={92} x2={292} y2={92} stroke={laneColour('input')} strokeWidth={step === 'input' || danger === 'input' ? 2.6 : 1.8} />
-        {highlight === 'paths' ? (
-          <g>
-            <SketchEllipse seedKey="pp/num/1" cx={184} cy={52} w={24} h={24} stroke={accent} strokeWidth={2} fill={accent} fillOpacity={0.18} />
-            <T x={184} y={52} size={16} fill={accent} weight={700}>1</T>
-          </g>
-        ) : null}
-      </g>
-
-      {/* middle lane: the answer comes back */}
-      <g opacity={dimLane('output') ? 0.35 : 1}>
-        {card(292, 136, 'คำตอบ', cardText('output', 'raw'), danger === 'input' ? INK : laneColour('output'), false, true)}
-        {card(18, 136, 'ถึงผู้ใช้', cardText('output', 'seen'), seenColour('output', 'seen'), false)}
-        <SketchArrow seedKey="pp/out" x1={292} y1={164} x2={168} y2={164} stroke={laneColour('output')} strokeWidth={step === 'output' || danger === 'output' ? 2.6 : 1.8} />
-        {highlight === 'paths' ? (
-          <g>
-            <SketchEllipse seedKey="pp/num/2" cx={184} cy={124} w={24} h={24} stroke={accent} strokeWidth={2} fill={accent} fillOpacity={0.18} />
-            <T x={184} y={124} size={16} fill={accent} weight={700}>2</T>
-          </g>
-        ) : null}
-      </g>
-
-      {/* bottom lane: a tool result */}
-      <g opacity={dimLane('tool') ? 0.35 : 1}>
-        {card(292, 208, 'ผลจาก tool', cardText('tool', 'raw'), laneColour('tool'), false, true)}
-        {card(18, 208, 'เข้า state', cardText('tool', 'seen'), seenColour('tool', 'seen'), false)}
-        <SketchArrow seedKey="pp/tool" x1={292} y1={236} x2={168} y2={236} stroke={laneColour('tool')} strokeWidth={step === 'tool' || danger === 'tool' ? 2.6 : 1.8} />
-        {highlight === 'paths' ? (
-          <g>
-            <SketchEllipse seedKey="pp/num/3" cx={184} cy={196} w={24} h={24} stroke={accent} strokeWidth={2} fill={accent} fillOpacity={0.18} />
-            <T x={184} y={196} size={16} fill={accent} weight={700}>3</T>
-          </g>
-        ) : null}
-      </g>
-
-      {highlight === 'fields' ? (
-        <g>
-          <SketchRect seedKey="pp/pii-tag" x={18} y={38} w={56} h={22} rounded stroke={accent} strokeWidth={2} fill={accent} fillOpacity={0.16} />
-          <T x={46} y={49} size={16} fill={accent} weight={700}>PII</T>
-        </g>
-      ) : null}
-
-      {step === 'leak' && !danger ? (
-        <T x={230} y={306} size={16} fill={dangerC} weight={700}>ค่าจริงออกไปทั้งสามทาง</T>
-      ) : null}
-      {danger === 'input' ? (
-        <T x={230} y={306} size={16} fill={dangerC} weight={700}>ขาเข้ายังไม่ถูกปิด</T>
-      ) : null}
-      {danger === 'output' ? (
-        <T x={230} y={306} size={16} fill={dangerC} weight={700}>คำตอบยังไม่ถูกปิด</T>
-      ) : null}
-      {(step === 'gate' || step === 'input') && !danger ? (
-        <T x={230} y={306} size={16} fill={highlight === 'gate' ? accent : ok} weight={700}>
-          {highlight === 'gate' ? 'ตรวจก่อนสร้าง request' : 'ครัวเห็นแค่ค่าที่ถูกทับ'}
-        </T>
-      ) : null}
-    </svg>
-  );
-}
-
-/** The history stack: only the last HumanMessage reaches the gate; old slips and the system note do not. */
-export function PiiLimit() {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="ด่านสแกนเฉพาะใบสุดท้าย ประวัติเก่าและ system prompt อยู่นอกด่าน" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="pl/sys" x={18} y={12} w={190} h={34} rounded stroke={danger} strokeWidth={2} fill={danger} fillOpacity={0.1} dashed />
-      <T x={28} y={29} anchor="start" size={16} mono fill={danger}>system prompt</T>
-      <T x={218} y={29} anchor="start" size={16} fill={danger}>ไม่ถูกสแกน</T>
-
-      <SketchRect seedKey="pl/old-box" x={10} y={62} w={190} h={122} rounded stroke={danger} strokeWidth={2} fill={danger} fillOpacity={0.06} dashed />
-      <T x={105} y={80} size={16} fill={danger} weight={700}>ประวัติเก่า</T>
-      <SketchRect seedKey="pl/old1" x={24} y={92} w={162} h={38} rounded stroke={danger} strokeWidth={1.8} />
-      <T x={34} y={111} anchor="start" size={16} mono fill={danger}>somsri@…</T>
-      <SketchRect seedKey="pl/old2" x={24} y={138} w={162} h={38} rounded stroke={danger} strokeWidth={1.8} />
-      <T x={34} y={157} anchor="start" size={16} mono fill={danger}>somchai@…</T>
-
-      <SketchRect seedKey="pl/new" x={24} y={210} w={162} h={48} rounded stroke={accent} strokeWidth={2.4} fill={accent} fillOpacity={0.1} />
-      <T x={34} y={226} anchor="start" size={16} fill={accent}>ใบล่าสุด</T>
-      <T x={34} y={246} anchor="start" size={16} mono>somchai@…</T>
-
-      <SketchRect seedKey="pl/gate-sign" x={238} y={188} w={64} h={26} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.16} />
-      <T x={270} y={201} size={16} fill={accent} weight={700}>ด่าน</T>
-      <SketchLine seedKey="pl/gate-line" x1={270} y1={214} x2={270} y2={292} stroke={accent} strokeWidth={2.2} dashed />
-      <SketchArrow seedKey="pl/to-gate" x1={186} y1={234} x2={270} y2={234} stroke={accent} strokeWidth={2.4} />
-      <SketchArrow seedKey="pl/from-gate" x1={270} y1={234} x2={330} y2={234} stroke={accent} strokeWidth={2.4} />
-
-      <SketchRect seedKey="pl/kitchen" x={334} y={206} w={110} h={56} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={389} y={222} size={16}>ครัว</T>
-      <T x={389} y={246} size={16} mono fill={accent}>[REDACTED]</T>
-
-      <T x={230} y={310} size={16} fill={danger} weight={700}>เฉพาะใบสุดท้ายที่ผ่านด่าน</T>
-    </svg>
-  );
-}
-
-export type StampStep = 'redact' | 'mask' | 'hash' | 'block';
-
-/** One email, four stamps: the result string under each strategy. */
-export function StampDesk({ step, all = false }: { step: StampStep; all?: boolean }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const rows: { id: StampStep; label: string; value: string }[] = [
-    { id: 'redact', label: 'redact', value: '[REDACTED_EMAIL]' },
-    { id: 'mask', label: 'mask', value: 's***@example.com' },
-    { id: 'hash', label: 'hash', value: '<email_hash:39bc8cc0>' },
-    { id: 'block', label: 'block', value: '✗ PIIDetectionError' },
-  ];
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="อีเมลเดียวกับตราประทับสี่แบบ redact mask hash block" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="sd/email" x={40} y={12} w={380} h={56} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={52} y={30} anchor="start" size={16} fill={MUTED}>อีเมล</T>
-      <T x={230} y={50} size={18} mono>somchai@example.com</T>
-
       {rows.map((row, index) => {
-        const y = 88 + index * 56;
-        const lit = !all && step === row.id;
-        const colour = all ? INK : row.id === 'block' && lit ? danger : lit ? accent : INK;
+        const y = 52 + index * 92;
+        const colour = rowColour(row.lane);
+        const seenValue = seen(row.lane);
         return (
-          <g key={row.id} opacity={all || lit ? 1 : 0.5}>
-            <SketchRect seedKey={`sd/label/${row.id}`} x={40} y={y} w={90} h={42} rounded stroke={colour} strokeWidth={lit ? 2.4 : 1.4} fill={lit ? colour : undefined} fillOpacity={0.1} />
-            <T x={85} y={y + 21} size={16} mono fill={colour} weight={lit ? 700 : undefined}>{row.label}</T>
-            <SketchRect seedKey={`sd/value/${row.id}`} x={140} y={y} w={280} h={42} rounded stroke={colour} strokeWidth={lit ? 2.4 : 1.4} fill={lit ? colour : undefined} fillOpacity={0.08} />
-            <T x={154} y={y + 21} anchor="start" size={16} mono fill={colour}>{row.value}</T>
+          <g key={row.lane} opacity={faded(row.lane) ? 0.3 : 1}>
+            <SketchRect
+              seedKey={`pp/left/${row.lane}`}
+              x={12}
+              y={y}
+              w={174}
+              h={70}
+              rounded
+              stroke={lit === row.lane || leaks(row.lane) ? colour : INK}
+              strokeWidth={lit === row.lane || leaks(row.lane) ? 2.4 : 1.5}
+              fill={lit === row.lane || leaks(row.lane) ? colour : undefined}
+            />
+            <T x={99} y={y + 22}>
+              {row.left}
+            </T>
+            <T x={99} y={y + 50} mono fill={row.out ? MUTED : leaks(row.lane) ? dangerC : INK}>
+              {row.out ? raw : seenValue}
+            </T>
+
+            <SketchRect
+              seedKey={`pp/right/${row.lane}`}
+              x={274}
+              y={y}
+              w={174}
+              h={70}
+              rounded
+              stroke={lit === row.lane || leaks(row.lane) ? colour : INK}
+              strokeWidth={lit === row.lane || leaks(row.lane) ? 2.4 : 1.5}
+              fill={lit === row.lane || leaks(row.lane) ? colour : undefined}
+            />
+            <T x={361} y={y + 22}>
+              {row.right}
+            </T>
+            <T x={361} y={y + 50} mono fill={row.out ? (leaks(row.lane) ? dangerC : ok) : MUTED}>
+              {row.out ? seenValue : raw}
+            </T>
+
+            <SketchArrow
+              seedKey={`pp/arrow/${row.lane}`}
+              x1={row.out ? 186 : 274}
+              y1={y + 35}
+              x2={row.out ? 274 : 186}
+              y2={y + 35}
+              stroke={leaks(row.lane) ? dangerC : lit === row.lane ? accent : INK}
+              strokeWidth={lit === row.lane || leaks(row.lane) ? 2.6 : 1.8}
+            />
+
+            {paths ? (
+              <g>
+                <SketchEllipse seedKey={`pp/n/${row.lane}`} cx={230} cy={y + 16} w={26} h={26} stroke={INK} fill={INK} fillOpacity={0.06} />
+                <T x={230} y={y + 16} weight={700}>
+                  {index + 1}
+                </T>
+              </g>
+            ) : null}
           </g>
         );
       })}
-    </svg>
+    </Svg>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Why a value matters: it names a person and it reaches them           */
+/* ------------------------------------------------------------------ */
+
+/** One message carries an email and a phone number; each one lets a stranger do one thing. */
+export function PersonTrace() {
+  const accent = roleColour('accent');
+  return (
+    <Svg label="ข้อความหนึ่งใบมีอีเมลและเบอร์โทร และสองค่านี้ทำให้รู้ว่าเป็นใครกับติดต่อคนนั้นได้">
+      <SketchRect seedKey="pt/msg" x={12} y={16} w={436} h={124} rounded stroke={INK} strokeWidth={1.6} dashed />
+      <T x={26} y={42} anchor="start" fill={MUTED}>
+        ข้อความจากลูกค้า
+      </T>
+      <SketchRect seedKey="pt/email" x={26} y={62} w={196} h={56} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
+      <T x={124} y={90} mono fill={accent}>
+        somchai@example.com
+      </T>
+      <SketchRect seedKey="pt/phone" x={232} y={62} w={202} h={56} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
+      <T x={333} y={90} mono fill={accent}>
+        0812345678
+      </T>
+
+      <SketchArrow seedKey="pt/a1" x1={124} y1={144} x2={124} y2={192} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="pt/a2" x1={333} y1={144} x2={333} y2={192} stroke={INK} strokeWidth={1.8} />
+
+      <SketchRect seedKey="pt/id" x={12} y={196} w={210} h={76} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={117} y={234}>
+        บอกได้ว่าเป็นใคร
+      </T>
+      <SketchRect seedKey="pt/contact" x={238} y={196} w={210} h={76} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={343} y={234}>
+        ติดต่อคนนั้นได้
+      </T>
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The three switches of piiMiddleware                                  */
+/* ------------------------------------------------------------------ */
+
+export type SwitchName = 'input' | 'output' | 'tool';
+
+/** The three switches, the message each one reads, and its default. `on` lights the one under discussion. */
+export function Switches({ on }: { on?: SwitchName }) {
+  const accent = roleColour('accent');
+  const ok = roleColour('success');
+  const rows: { id: SwitchName; name: string; scans: string; state: string; colour: string }[] = [
+    { id: 'input', name: 'applyToInput', scans: 'HumanMessage ใบสุดท้าย', state: 'เปิด', colour: ok },
+    { id: 'output', name: 'applyToOutput', scans: 'AIMessage ใบสุดท้าย', state: 'ปิด', colour: MUTED },
+    { id: 'tool', name: 'applyToToolResults', scans: 'ToolMessage', state: 'ปิด', colour: MUTED },
+  ];
+  return (
+    <Svg label="สามสวิตช์ของ piiMiddleware: applyToInput เปิดอยู่ ส่วน applyToOutput และ applyToToolResults ปิดไว้">
+      {rows.map((row, index) => {
+        const y = 16 + index * 104;
+        const lit = on === row.id;
+        return (
+          <g key={row.id} opacity={on !== undefined && !lit ? 0.35 : 1}>
+            <SketchRect
+              seedKey={`sw/row/${row.id}`}
+              x={12}
+              y={y}
+              w={436}
+              h={88}
+              rounded
+              stroke={lit ? accent : INK}
+              strokeWidth={lit ? 2.6 : 1.5}
+              fill={lit ? accent : undefined}
+            />
+            <T x={30} y={y + 30} anchor="start" mono fill={lit ? accent : INK} weight={lit ? 700 : undefined}>
+              {row.name}
+            </T>
+            <T x={30} y={y + 64} anchor="start" fill={MUTED}>
+              {row.scans}
+            </T>
+            <SketchRect seedKey={`sw/chip/${row.id}`} x={330} y={y + 20} w={104} h={30} rounded stroke={row.colour} strokeWidth={1.8} fill={row.colour} fillOpacity={0.12} />
+            <T x={382} y={y + 35} fill={row.colour} weight={700}>
+              {row.state}
+            </T>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* One email, four stamps                                               */
+/* ------------------------------------------------------------------ */
+
+export type Stamp = 'redact' | 'mask' | 'hash' | 'block';
+
+/** The four strategies under one email: what each one leaves in the message. */
+export function StampDesk({ step, all = false }: { step: Stamp; all?: boolean }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const rows: { id: Stamp; value: string; mono: boolean; colour: string }[] = [
+    { id: 'redact', value: '[REDACTED_EMAIL]', mono: true, colour: accent },
+    { id: 'mask', value: 's***@example.com', mono: true, colour: accent },
+    { id: 'hash', value: '<email_hash:39bc8cc0>', mono: true, colour: accent },
+    { id: 'block', value: 'โยน PIIDetectionError', mono: false, colour: danger },
+  ];
+  return (
+    <Svg label="อีเมล somchai@example.com กับ strategy สี่แบบ: redact mask hash block">
+      <SketchRect seedKey="sd/email" x={12} y={12} w={436} h={72} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={26} y={32} anchor="start" fill={MUTED}>
+        อีเมล
+      </T>
+      <T x={230} y={60} mono>
+        somchai@example.com
+      </T>
+
+      {rows.map((row, index) => {
+        const y = 100 + index * 52;
+        const lit = !all && step === row.id;
+        const colour = lit ? row.colour : INK;
+        return (
+          <g key={row.id} opacity={all || lit ? 1 : 0.4}>
+            <SketchRect seedKey={`sd/name/${row.id}`} x={12} y={y} w={104} h={44} rounded stroke={colour} strokeWidth={lit ? 2.4 : 1.4} fill={lit ? colour : undefined} />
+            <T x={64} y={y + 22} mono fill={colour} weight={lit ? 700 : undefined}>
+              {row.id}
+            </T>
+            <SketchRect seedKey={`sd/value/${row.id}`} x={124} y={y} w={324} h={44} rounded stroke={colour} strokeWidth={lit ? 2.4 : 1.4} fill={lit ? colour : undefined} fillOpacity={0.08} />
+            <T x={138} y={y + 22} anchor="start" mono={row.mono} fill={colour}>
+              {row.value}
+            </T>
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The detector's chips                                                 */
+/* ------------------------------------------------------------------ */
+
 export type ScanStep = 'types' | 'custom';
 
-/** The detector's box: five built-in chips, an optional custom chip, and a card that slips past. */
+/** The gate's list of known shapes, the chip we add for Thai phone numbers, and what gets past it. */
 export function ScanDesk({ step, highlight, danger = false }: { step: ScanStep; highlight?: 'checks' | 'email'; danger?: boolean }) {
   const accent = roleColour('accent');
   const dangerC = roleColour('danger');
   const ok = roleColour('success');
   const chips = ['email', 'credit_card', 'ip', 'mac_address', 'url'];
   const custom = step === 'custom';
+  const bottom = custom ? 318 : 268;
+  const input = danger ? '1234…' : custom ? '0812345678' : 'somchai@…';
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="ด่านตรวจห้าชนิด email credit_card ip mac_address url และช่อง custom" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="sc/box" x={120} y={30} w={230} h={custom ? 270 : 250} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={235} y={18} size={16} weight={700}>ด่าน</T>
+    <Svg label="ด่านที่มีรายการห้าชนิด email credit_card ip mac_address url และช่องเพิ่ม detector เอง">
+      <T x={231} y={24} weight={700}>
+        ด่าน
+      </T>
+      <SketchRect seedKey="sc/box" x={140} y={44} w={182} h={bottom - 44} rounded stroke={INK} strokeWidth={1.8} />
 
       {chips.map((chip, index) => {
         const lit = (highlight === 'checks' && (chip === 'credit_card' || chip === 'ip' || chip === 'url')) || (highlight === 'email' && chip === 'email');
         const colour = lit ? accent : INK;
         return (
           <g key={chip}>
-            <SketchRect seedKey={`sc/chip/${chip}`} x={136} y={48 + index * 38} w={198} h={28} rounded stroke={colour} strokeWidth={lit ? 2.2 : 1.3} fill={lit ? accent : undefined} fillOpacity={0.1} />
-            <T x={146} y={62 + index * 38} anchor="start" size={16} mono fill={colour}>{chip}</T>
+            <SketchRect seedKey={`sc/chip/${chip}`} x={152} y={58 + index * 38} w={158} h={32} rounded stroke={colour} strokeWidth={lit ? 2.2 : 1.3} fill={lit ? accent : undefined} />
+            <T x={166} y={74 + index * 38} anchor="start" mono fill={colour}>
+              {chip}
+            </T>
           </g>
         );
       })}
 
       {custom ? (
         <g>
-          <SketchRect seedKey="sc/phone" x={136} y={238} w={198} h={28} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.1} dashed />
-          <T x={146} y={252} anchor="start" size={16} mono fill={accent}>phone</T>
-          <T x={235} y={284} size={16} mono fill={accent}>0[0-9]{'{9}'}</T>
+          <SketchRect seedKey="sc/phone" x={152} y={250} w={158} h={52} rounded stroke={accent} strokeWidth={2.2} fill={accent} dashed />
+          <T x={166} y={268} anchor="start" mono fill={accent}>
+            phone
+          </T>
+          <T x={166} y={292} anchor="start" mono fill={accent}>
+            0[0-9]{'{9}'}
+          </T>
         </g>
       ) : null}
 
-      <SketchRect seedKey="sc/in" x={4} y={130} w={104} h={54} rounded stroke={highlight === 'email' ? accent : INK} strokeWidth={highlight === 'email' ? 2.2 : 1.5} />
-      <T x={14} y={148} anchor="start" size={16} fill={MUTED}>ข้อความ</T>
-      <T x={14} y={170} anchor="start" size={16} mono fill={highlight === 'email' ? accent : INK}>{danger ? '1234…' : custom ? '08x-…' : 'somchai@…'}</T>
-      <SketchArrow seedKey="sc/arrow-in" x1={108} y1={157} x2={120} y2={157} stroke={highlight === 'email' ? accent : INK} strokeWidth={highlight === 'email' ? 2.2 : 1.8} />
+      <SketchRect seedKey="sc/in" x={12} y={150} w={116} h={60} rounded stroke={highlight === 'email' ? accent : INK} strokeWidth={highlight === 'email' ? 2.2 : 1.5} />
+      <T x={24} y={168} anchor="start" fill={MUTED}>
+        ข้อความ
+      </T>
+      <T x={24} y={192} anchor="start" mono fill={highlight === 'email' ? accent : INK}>
+        {input}
+      </T>
+      <SketchArrow seedKey="sc/in-arrow" x1={128} y1={180} x2={138} y2={180} head={9} stroke={highlight === 'email' ? accent : INK} strokeWidth={1.8} />
 
-      <SketchRect seedKey="sc/out" x={358} y={130} w={94} h={54} rounded stroke={danger ? dangerC : ok} strokeWidth={2} />
-      <T x={405} y={148} size={16} fill={danger ? dangerC : ok}>{danger ? 'ไม่ถูกจับ' : 'ผ่าน'}</T>
-      <T x={405} y={170} size={16} mono fill={danger ? dangerC : ok}>{danger ? '1234…' : '✓'}</T>
-      <SketchArrow seedKey="sc/arrow-out" x1={350} y1={157} x2={358} y2={157} stroke={danger ? dangerC : ok} strokeWidth={1.8} dashed={danger} />
-
-      {danger ? (
-        <g>
-          <T x={235} y={310} size={16} fill={dangerC} weight={700}>16 หลักไม่เท่ากับบัตรจริง</T>
-        </g>
-      ) : null}
-    </svg>
+      <SketchRect seedKey="sc/out" x={344} y={158} w={104} h={44} rounded stroke={danger ? dangerC : ok} strokeWidth={2} />
+      <T x={396} y={180} fill={danger ? dangerC : ok} weight={700}>
+        {danger ? 'ไม่ถูกจับ' : 'ถูกจับ'}
+      </T>
+      <SketchArrow seedKey="sc/out-arrow" x1={326} y1={180} x2={342} y2={180} head={8} stroke={danger ? dangerC : ok} strokeWidth={1.8} />
+    </Svg>
   );
 }
 
-/** Steps stacked top to bottom (long English names stay readable on a phone). */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 22;
-  const H = 16 + steps.length * BOX + (steps.length - 1) * GAP;
+/* ------------------------------------------------------------------ */
+/* The history the gate cannot see                                      */
+/* ------------------------------------------------------------------ */
+
+/** Only the last HumanMessage meets the gate; the system prompt and the older slips never do. */
+export function PiiLimit() {
   const accent = roleColour('accent');
+  const danger = roleColour('danger');
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 8 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`p68st/${index}`} x={20} y={y} w={W - 40} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} size={16} mono={step.includes('applyTo')} weight={lit ? 600 : undefined}>{step}</T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`p68st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
+    <Svg label="ด่านสแกนเฉพาะใบล่าสุด ประวัติเก่าและ system prompt ไม่ผ่านด่าน">
+      <SketchRect seedKey="pl/sys" x={12} y={8} w={172} h={44} rounded stroke={danger} strokeWidth={1.8} dashed />
+      <T x={24} y={30} anchor="start" mono fill={danger}>
+        system prompt
+      </T>
+      <SketchRect seedKey="pl/sys-chip" x={192} y={16} w={84} h={28} rounded stroke={danger} strokeWidth={1.8} fill={danger} fillOpacity={0.1} dashed />
+      <T x={234} y={30} fill={danger}>
+        ไม่สแกน
+      </T>
+
+      <SketchRect seedKey="pl/old" x={12} y={66} w={172} h={136} rounded stroke={danger} strokeWidth={1.8} dashed />
+      <T x={24} y={88} anchor="start" fill={danger}>
+        ประวัติเก่า
+      </T>
+      <SketchRect seedKey="pl/old1" x={24} y={106} w={148} h={38} rounded stroke={INK} />
+      <T x={34} y={125} anchor="start" mono>
+        somsri@…
+      </T>
+      <SketchRect seedKey="pl/old2" x={24} y={150} w={148} h={38} rounded stroke={INK} />
+      <T x={34} y={169} anchor="start" mono>
+        somchai@…
+      </T>
+      <SketchRect seedKey="pl/old-chip" x={192} y={118} w={84} h={28} rounded stroke={danger} strokeWidth={1.8} fill={danger} fillOpacity={0.1} dashed />
+      <T x={234} y={132} fill={danger}>
+        ไม่สแกน
+      </T>
+
+      <SketchRect seedKey="pl/new" x={12} y={214} w={172} h={64} rounded stroke={accent} strokeWidth={2.4} fill={accent} />
+      <T x={24} y={232} anchor="start" fill={accent}>
+        ใบล่าสุด
+      </T>
+      <T x={24} y={260} anchor="start" mono>
+        somchai@…
+      </T>
+
+      <SketchRect seedKey="pl/sign" x={290} y={8} w={60} h={28} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.16} />
+      <T x={320} y={22} fill={accent} weight={700}>
+        ด่าน
+      </T>
+      <SketchLine seedKey="pl/line" x1={320} y1={44} x2={320} y2={300} stroke={accent} strokeWidth={2.2} dashed />
+      <SketchArrow seedKey="pl/to-gate" x1={184} y1={246} x2={316} y2={246} stroke={accent} strokeWidth={2.4} />
+      <SketchArrow seedKey="pl/from-gate" x1={324} y1={246} x2={342} y2={246} head={8} stroke={accent} strokeWidth={2.4} />
+
+      <SketchRect seedKey="pl/model" x={344} y={218} w={104} h={56} rounded stroke={INK} />
+      <T x={396} y={246}>
+        โมเดล
+      </T>
+    </Svg>
   );
 }

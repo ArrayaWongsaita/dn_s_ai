@@ -1,271 +1,314 @@
-// Part 18's drawings: one restaurant pass where the agent's stream arrives.
-// The same picture grows: closed hatch (invoke), open belt of chunks (stream),
-// the [chunk, metadata] pair, the mixed belt of messages, one tool-call chunk,
-// the updates clipboard, and where the restaurant comparison stops fitting.
+// Part 18's drawings: the agent's exit (shut for invoke, open for the stream), one item of the
+// stream cut into chunk and metadata, the belt that carries the model's words and the tool's
+// JSON, the chunk that asks for a tool, and the ledger of the steps that finished (updates).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
-function Svg({ w, h, label, children }: { w: number; h: number; label: string; children: ReactNode }) {
+function T(props: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  size?: number;
+  fill?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: number;
+  mono?: boolean;
+}) {
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
-      {children}
-    </svg>
-  );
-}
-
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
-  // A 480-wide viewBox shrinks to about 360 px on a phone, so 16 units reads at 12 px.
-  return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size * 1.16} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
-export type StreamStep = 'invoke' | 'stream' | 'open' | 'mixed' | 'toolcall' | 'updates' | 'limit';
-export type StreamMark = 'invoke' | 'call' | 'pair' | 'node' | 'text' | 'key' | 'state' | 'compare';
-
-type ChunkProps = {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  tag: string;
-  line: string;
-  line2?: string;
-  tone?: string;
-  tagTone?: string;
-  lineTone?: string;
-  fill?: string;
-  tagFill?: string;
-};
-
-function ChunkCard({ x, y, w, h, tag, line, line2, tone = INK, tagTone = MUTED, lineTone = INK, fill, tagFill }: ChunkProps) {
+function Svg({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <g>
-      <SketchRect seedKey={`as/card/${x}/${y}`} x={x} y={y} w={w} h={h} rounded stroke={tone} strokeWidth={2} fill={fill} />
-      <SketchRect seedKey={`as/tag/${x}/${y}`} x={x + 8} y={y + 8} w={w - 16} h={26} rounded stroke="none" fill={tagFill ?? '#00000000'} />
-      <T x={x + w / 2} y={y + 22} size={14} mono weight={700} fill={tagTone}>
-        {tag}
-      </T>
-      <T x={x + w / 2} y={y + 50} size={16} fill={lineTone}>
-        {line}
-      </T>
-      {line2 ? (
-        <T x={x + w / 2} y={y + 76} size={16} fill={lineTone === INK ? MUTED : lineTone}>
-          {line2}
-        </T>
-      ) : null}
-    </g>
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
   );
 }
 
-export function AgentStream({
-  step,
-  highlight,
-  danger = false,
-}: {
-  step: StreamStep;
-  highlight?: StreamMark;
-  danger?: boolean;
-}) {
+/**
+ * `closed`: `invoke` — a hatch on the agent's wall, nothing comes out until the loop ends.
+ * `open`: `agent.stream` — chunks leave the hatch one at a time and reach our loop.
+ * `danger`: the Promise was never awaited, so what our loop holds is not a stream.
+ */
+export function Outlet({ step, highlight, danger = false }: { step: 'closed' | 'open'; highlight?: 'exit'; danger?: boolean }) {
   const accent = roleColour('accent');
   const dangerC = roleColour('danger');
-  const success = roleColour('success');
-  const secondary = roleColour('secondary');
-  const muted = MUTED;
-
-  if (step === 'open') {
-    const callOn = highlight === 'call' || highlight === 'compare';
-    const pairOn = highlight === 'pair';
-    const nodeOn = highlight === 'node';
-    const gate = danger ? dangerC : callOn ? accent : INK;
-    const card = danger ? dangerC : pairOn ? accent : INK;
-    return (
-      <Svg w={480} h={300} label="await เปิดสาย แล้วแต่ละก้อนมาเป็นคู่ chunk กับ metadata ที่บอกชื่อ node">
-        <SketchRect seedKey="as/open/code" x={12} y={112} w={96} h={76} rounded stroke={INK} strokeWidth={1.6} />
-        <T x={60} y={136} size={17} weight={600}>โค้ดเรา</T>
-        <T x={60} y={162} mono size={15}>for await</T>
-
-        <SketchRect seedKey="as/open/gate" x={126} y={100} w={18} h={100} rounded stroke={gate} strokeWidth={3} fill={callOn ? accent : undefined} />
-        <T x={135} y={78} size={16} fill={gate} weight={700}>await</T>
-        <SketchArrow seedKey="as/open/a1" x1={110} y1={150} x2={124} y2={150} stroke={gate} strokeWidth={2} />
-        <SketchArrow seedKey="as/open/a2" x1={146} y1={150} x2={166} y2={150} stroke={card} strokeWidth={2} />
-
-        <SketchRect seedKey="as/open/card" x={172} y={54} w={292} h={216} rounded stroke={card} strokeWidth={2.4} fill={pairOn ? accent : undefined} />
-        <T x={318} y={80} size={17} weight={700}>[chunk, metadata]</T>
-        <SketchLine seedKey="as/open/line" x1={172} y1={104} x2={464} y2={104} stroke={MUTED} strokeWidth={1.2} />
-        <SketchLine seedKey="as/open/div" x1={318} y1={104} x2={318} y2={232} stroke={MUTED} strokeWidth={1.2} />
-
-        <T x={245} y={128} size={16} fill={secondary} weight={700}>chunk</T>
-        <T x={245} y={154} mono size={14}>AIMessageChunk</T>
-        <T x={245} y={184} mono size={15} fill={muted}>text</T>
-
-        <T x={391} y={128} size={16} fill={secondary} weight={700}>metadata</T>
-        <T x={391} y={154} mono size={14}>langgraph_node</T>
-        <T x={391} y={184} mono size={15} fill={nodeOn ? accent : muted} weight={nodeOn ? 700 : undefined}>model_request</T>
-        <T x={391} y={208} mono size={15} fill={nodeOn ? accent : muted} weight={nodeOn ? 700 : undefined}>tools</T>
-        <T x={318} y={246} size={15} fill={muted}>ป้ายบอกว่าก้อนมาจากไหน</T>
-      </Svg>
-    );
-  }
-
-  if (step === 'mixed' || step === 'limit') {
-    if (step === 'limit') {
-      return (
-        <Svg w={480} h={300} label="ในสตรีมทุกก้อนหน้าตาเหมือนกัน ต้องอ่าน metadata จึงรู้ว่ามาจากไหน">
-          <SketchRect seedKey="as/lim/frame" x={12} y={24} w={456} h={252} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={240} y={46} size={17} weight={700}>ในสตรีม</T>
-          <ChunkCard x={24} y={64} w={144} h={92} tag="?" line="ข้อความ" tone={MUTED} tagTone={MUTED} lineTone={muted} />
-          <ChunkCard x={172} y={64} w={144} h={92} tag="?" line="{…}" tone={MUTED} tagTone={MUTED} lineTone={muted} />
-          <ChunkCard x={320} y={64} w={144} h={92} tag="?" line="ข้อความ" tone={MUTED} tagTone={MUTED} lineTone={muted} />
-          <SketchLine seedKey="as/lim/belt" x1={28} y1={178} x2={452} y2={178} stroke={MUTED} strokeWidth={2} />
-          <SketchRect seedKey="as/lim/tag" x={150} y={198} w={180} h={34} rounded stroke={accent} strokeWidth={2.4} fill={accent} />
-          <T x={240} y={215} mono size={15} weight={700}>metadata</T>
-          <SketchArrow seedKey="as/lim/a" x1={240} y1={186} x2={240} y2={196} stroke={accent} strokeWidth={2} />
-          <T x={240} y={258} size={16}>ป้ายเดียวที่บอกว่ามาจากไหน</T>
-        </Svg>
-      );
-    }
-
-    const textOn = highlight === 'text';
-    const nodeOn = highlight === 'node';
-    return (
-      <Svg w={480} h={300} label="สาย messages มีสามก้อน: คำของโมเดล ผลของ tool และคำของโมเดลอีกก้อน">
-        <SketchRect seedKey="as/mix/frame" x={12} y={30} w={456} h={242} rounded stroke={INK} strokeWidth={1.6} />
-        <T x={240} y={52} size={17} weight={700}>สาย messages</T>
-        <ChunkCard
-          x={24}
-          y={72}
-          w={144}
-          h={96}
-          tag="model_request"
-          line="ข้อความ"
-          line2="เรื่องตลก…"
-          tone={nodeOn ? accent : INK}
-          tagTone={nodeOn ? accent : secondary}
-          lineTone={textOn ? accent : INK}
-        />
-        <ChunkCard
-          x={172}
-          y={72}
-          w={144}
-          h={96}
-          tag="tools"
-          line="{…}"
-          line2="ผลของ tool"
-          tone={danger ? dangerC : nodeOn ? accent : INK}
-          tagTone={danger ? dangerC : nodeOn ? accent : secondary}
-          lineTone={danger ? dangerC : INK}
-        />
-        <ChunkCard
-          x={320}
-          y={72}
-          w={144}
-          h={96}
-          tag="model_request"
-          line="ข้อความ"
-          line2="12 × 12 = 144"
-          tone={nodeOn ? accent : INK}
-          tagTone={nodeOn ? accent : secondary}
-          lineTone={textOn ? accent : INK}
-        />
-        <SketchLine seedKey="as/mix/belt" x1={28} y1={190} x2={452} y2={190} stroke={MUTED} strokeWidth={2} />
-        <T x={240} y={222} size={16} fill={muted}>ป้ายชื่อ = metadata.langgraph_node</T>
-        <T x={240} y={250} size={16} fill={danger ? dangerC : muted}>{danger ? 'ก้อน tools มี text — ถ้าไม่กรองก็ปน' : ''}</T>
-      </Svg>
-    );
-  }
-
-  if (step === 'toolcall') {
-    const tone = danger ? dangerC : INK;
-    return (
-      <Svg w={480} h={300} label="ก้อนที่ขอ tool ไม่มี text แต่มีชื่อ calculate และ args ที่มาทีละท่อน">
-        <T x={240} y={24} size={17} weight={700} fill={danger ? dangerC : INK}>ก้อนขอ tool</T>
-        <SketchRect seedKey="as/tool/frame" x={64} y={40} w={352} h={240} rounded stroke={tone} strokeWidth={2.4} />
-        <T x={240} y={74} mono size={17} weight={700} fill={danger ? dangerC : INK}>text: ""</T>
-        <T x={240} y={102} size={16} fill={muted}>ก้อนนี้ไม่มีข้อความ</T>
-        <SketchRect seedKey="as/tool/name" x={140} y={122} w={200} h={44} rounded stroke={accent} strokeWidth={2.2} fill={accent} />
-        <T x={240} y={144} size={17} weight={700}>calculate</T>
-        <T x={240} y={190} size={16} fill={muted}>args มาทีละท่อน</T>
-        <T x={240} y={222} mono size={16} fill={danger ? dangerC : INK}>{'{"a": 12, "b": 12, …}'}</T>
-        <T x={240} y={250} size={16} fill={danger ? dangerC : muted}>{danger ? 'args ยังไม่ครบทั้งก้อน' : 'รวมท่อนเอง หรืออ่านจาก updates'}</T>
-      </Svg>
-    );
-  }
-
-  if (step === 'updates') {
-    const keyOn = highlight === 'key';
-    const stateOn = highlight === 'state';
-    const rows = [
-      { n: '1', node: 'model_request', message: 'AIMessage (ขอ tool)' },
-      { n: '2', node: 'tools', message: 'ToolMessage (ผล tool)' },
-      { n: '3', node: 'model_request', message: 'AIMessage (คำตอบ)' },
-    ];
-    return (
-      <Svg w={480} h={300} label="updates ให้หนึ่งก้อนต่อหนึ่งขั้น แต่ละก้อนมีชื่อ node และข้อความที่เพิ่ม">
-        <SketchRect seedKey="as/upd/frame" x={48} y={18} w={384} h={272} rounded stroke={danger ? dangerC : INK} strokeWidth={danger ? 2.6 : 1.8} />
-        <T x={68} y={44} anchor="start" size={17} weight={700}>updates</T>
-        {rows.map((row, index) => {
-          const y = 66 + index * 58;
-          return (
-            <g key={row.n}>
-              <SketchRect seedKey={`as/upd/row/${index}`} x={66} y={y} w={348} h={46} rounded stroke={keyOn || stateOn ? accent : MUTED} strokeWidth={keyOn || stateOn ? 2 : 1.2} />
-              <T x={82} y={y + 23} anchor="start" mono size={15} fill={secondary} weight={700}>{row.n}</T>
-              <T x={104} y={y + 15} anchor="start" mono size={15} weight={700} fill={keyOn ? accent : INK}>{row.node}</T>
-              <T x={104} y={y + 34} anchor="start" size={14} fill={stateOn ? accent : muted}>{row.message}</T>
-              <T x={398} y={y + 23} anchor="end" size={18} fill={success} weight={700}>✓</T>
-            </g>
-          );
-        })}
-        <T x={240} y={248} mono size={14} fill={muted}>Object.keys(update)</T>
-        {danger ? <T x={240} y={272} mono size={14} fill={dangerC} weight={700}>chunk.text = undefined</T> : null}
-      </Svg>
-    );
-  }
-
-  // invoke / stream: the pass from the agent frame to our code.
-  const open = step === 'stream';
-  const frame = open ? accent : INK;
+  const open = step === 'open' && !danger;
+  const exit = danger ? dangerC : open ? accent : INK;
+  const method = danger || open ? 'for await' : 'invoke';
   return (
-    <Svg w={480} h={300} label="agent ทำงานในกรอบของมัน แล้วส่งก้อนออกมาที่โค้ดของเรา">
-      <SketchRect seedKey="as/floor/code" x={16} y={110} w={100} h={80} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={66} y={136} size={17} weight={600}>โค้ดเรา</T>
-      <T x={66} y={166} mono size={15}>for await</T>
+    <Svg
+      label={
+        open
+          ? 'agent ทางซ้ายส่งก้อนออกมาทีละก้อนให้โค้ดของเราทางขวา'
+          : 'agent ทางซ้ายปิดทางออกไว้ โค้ดของเราไม่ได้อะไรจนลูปจบ'
+      }
+    >
+      {/* the agent and its two stations */}
+      <SketchRect seedKey="ol/frame" x={12} y={18} w={196} h={294} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={30} y={46} anchor="start" size={18} weight={700}>
+        agent
+      </T>
 
-      <SketchRect seedKey="as/floor/frame" x={176} y={32} w={288} h={200} rounded stroke={frame} strokeWidth={open ? 2.8 : 1.6} dashed={!open} />
-      <T x={320} y={54} size={17} weight={700} fill={open ? accent : INK}>agent</T>
+      <SketchRect seedKey="ol/kitchen" x={28} y={66} w={164} h={72} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={110} y={90}>ครัว</T>
+      <T x={110} y={118} mono size={16}>
+        model_request
+      </T>
 
-      <SketchRect seedKey="as/floor/kitchen" x={196} y={68} w={116} h={56} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={254} y={88} size={16} weight={600}>ครัว</T>
-      <T x={254} y={110} mono size={14} fill={muted}>model</T>
+      <SketchRect seedKey="ol/store" x={28} y={196} w={164} h={72} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={110} y={220} size={16}>
+        ห้องเก็บของ
+      </T>
+      <T x={110} y={248} mono size={16}>
+        tools
+      </T>
 
-      <SketchRect seedKey="as/floor/tools" x={332} y={68} w={116} h={56} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={390} y={88} size={16} weight={600}>ห้องเก็บของ</T>
-      <T x={390} y={110} mono size={14} fill={muted}>tools</T>
+      <SketchArrow seedKey="ol/ask" x1={80} y1={144} x2={80} y2={190} stroke={INK} strokeWidth={1.6} />
+      <SketchArrow seedKey="ol/back" x1={140} y1={190} x2={140} y2={144} stroke={INK} strokeWidth={1.6} />
 
-      <SketchArrow seedKey="as/floor/a1" x1={312} y1={86} x2={328} y2={86} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="as/floor/a2" x1={328} y1={106} x2={312} y2={106} stroke={INK} strokeWidth={1.6} dashed />
+      {/* the hatch on the wall */}
+      <SketchRect
+        seedKey="ol/hatch"
+        x={202}
+        y={124}
+        w={12}
+        h={52}
+        rounded
+        stroke={exit}
+        strokeWidth={highlight === 'exit' ? 4 : 2.4}
+        fill={open ? undefined : exit}
+      />
 
       {open ? (
         <>
-          <SketchArrow seedKey="as/floor/out" x1={176} y1={150} x2={120} y2={150} stroke={accent} strokeWidth={2.6} />
+          <T x={278} y={200} size={16} fill={MUTED}>
+            ทีละก้อน
+          </T>
           {[0, 1, 2].map((i) => (
-            <SketchRect key={i} seedKey={`as/floor/chunk/${i}`} x={186 + i * 34} y={132} w={26} h={36} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
+            <SketchRect key={i} seedKey={`ol/chunk/${i}`} x={222 + i * 36} y={126} w={30} h={48} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
           ))}
-          <T x={232} y={198} size={16} fill={accent} weight={600}>ทีละก้อน</T>
+        </>
+      ) : danger ? (
+        <>
+          <SketchRect seedKey="ol/promise" x={222} y={118} w={104} h={64} rounded stroke={dangerC} strokeWidth={2.2} />
+          <T x={274} y={150} mono size={16} fill={dangerC} weight={700}>
+            Promise
+          </T>
+          <T x={274} y={204} size={16} fill={dangerC}>
+            ยังไม่ใช่สาย
+          </T>
+        </>
+      ) : (
+        <T x={282} y={150} size={17} fill={MUTED}>
+          รอจบทั้งลูป
+        </T>
+      )}
+
+      {/* our code, holding the loop */}
+      <SketchRect seedKey="ol/code" x={334} y={112} w={114} h={76} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={391} y={136} size={16}>
+        โค้ดเรา
+      </T>
+      <T x={391} y={166} mono size={16}>
+        {method}
+      </T>
+    </Svg>
+  );
+}
+
+/** One item of the stream: the chunk and its text on the left, the metadata that says where it came from on the right. */
+export function Pair({ step }: { step: 'pair' | 'node' }) {
+  const secondary = roleColour('secondary');
+  const accent = roleColour('accent');
+  const nodeOn = step === 'node';
+  return (
+    <Svg label="หนึ่งก้อนมีสองส่วน: chunk กับข้อความของมัน และ metadata ที่บอกว่ามาจากขั้นไหน">
+      <SketchRect seedKey="pr/box" x={12} y={60} w={436} h={220} rounded stroke={INK} strokeWidth={1.6} />
+      <SketchLine seedKey="pr/divider" x1={230} y1={74} x2={230} y2={266} stroke={MUTED} strokeWidth={1.2} />
+
+      <T x={121} y={94} size={18} weight={700} fill={secondary}>
+        chunk
+      </T>
+      <T x={121} y={130} mono size={16}>
+        AIMessageChunk
+      </T>
+      <T x={121} y={180} mono size={16}>
+        text
+      </T>
+      <T x={121} y={212} size={16} fill={MUTED}>
+        {'"เรื่องตลก…"'}
+      </T>
+
+      <T x={339} y={94} size={18} weight={700} fill={secondary}>
+        metadata
+      </T>
+      <T x={339} y={130} mono size={16}>
+        langgraph_node
+      </T>
+      <T x={339} y={180} mono size={16} fill={nodeOn ? accent : MUTED} weight={nodeOn ? 700 : undefined}>
+        model_request
+      </T>
+      <T x={339} y={212} mono size={16} fill={nodeOn ? accent : MUTED} weight={nodeOn ? 700 : undefined}>
+        tools
+      </T>
+    </Svg>
+  );
+}
+
+/**
+ * The one line of `messages`: three items with their node as a tag. `plain` hides the tags (what a
+ * reader sees without reading `metadata`); `danger` marks the tool's JSON that came out with the words.
+ */
+export function Belt({ highlight, plain = false, danger = false }: { highlight?: 'text' | 'node'; plain?: boolean; danger?: boolean }) {
+  const accent = roleColour('accent');
+  const dangerC = roleColour('danger');
+  const secondary = roleColour('secondary');
+  const cards = [
+    { tag: 'model_request', mark: '"…"', note: 'คำของโมเดล' },
+    { tag: 'tools', mark: '{…}', note: 'ผลของ tool' },
+    { tag: 'model_request', mark: '"144"', note: 'คำของโมเดล' },
+  ];
+  return (
+    <Svg label="สาย messages มีสามก้อน: คำของโมเดล ผลของ tool แล้วคำของโมเดลอีกก้อน">
+      <T x={230} y={22} size={17} weight={700}>
+        สาย messages
+      </T>
+      <SketchLine seedKey="bl/belt" x1={20} y1={228} x2={440} y2={228} stroke={MUTED} strokeWidth={2.5} />
+      {cards.map((card, i) => {
+        const x = 14 + i * 146;
+        const bad = danger && i === 1;
+        const tagFill = plain ? MUTED : bad ? dangerC : highlight === 'node' ? accent : secondary;
+        const markFill = bad ? dangerC : highlight === 'text' ? accent : INK;
+        return (
+          <g key={i}>
+            <T x={x + 70} y={62} mono size={16} fill={tagFill} weight={700}>
+              {plain ? '?' : card.tag}
+            </T>
+            <SketchRect seedKey={`bl/card/${i}`} x={x} y={88} w={140} h={90} rounded stroke={bad ? dangerC : INK} strokeWidth={bad ? 2.4 : 1.6} />
+            <T x={x + 70} y={133} mono size={16} fill={markFill}>
+              {card.mark}
+            </T>
+            {plain ? null : (
+              <T x={x + 70} y={202} size={16} fill={MUTED}>
+                {card.note}
+              </T>
+            )}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/** The chunk that asks for a tool: no text, the tool's name, and its args arriving a piece at a time (or not yet, in `danger`). */
+export function ReqChunk({ danger = false }: { danger?: boolean }) {
+  const accent = roleColour('accent');
+  const dangerC = roleColour('danger');
+  const secondary = roleColour('secondary');
+  return (
+    <Svg label="ก้อนที่ขอ tool ไม่มีข้อความ มีชื่อ tool และ args ที่มาทีละท่อน">
+      <T x={230} y={26} size={17} weight={700} fill={danger ? dangerC : INK}>
+        ก้อนขอ tool
+      </T>
+      <SketchRect seedKey="rq/card" x={48} y={48} w={364} h={258} rounded stroke={danger ? dangerC : INK} strokeWidth={danger ? 2.4 : 1.6} />
+      <T x={230} y={84} mono size={17}>
+        text: ""
+      </T>
+      <T x={230} y={114} size={16} fill={MUTED}>
+        ไม่มีข้อความ
+      </T>
+      <SketchLine seedKey="rq/divider" x1={64} y1={138} x2={396} y2={138} stroke={MUTED} strokeWidth={1.2} />
+      <T x={230} y={162} mono size={16} fill={secondary} weight={700}>
+        tool_call_chunks
+      </T>
+      <T x={230} y={194} mono size={16}>
+        name: &quot;calculate&quot;
+      </T>
+      {danger ? (
+        <>
+          <SketchRect seedKey="rq/empty" x={154} y={212} w={152} h={44} rounded stroke={dangerC} strokeWidth={2} />
+          <T x={230} y={234} mono size={16} fill={dangerC} weight={700}>
+            args: {'{}'}
+          </T>
+          <T x={230} y={282} size={16} fill={dangerC}>
+            ก้อนแรกยังไม่มี args
+          </T>
         </>
       ) : (
         <>
-          <SketchLine seedKey="as/floor/wait" x1={176} y1={150} x2={136} y2={150} stroke={muted} strokeWidth={1.6} dashed />
-          <SketchRect seedKey="as/floor/hatch" x={128} y={128} w={12} h={44} rounded stroke={muted} strokeWidth={1.8} fill={muted} />
-          <T x={70} y={226} size={16} fill={muted}>รอจบทั้งลูป</T>
+          <SketchRect seedKey="rq/slice1" x={86} y={212} w={140} h={44} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
+          <T x={156} y={234} mono size={16} fill={accent} weight={700}>
+            {'{"expression"'}
+          </T>
+          <SketchRect seedKey="rq/slice2" x={234} y={212} w={140} h={44} rounded stroke={accent} strokeWidth={1.8} fill={accent} />
+          <T x={304} y={234} mono size={16} fill={accent} weight={700}>
+            {':"12 * 12"}'}
+          </T>
+          <T x={230} y={282} size={16} fill={MUTED}>
+            args มาทีละท่อน
+          </T>
         </>
       )}
+    </Svg>
+  );
+}
+
+/** `updates`: one row per step that finished, its name and the messages it added. */
+export function StepLedger({ highlight, danger = false }: { highlight?: 'key' | 'state'; danger?: boolean }) {
+  const accent = roleColour('accent');
+  const dangerC = roleColour('danger');
+  const secondary = roleColour('secondary');
+  const rows = [
+    { node: 'model_request', message: 'AIMessage (ขอ tool)' },
+    { node: 'tools', message: 'ToolMessage (ผล tool)' },
+    { node: 'model_request', message: 'AIMessage (2 + 2 = 4)' },
+  ];
+  const keyOn = highlight === 'key';
+  const stateOn = highlight === 'state';
+  return (
+    <Svg label="updates ให้หนึ่งก้อนต่อหนึ่งขั้น แต่ละก้อนมีชื่อขั้นและข้อความที่เพิ่มเข้ามา">
+      <SketchRect seedKey="lg/frame" x={32} y={16} w={396} h={298} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={54} y={44} anchor="start" size={17} weight={700}>
+        updates
+      </T>
+      {rows.map((row, i) => {
+        const y = 62 + i * 76;
+        return (
+          <g key={i}>
+            <SketchRect seedKey={`lg/row/${i}`} x={48} y={y} w={364} h={64} rounded stroke={keyOn || stateOn ? accent : MUTED} strokeWidth={keyOn || stateOn ? 2.2 : 1.2} />
+            <T x={68} y={y + 32} anchor="start" mono size={16} fill={secondary} weight={700}>
+              {i + 1}
+            </T>
+            <T x={92} y={y + 24} anchor="start" mono size={16} fill={keyOn ? accent : INK} weight={keyOn ? 700 : undefined}>
+              {row.node}
+            </T>
+            <T x={92} y={y + 50} anchor="start" size={16} fill={stateOn ? accent : MUTED} weight={stateOn ? 700 : undefined}>
+              {row.message}
+            </T>
+          </g>
+        );
+      })}
+      <T x={230} y={294} mono size={16} fill={danger ? dangerC : MUTED} weight={danger ? 700 : undefined}>
+        {danger ? 'chunk.text = undefined' : 'Object.keys(update)'}
+      </T>
     </Svg>
   );
 }

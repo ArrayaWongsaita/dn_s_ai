@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   slug: 'langchain-structured-output',
   title: 'ได้ object ตาม schema ในบรรทัดเดียว',
   language: 'th',
-  slideCount: 40,
+  slideCount: 29,
 };
 
 export const topics: Topics = {

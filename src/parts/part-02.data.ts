@@ -6,15 +6,15 @@ export const meta: PartMeta = {
   "slug": "chat-roles",
   "title": "role ใน messages: ใครพูดอะไร",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 36
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'client', section: 'llmClient: พนักงานประจำ', title: 'llmClient: พนักงานประจำ', components: ['baseURL', 'request interceptor', 'response interceptor', 'chat()'] },
+    { id: 'client', section: 'llmClient: พนักงานประจำ', title: 'llmClient: พนักงานประจำ', components: ['baseURL', 'แนบบัตรขาไป', 'อ่าน error ขากลับ', 'chat()'] },
     { id: 'system', section: 'system: โน้ตถึงเชฟ', title: 'system: โน้ตถึงเชฟ', components: [] },
-    { id: 'fewshot', section: 'assistant: ตัวอย่างคำตอบ', title: 'assistant: ตัวอย่างคำตอบ', components: ['คู่ตัวอย่าง', 'คำถามจริง'] },
-    { id: 'history', section: 'history: จดบทสนทนาไว้ส่งทุกครั้ง', title: 'history: จดบทสนทนาไว้ส่งทุกครั้ง', components: ['array', 'push assistant', 'push user', 'ส่งทั้งก้อน'] },
+    { id: 'fewshot', section: 'assistant: ตัวอย่างคำตอบ', title: 'assistant: ตัวอย่างคำตอบ', components: [] },
+    { id: 'history', section: 'history: ส่งบทสนทนาเดิมทุกครั้ง', title: 'history: ส่งบทสนทนาเดิมทุกครั้ง', components: ['array', 'push assistant', 'push user', 'ส่งทั้งก้อน'] },
   ],
 };
 

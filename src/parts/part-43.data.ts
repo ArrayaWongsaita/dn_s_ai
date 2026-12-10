@@ -14,7 +14,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-time-travel',
   title: 'ย้อนเวลากลับไปจุดเดิมของกราฟ',
   language: 'th',
-  slideCount: 30,
+  slideCount: 26,
 };
 
 export const topics: Topics = {
@@ -24,21 +24,21 @@ export const topics: Topics = {
       section: 'ใบที่ย้อนกลับได้',
       title: 'ใบที่ย้อนกลับได้',
       tagline: 'แถวในประวัติกลายเป็นจุดเริ่มได้',
-      components: ['ทวน values / next / step', 'checkpoint_id', 'วิธีเลือกใบ'],
+      components: ['values / next', 'checkpoint_id', 'วิธีเลือกใบ'],
     },
     {
       id: 'replay',
       section: 'ย้อนไปรันซ้ำ (replay)',
       title: 'ย้อนไปรันซ้ำ (replay)',
-      tagline: 'ของเดิม จุดเดิม รันใหม่',
+      tagline: 'อยากดูของเดิม ก็เริ่มจากใบเดิม',
       components: ['null', 'target.config'],
     },
     {
       id: 'fork',
       section: 'แตกกิ่งใหม่ (fork)',
       title: 'แตกกิ่งใหม่ (fork)',
-      tagline: 'ขีดแก้บนใบเก่า แล้วให้กราฟทำต่อ',
-      components: ['updateState', 'ที่อยู่ของกิ่ง', 'invoke(null, branch)'],
+      tagline: 'อยากลองค่าอื่น ก็แก้บนใบเก่า',
+      components: ['updateState', 'branch', 'invoke(null, branch)'],
     },
   ],
 };

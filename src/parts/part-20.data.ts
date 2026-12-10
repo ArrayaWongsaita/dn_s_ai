@@ -4,16 +4,16 @@ export const meta: PartMeta = {
   "course": "llm-api",
   "part": 20,
   "slug": "agent-threads",
-  "title": "หลาย thread และตรวจ state",
+  "title": "หลาย thread และการอ่าน state",
   "language": "th",
-  "slideCount": 37
+  "slideCount": 34
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'table', section: 'thread_id: หลายโต๊ะ ลิ้นชักเดียว', title: 'thread_id: หลายโต๊ะ ลิ้นชักเดียว', components: ['ลิ้นชักเดียว', 'ช่องตามเลขโต๊ะ'] },
-    { id: 'read', section: 'getState: เปิดดูช่องของโต๊ะนั้น', title: 'getState: เปิดดูช่องของโต๊ะนั้น', components: ['agent.graph', 'values', 'next'] },
-    { id: 'history', section: 'getStateHistory: ทุกใบที่ลิ้นชักเก็บ', title: 'getStateHistory: ทุกใบที่ลิ้นชักเก็บ', components: ['for await', 'step'] },
+    { id: 'table', section: 'thread_id: หลายบทสนทนา ลิ้นชักเดียว', title: 'thread_id: หลายบทสนทนา ลิ้นชักเดียว', components: ['config ที่สอง', 'ช่องตาม thread_id'] },
+    { id: 'read', section: 'getState: เปิดดู state ของ thread', title: 'getState: เปิดดู state ของ thread', components: ['agent.graph', 'values', 'next'] },
+    { id: 'history', section: 'getStateHistory: ทุก checkpoint ของ thread', title: 'getStateHistory: ทุก checkpoint ของ thread', components: ['for await', 'metadata.step'] },
   ],
 };
 

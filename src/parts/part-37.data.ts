@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "langgraph-conditional",
   "title": "ทางแยกในกราฟ: conditional edge",
   "language": "th",
-  "slideCount": 28
+  "slideCount": 26
 };
 
 export const topics: Topics = { topics: [

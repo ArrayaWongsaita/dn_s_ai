@@ -18,7 +18,7 @@ export const meta: PartMeta = {
   slug: 'rag-eval',
   title: 'RAG eval: Hit@1, Hit@3, MRR',
   language: 'th',
-  slideCount: 35,
+  slideCount: 34,
 };
 
 export const topics: Topics = {
@@ -27,19 +27,25 @@ export const topics: Topics = {
       id: 'key',
       section: 'ใบเฉลย: คำถามคู่กับการ์ดที่ถูก',
       title: 'ใบเฉลย: คำถามคู่กับการ์ดที่ถูก',
-      components: ['question', 'expectedId', 'ชุด 6 แถว'],
+      components: ['question', 'expectedId', '6 แถว'],
+    },
+    {
+      id: 'rank',
+      section: 'ช่องที่การ์ดถูกอยู่',
+      title: 'ช่องที่การ์ดถูกอยู่',
+      components: ['searchDemo 3 ใบ', 'rowid', 'indexOf + 1'],
     },
     {
       id: 'hit',
-      section: 'Hit@1 กับ Hit@3: การ์ดถูกอยู่ในกี่ใบแรก',
-      title: 'Hit@1 กับ Hit@3: การ์ดถูกอยู่ในกี่ใบแรก',
-      components: ['ลิสต์ k ใบ', 'rank', 'hitAt1 / hitAt3', 'หารด้วยจำนวนคำถาม'],
+      section: 'Hit@1 / Hit@3: นับว่ากี่ข้อ',
+      title: 'Hit@1 / Hit@3: นับว่ากี่ข้อ',
+      components: ['hitAt1', 'hitAt3', '÷ จำนวนข้อ'],
     },
     {
       id: 'mrr',
-      section: 'MRR: อันดับที่ถูกให้แต้มเท่าไหร่',
-      title: 'MRR: อันดับที่ถูกให้แต้มเท่าไหร่',
-      components: ['1 / rank', 'ผลรวม', 'หารด้วยจำนวนคำถาม'],
+      section: 'MRR: แต้มตามช่องที่เจอ',
+      title: 'MRR: แต้มตามช่องที่เจอ',
+      components: ['1 / rank', 'ผลรวม', '÷ จำนวนข้อ'],
     },
   ],
 };

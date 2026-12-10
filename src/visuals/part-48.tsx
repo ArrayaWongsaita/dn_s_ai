@@ -1,7 +1,8 @@
-// Part 48's drawings: the five stream modes, the bell a station rings (custom),
-// the lane where two modes arrive tagged, and the debug camera's event log.
+// Part 48's drawings: the five stream modes on one board, the channel a station
+// writes into (custom) ending in the answer bowl, two modes arriving tagged, and
+// the log of every event that debug mode reports.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchPath, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchEllipse, SketchLine, SketchPath, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
@@ -16,7 +17,7 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
@@ -33,260 +34,256 @@ function T(props: {
   );
 }
 
-function Chip(props: { x: number; y: number; w: number; h: number; label: string; colour: string; lit?: boolean; fill?: boolean; size?: number }) {
-  const { x, y, w, h, label, colour, lit = false, fill = false, size = 17 } = props;
+/** A stroke box with one label in its middle. */
+function Box(props: { x: number; y: number; w: number; h: number; label: string; colour: string; width?: number; dashed?: boolean; fill?: string; size?: number; mono?: boolean }) {
+  const { x, y, w, h, label, colour, width = 1.6, dashed, fill, size = 17, mono } = props;
   return (
     <g>
-      <SketchRect
-        seedKey={`ch/${x}/${y}/${label}`}
-        x={x}
-        y={y}
-        w={w}
-        h={h}
-        rounded
-        stroke={colour}
-        strokeWidth={lit ? 2.8 : 1.6}
-        fill={fill ? colour : undefined}
-      />
-      <T x={x + w / 2} y={y + h / 2} size={size} mono fill={lit ? INK : colour} weight={lit ? 600 : undefined}>
+      <SketchRect seedKey={`b/${x}/${y}/${w}/${label}`} x={x} y={y} w={w} h={h} rounded stroke={colour} strokeWidth={width} dashed={dashed} fill={fill} />
+      <T x={x + w / 2} y={y + h / 2} size={size} mono={mono} weight={width > 2 ? 600 : undefined}>
         {label}
       </T>
     </g>
   );
 }
 
+/** Two strokes, so a mark that means "no" needs no glyph from the font. */
+function Cross({ x, y, size = 8, colour }: { x: number; y: number; size?: number; colour: string }) {
+  return (
+    <g>
+      <SketchLine seedKey={`x/${x}/${y}/1`} x1={x - size} y1={y - size} x2={x + size} y2={y + size} stroke={colour} strokeWidth={2.6} />
+      <SketchLine seedKey={`x/${x}/${y}/2`} x1={x - size} y1={y + size} x2={x + size} y2={y - size} stroke={colour} strokeWidth={2.6} />
+    </g>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/* Opening: the five stream modes on one board                         */
+/* Opening: the five stream modes, the three of Part 47 and the two new */
 /* ------------------------------------------------------------------ */
 
-const MODES = [
-  { label: 'values', x: 18, y: 82, w: 132 },
-  { label: 'updates', x: 164, y: 82, w: 132 },
-  { label: 'messages', x: 310, y: 82, w: 132 },
-  { label: 'custom', x: 50, y: 196, w: 170 },
-  { label: 'debug', x: 240, y: 196, w: 170 },
+const KNOWN = [
+  { label: 'values', x: 16, w: 132 },
+  { label: 'updates', x: 160, w: 132 },
+  { label: 'messages', x: 304, w: 140 },
 ];
 
-export function ModeBoard({ lit }: { lit?: string[] }) {
+export function ModeBoard() {
   const accent = roleColour('accent');
-  const secondary = roleColour('secondary');
-  const known = ['values', 'updates', 'messages'];
+  const known = roleColour('neutral');
   return (
-    <svg className="rs-figure" viewBox="0 0 460 300" role="img" aria-label="ห้าโหมดของ streamMode: values updates messages custom debug" fontFamily="var(--rs-font)">
-      <T x={16} y={18} anchor="start" mono weight={700}>
+    <svg className="rs-figure" viewBox="0 0 460 222" role="img" aria-label="ห้าโหมดของ streamMode: values updates messages ของเดิม และ custom debug ของ Part นี้" fontFamily="var(--rs-font)">
+      <T x={16} y={20} anchor="start" size={18} mono weight={700}>
         streamMode
       </T>
-      <T x={444} y={18} anchor="end" size={17} fill={MUTED}>
-        Part 47
+      <T x={16} y={42} anchor="start" fill={MUTED}>
+        ของกราฟ · Part 47
       </T>
-      <T x={16} y={64} anchor="start" size={17} fill={secondary}>
-        รู้แล้ว
+      {KNOWN.map((mode) => (
+        <Box key={mode.label} x={mode.x} y={62} w={mode.w} h={42} label={mode.label} colour={known} mono size={18} />
+      ))}
+      <SketchLine seedKey="mb/rule" x1={16} y1={122} x2={444} y2={122} stroke={MUTED} strokeWidth={1.2} dashed />
+      <T x={16} y={140} anchor="start" fill={MUTED}>
+        ของ Part นี้
       </T>
-      <T x={16} y={178} anchor="start" size={17} fill={accent}>
-        Part นี้
-      </T>
-      {MODES.map((m) => {
-        const on = lit?.includes(m.label) ?? false;
-        const colour = known.includes(m.label) ? secondary : accent;
-        return (
-          <g key={m.label}>
-            <SketchRect
-              seedKey={`mb/${m.label}`}
-              x={m.x}
-              y={m.y}
-              w={m.w}
-              h={62}
-              rounded
-              stroke={on ? colour : INK}
-              strokeWidth={on ? 2.8 : 1.5}
-              fill={on ? colour : undefined}
-            />
-            <T x={m.x + m.w / 2} y={m.y + 31} mono size={19} weight={on ? 700 : undefined}>
-              {m.label}
-            </T>
-          </g>
-        );
-      })}
+      <Box x={16} y={160} w={200} h={50} label="custom" colour={accent} width={2.2} fill={accent} mono size={19} />
+      <Box x={224} y={160} w={220} h={50} label="debug" colour={accent} width={2.2} fill={accent} mono size={19} />
     </svg>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* A vertical list of parts, for the "ต่อไป" intro slides               */
+/* Topic 1: station → writer → the custom switch → the answer bowl      */
 /* ------------------------------------------------------------------ */
 
-export function PartStack({ steps }: { steps: string[] }) {
-  const W = 360;
-  const BOX = 50;
-  const GAP = 18;
-  const H = 22 + steps.length * BOX + (steps.length - 1) * GAP;
+export type WriterStep = 'silent' | 'base' | 'on' | 'off' | 'drop';
+export type WriterMark = 'station' | 'writer' | 'switch' | 'chunks';
+
+const STEP1 = { x: 88, y: 22, w: 112, h: 52 };
+const STEP2 = { x: 216, y: 22, w: 112, h: 52 };
+const TAB1 = { x: 108, y: 84, w: 72, h: 28 };
+const TAB2 = { x: 236, y: 84, w: 72, h: 28 };
+const SWITCH = { x: 138, y: 148, w: 140, h: 38 };
+
+export function WriterDesk({ step, mark }: { step: WriterStep; mark?: WriterMark }) {
   const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        return (
-          <g key={step}>
-            <SketchRect
-              seedKey={`ps48/${index}`}
-              x={8}
-              y={y}
-              w={W - 16}
-              h={BOX}
-              rounded
-              stroke={index === 0 ? accent : INK}
-              strokeWidth={index === 0 ? 2.2 : 1.6}
-              fill={index === 0 ? accent : undefined}
-            />
-            <T x={W / 2} y={y + BOX / 2} size={18} weight={index === 0 ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`ps48/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Topic 1: a station rings its bell into the answer bowl              */
-/* ------------------------------------------------------------------ */
-
-export type WriterStep = 'need' | 'off' | 'on' | 'drop' | 'limit';
-
-export function WriterDesk({
-  step,
-  highlight,
-}: {
-  step: WriterStep;
-  highlight?: 'station' | 'gate' | 'chunks';
-}) {
-  const accent = roleColour('accent');
-  const bad = roleColour('danger');
   const ok = roleColour('success');
-  const busy = step === 'need';
-  const switchedOff = step === 'off';
-  const showChunks = step === 'on' || step === 'limit';
-  const noBell = step === 'drop';
-  const gate = highlight === 'gate';
-  const station = highlight === 'station';
-  const chunks = highlight === 'chunks';
+  const bad = roleColour('danger');
+  const wired = step !== 'silent';
+  const open = step === 'on' || step === 'drop';
+  const shut = step === 'off';
+  const mute = step === 'drop';
+  const lit = (m: WriterMark) => mark === m;
+  const switchColour = open ? ok : shut ? bad : lit('switch') ? accent : INK;
 
-  const bell = (x: number, lit: boolean) => (
-    <g>
+  const tab = (box: { x: number; y: number; w: number; h: number }, key: string) => {
+    const on = lit('writer') && key === '1';
+    return (
+      <g>
+        <SketchRect
+          seedKey={`wd/tab/${key}`}
+          x={box.x}
+          y={box.y}
+          w={box.w}
+          h={box.h}
+          rounded
+          stroke={on ? accent : INK}
+          strokeWidth={on ? 2.8 : 1.5}
+          fill={on ? accent : undefined}
+        />
+        <T x={box.x + box.w / 2} y={box.y + box.h / 2} mono>
+          writer
+        </T>
+      </g>
+    );
+  };
+
+  return (
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="กราฟ START step1 step2 END ส่งก้อนผ่านช่อง writer และสวิตช์ custom ลงชามคำตอบ" fontFamily="var(--rs-font)">
+      {/* the graph */}
+      <SketchEllipse seedKey="wd/start" cx={42} cy={48} w={56} h={30} stroke={INK} strokeWidth={1.6} />
+      <T x={42} y={48}>START</T>
+      <SketchArrow seedKey="wd/a1" x1={71} y1={48} x2={84} y2={48} stroke={INK} strokeWidth={1.5} />
       <SketchRect
-        seedKey={`wd/bell/${x}`}
-        x={x}
-        y={96}
-        w={72}
-        h={28}
+        seedKey="wd/step1"
+        x={STEP1.x}
+        y={STEP1.y}
+        w={STEP1.w}
+        h={STEP1.h}
         rounded
-        stroke={noBell ? bad : lit ? accent : INK}
-        strokeWidth={lit || noBell ? 2.6 : 1.5}
-        fill={lit ? accent : undefined}
-        dashed={noBell}
+        stroke={lit('station') ? accent : INK}
+        strokeWidth={lit('station') ? 2.8 : 1.6}
+        fill={lit('station') ? accent : undefined}
       />
-      <T x={x + 36} y={110} size={17} mono fill={noBell ? bad : INK} weight={lit ? 600 : undefined}>
-        writer
+      <T x={STEP1.x + STEP1.w / 2} y={STEP1.y + STEP1.h / 2} size={18} mono>
+        step1
+      </T>
+      <SketchArrow seedKey="wd/a2" x1={201} y1={48} x2={214} y2={48} stroke={INK} strokeWidth={1.5} />
+      <SketchRect seedKey="wd/step2" x={STEP2.x} y={STEP2.y} w={STEP2.w} h={STEP2.h} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={STEP2.x + STEP2.w / 2} y={STEP2.y + STEP2.h / 2} size={18} mono>
+        step2
+      </T>
+      <SketchArrow seedKey="wd/a3" x1={329} y1={48} x2={342} y2={48} stroke={INK} strokeWidth={1.5} />
+      <SketchEllipse seedKey="wd/end" cx={371} cy={48} w={54} h={30} stroke={INK} strokeWidth={1.6} />
+      <T x={371} y={48}>END</T>
+
+      {/* one writer per station, and the switch both wires reach */}
+      {wired ? (
+        <g>
+          {tab(TAB1, '1')}
+          {tab(TAB2, '2')}
+          <SketchPath seedKey="wd/w1" d="M144,112 V124" stroke={mute ? bad : INK} strokeWidth={1.5} dashed={mute} />
+          <SketchPath seedKey="wd/w2" d="M272,112 V124" stroke={mute ? bad : INK} strokeWidth={1.5} dashed={mute} />
+          <SketchLine seedKey="wd/bus" x1={144} y1={124} x2={272} y2={124} stroke={mute ? bad : INK} strokeWidth={1.5} dashed={mute} />
+          <SketchPath seedKey="wd/drop" d="M208,124 V146" stroke={mute ? bad : INK} strokeWidth={1.5} dashed={mute} />
+          <SketchRect
+            seedKey="wd/switch"
+            x={SWITCH.x}
+            y={SWITCH.y}
+            w={SWITCH.w}
+            h={SWITCH.h}
+            rounded
+            stroke={switchColour}
+            strokeWidth={lit('switch') || open || shut ? 2.8 : 1.8}
+            dashed={!open}
+            fill={open ? ok : undefined}
+          />
+          <T x={SWITCH.x + SWITCH.w / 2} y={SWITCH.y + SWITCH.h / 2} size={18} mono weight={lit('switch') ? 600 : undefined}>
+            custom
+          </T>
+          {shut ? <Cross x={256} y={167} size={7} colour={bad} /> : null}
+          {mute ? <Cross x={208} y={135} colour={bad} size={7} /> : null}
+          <SketchArrow seedKey="wd/to-bowl" x1={208} y1={186} x2={208} y2={204} stroke={open ? ok : shut ? bad : INK} strokeWidth={1.8} dashed={!open} />
+        </g>
+      ) : null}
+
+      {/* the answer bowl */}
+      <T x={330} y={196} fill={MUTED}>
+        ชามคำตอบ
+      </T>
+      <SketchPath seedKey="wd/bowl" d="M64,210 H404 Q398,302 234,302 Q70,302 64,210 Z" stroke={INK} strokeWidth={1.8} />
+      {step === 'on' ? (
+        <g>
+          <Box x={120} y={222} w={228} h={26} label="33%" colour={ok} width={lit('chunks') ? 2.6 : 1.6} fill={ok} mono size={18} />
+          <Box x={120} y={256} w={228} h={26} label="66%" colour={ok} width={lit('chunks') ? 2.6 : 1.6} fill={ok} mono size={18} />
+        </g>
+      ) : (
+        <T x={234} y={260} fill={MUTED}>
+          ยังว่าง
+        </T>
+      )}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Topic 2: two modes arriving in one bowl, each chunk tagged           */
+/* ------------------------------------------------------------------ */
+
+const LANE_ROWS = [
+  { tag: 'custom', value: '33%' },
+  { tag: 'updates', value: 'step1' },
+  { tag: 'custom', value: '66%' },
+  { tag: 'updates', value: 'step2' },
+];
+
+export function ModeLanes({ step }: { step: 'two' | 'pair' | 'one' }) {
+  const accent = roleColour('accent');
+  const secondary = roleColour('secondary');
+  const bad = roleColour('danger');
+  const single = step === 'one';
+  const rows = single ? [LANE_ROWS[0]] : LANE_ROWS;
+  const colour = (tag: string) => (tag === 'custom' ? accent : secondary);
+
+  const row = (entry: { tag: string; value: string }, y: number, index: number) => (
+    <g key={`${entry.tag}/${index}`}>
+      <SketchRect seedKey={`ml/row/${index}`} x={216} y={y} w={220} h={38} rounded stroke={INK} strokeWidth={1.3} />
+      <SketchRect seedKey={`ml/tag/${index}`} x={216} y={y} w={84} h={38} rounded stroke={colour(entry.tag)} strokeWidth={1.5} fill={colour(entry.tag)} />
+      <T x={258} y={y + 19} mono weight={600}>
+        {entry.tag}
+      </T>
+      <T x={312} y={y + 19} anchor="start" mono>
+        {entry.value}
       </T>
     </g>
   );
 
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="กราฟ step1 step2 ส่งข้อมูลผ่านสวิตช์ custom ลงชามคำตอบ" fontFamily="var(--rs-font)">
-      {/* the graph */}
-      <SketchEllipse seedKey="wd/start" cx={42} cy={54} w={64} h={30} stroke={INK} strokeWidth={1.6} />
-      <T x={42} y={54} size={17} mono>
-        START
+    <svg className="rs-figure" viewBox="0 0 460 282" role="img" aria-label="สองโหมด custom และ updates ส่งก้อนที่ติดป้ายโหมดมาลงชามคำตอบเดียวกัน" fontFamily="var(--rs-font)">
+      <T x={78} y={44} fill={MUTED}>
+        {single ? 'หนึ่งโหมด' : 'สองโหมด'}
       </T>
-      <SketchArrow seedKey="wd/e1" x1={75} y1={54} x2={82} y2={54} stroke={INK} strokeWidth={1.5} />
-      <SketchRect
-        seedKey="wd/step1"
-        x={84}
-        y={22}
-        w={120}
-        h={64}
-        rounded
-        stroke={station ? accent : INK}
-        strokeWidth={station ? 2.8 : 1.6}
-        fill={station ? accent : undefined}
-      />
-      <T x={144} y={busy ? 42 : 54} size={18} mono>
-        step1
-      </T>
-      {busy ? <T x={144} y={66} size={17} fill={MUTED}>กำลังทำงาน</T> : null}
-      <SketchArrow seedKey="wd/e2" x1={205} y1={54} x2={222} y2={54} stroke={INK} strokeWidth={1.5} />
-      <SketchRect seedKey="wd/step2" x={224} y={22} w={120} h={64} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={284} y={54} size={18} mono>
-        step2
-      </T>
-      <SketchArrow seedKey="wd/e3" x1={345} y1={54} x2={355} y2={54} stroke={INK} strokeWidth={1.5} />
-      <SketchEllipse seedKey="wd/end" cx={386} cy={54} w={58} h={30} stroke={INK} strokeWidth={1.6} />
-      <T x={386} y={54} size={17} mono>
-        END
-      </T>
-      {bell(108, !noBell && (step === 'on' || step === 'limit' || switchedOff))}
-      {bell(264, !noBell && (step === 'on' || step === 'limit' || switchedOff))}
+      <Box x={12} y={64} w={132} h={40} label="custom" colour={accent} mono />
+      {single ? null : <Box x={12} y={124} w={132} h={40} label="updates" colour={secondary} mono />}
 
-      {/* the wire down to the switch */}
-      <SketchPath seedKey="wd/wire" d="M144,124 V138 H300 V150" stroke={INK} strokeWidth={1.5} />
-      <SketchPath seedKey="wd/wire2" d="M300,124 V138" stroke={INK} strokeWidth={1.5} />
+      <SketchPath seedKey="ml/m1" d="M144,84 H180 Q198,84 198,102 V168" stroke={MUTED} strokeWidth={1.5} dashed />
+      {single ? null : <SketchPath seedKey="ml/m2" d="M144,144 H186 Q198,144 198,160" stroke={MUTED} strokeWidth={1.5} dashed />}
+      <SketchArrow seedKey="ml/in" x1={198} y1={168} x2={206} y2={168} stroke={MUTED} strokeWidth={1.5} />
 
-      {/* the switch */}
-      <SketchRect
-        seedKey="wd/switch"
-        x={250}
-        y={150}
-        w={100}
-        h={38}
-        rounded
-        stroke={switchedOff ? bad : gate ? accent : ok}
-        strokeWidth={gate || switchedOff ? 2.8 : 1.8}
-        dashed={switchedOff}
-      />
-      <T x={300} y={169} size={17} mono fill={switchedOff ? bad : INK} weight={gate ? 600 : undefined}>
-        custom
-      </T>
-      {switchedOff ? (
-        <T x={340} y={158} size={24} fill={bad} weight={700}>
-          ✗
-        </T>
-      ) : null}
-      {switchedOff ? (
+      <T x={326} y={22}>ชามคำตอบ</T>
+      <SketchRect seedKey="ml/bowl" x={206} y={40} w={240} h={226} rounded stroke={INK} strokeWidth={1.7} />
+
+      {step === 'pair' || single ? (
         <g>
-          <SketchRect seedKey="wd/stuck" x={364} y={146} w={72} h={30} rounded stroke={bad} strokeWidth={2} dashed />
-          <T x={400} y={161} size={17} fill={bad} weight={600}>
-            33%
+          <T x={258} y={56} size={16} fill={single ? MUTED : INK} weight={600}>
+            mode
+          </T>
+          <T x={326} y={56} size={16} fill={single ? bad : INK} weight={600}>
+            chunk
           </T>
         </g>
       ) : null}
-      <SketchArrow seedKey="wd/to-bowl" x1={300} y1={188} x2={300} y2={226} stroke={switchedOff ? bad : INK} strokeWidth={1.8} dashed={switchedOff} />
 
-      {/* the answer bowl */}
-      <SketchPath seedKey="wd/bowl" d="M240,230 H430 Q424,306 335,306 Q246,306 240,230 Z" stroke={INK} strokeWidth={1.8} fill={showChunks ? ok : undefined} fillOpacity={0.1} />
-      <T x={232} y={216} anchor="end" size={18}>
-        ชามคำตอบ
-      </T>
-      {showChunks ? (
-        <g>
-          <Chip x={282} y={242} w={110} h={24} label="33%" colour={ok} lit={chunks} />
-          <Chip x={282} y={272} w={110} h={24} label="66%" colour={ok} lit={chunks} />
-        </g>
-      ) : (
-        <T x={335} y={270} size={17} fill={MUTED}>
-          ยังว่าง
-        </T>
-      )}
+      {rows.map((entry, index) => row(entry, 80 + index * 46, index))}
 
-      {step === 'limit' ? (
+      {single ? (
         <g>
-          <T x={18} y={96} size={17} anchor="start" fill={accent} weight={600}>
-            กดเอง
+          <SketchArrow seedKey="ml/wrong" x1={326} y1={126} x2={326} y2={152} stroke={bad} strokeWidth={2} dashed />
+          <T x={326} y={170} mono fill={bad} weight={600}>
+            progress: undefined
           </T>
-          <SketchArrow seedKey="wd/press" x1={62} y1={112} x2={104} y2={112} stroke={accent} strokeWidth={2} />
+          <T x={326} y={238} size={16} mono fill={MUTED}>
+            streamMode: [&quot;custom&quot;]
+          </T>
         </g>
       ) : null}
     </svg>
@@ -294,241 +291,114 @@ export function WriterDesk({
 }
 
 /* ------------------------------------------------------------------ */
-/* Topic 2: two lanes arrive tagged in one bowl                        */
+/* Topic 3: the log of every event that debug reports                  */
 /* ------------------------------------------------------------------ */
 
-export function ModeLanes({ wrongRead = false, highlight }: { wrongRead?: boolean; highlight?: 'tag' | 'pair' }) {
-  const accent = roleColour('accent');
-  const bad = roleColour('danger');
-  const secondary = roleColour('secondary');
-  const ok = roleColour('success');
-  const rows = [
-    { y: 46, tag: 'custom', value: '33%', colour: accent },
-    { y: 104, tag: 'updates', value: 'step1', colour: secondary },
-    { y: 162, tag: 'custom', value: '66%', colour: accent },
-    { y: 220, tag: 'updates', value: 'step2', colour: secondary },
-  ];
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="สองสาย custom และ updates รวมเป็นก้อนที่ติดป้ายโหมดลงชามคำตอบ" fontFamily="var(--rs-font)">
-      <Chip x={16} y={52} w={128} h={44} label="custom" colour={accent} lit={highlight === 'tag'} />
-      <Chip x={16} y={112} w={128} h={44} label="updates" colour={secondary} lit={highlight === 'tag'} />
-      <T x={80} y={34} size={17} fill={MUTED}>
-        สองโหมด
-      </T>
-      <SketchPath seedKey="ml/merge" d="M144,74 H198 Q220,74 220,94 V150" stroke={MUTED} strokeWidth={1.6} dashed />
-      <SketchPath seedKey="ml/merge2" d="M144,134 H198 Q220,134 220,150" stroke={MUTED} strokeWidth={1.6} dashed />
-      <SketchArrow seedKey="ml/into" x1={220} y1={150} x2={244} y2={150} stroke={MUTED} strokeWidth={1.6} />
+export type DebugStep = 'events' | 'types' | 'step' | 'payload' | 'count';
 
-      {/* the bowl */}
-      <SketchPath seedKey="ml/bowl" d="M232,34 H444 V240 Q444,292 338,292 Q232,292 232,240 V34 Z" stroke={INK} strokeWidth={1.8} />
-      <T x={338} y={313} size={18}>
-        ชามคำตอบ
-      </T>
-
-      {rows.map((row, index) => {
-        const first = index === 0;
-        return (
-          <g key={row.tag + row.value}>
-            <SketchRect
-              seedKey={`ml/row/${index}`}
-              x={256}
-              y={row.y}
-              w={168}
-              h={44}
-              rounded
-              stroke={INK}
-              strokeWidth={1.4}
-              fill={row.tag === 'custom' ? accent : secondary}
-              fillOpacity={0.1}
-            />
-            <SketchRect
-              seedKey={`ml/tag/${index}`}
-              x={256}
-              y={row.y}
-              w={80}
-              h={44}
-              rounded
-              stroke={row.colour}
-              strokeWidth={highlight === 'tag' ? 2.8 : 1.5}
-              fill={row.colour}
-            />
-            <T x={296} y={row.y + 22} size={17} mono weight={600}>
-              {row.tag}
-            </T>
-            <T x={368} y={row.y + 22} size={17} mono>
-              {row.value}
-            </T>
-            {first && highlight === 'pair' ? (
-              <g>
-                <T x={296} y={36} size={17} fill={row.colour} weight={600}>
-                  mode
-                </T>
-                <T x={368} y={36} size={17} fill={ok} weight={600}>
-                  chunk
-                </T>
-              </g>
-            ) : null}
-            {first && wrongRead ? (
-              <SketchRect seedKey="ml/wrong-box" x={252} y={48} w={172} h={52} rounded stroke={bad} strokeWidth={2.4} dashed />
-            ) : null}
-          </g>
-        );
-      })}
-
-      {wrongRead ? (
-        <g>
-          <T x={330} y={16} size={17} fill={bad} weight={600}>
-            chunk.progress = undefined
-          </T>
-          <SketchArrow seedKey="ml/wrong" x1={330} y1={26} x2={330} y2={44} stroke={bad} strokeWidth={2} />
-        </g>
-      ) : null}
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Topic 3: the debug camera and its event log                         */
-/* ------------------------------------------------------------------ */
-
-export type DebugStep = 'off' | 'on' | 'detail' | 'count' | 'huge';
-
-const EVENT_ROWS = [
-  { type: 'task', name: 'step1', detail: 'input' },
-  { type: 'task_result', name: 'step1', detail: 'result' },
-  { type: 'task', name: 'step2', detail: 'input' },
-  { type: 'task_result', name: 'step2', detail: 'result' },
+const EVENTS = [
+  { type: 'task', name: 'step1', top: 44 },
+  { type: 'task_result', name: 'step1', top: 92 },
+  { type: 'task', name: 'step2', top: 152 },
+  { type: 'task_result', name: 'step2', top: 200 },
 ];
 
-export function DebugCam({ step, highlight }: { step: DebugStep; highlight?: 'events' | 'types' | 'step' | 'payload' }) {
+export function DebugLog({ step }: { step: DebugStep }) {
   const accent = roleColour('accent');
   const secondary = roleColour('secondary');
   const bad = roleColour('danger');
-  const muted = '#8a8a8a';
-  const on = step !== 'off';
-  const rowsY = [56, 112, 168, 224];
+  const on = (mark: DebugStep) => step === mark;
+
   return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="กล้อง debug บันทึก event task และ task_result ของสองสถานี" fontFamily="var(--rs-font)">
-      {/* graph on the left */}
-      <SketchEllipse seedKey="dc/start" cx={52} cy={28} w={72} h={26} stroke={INK} strokeWidth={1.5} />
-      <T x={52} y={28} size={17} mono>
+    <svg className="rs-figure" viewBox="0 0 460 288" role="img" aria-label="กราฟสองสถานี และ log ของ debug ที่มี task กับ task_result ของแต่ละก้าว" fontFamily="var(--rs-font)">
+      {/* the graph the events come from */}
+      <SketchEllipse seedKey="dl/start" cx={42} cy={26} w={68} h={28} stroke={INK} strokeWidth={1.5} />
+      <T x={42} y={26} size={16} mono>
         START
       </T>
-      <SketchArrow seedKey="dc/a1" x1={52} y1={42} x2={52} y2={56} stroke={INK} strokeWidth={1.5} />
-      <SketchRect seedKey="dc/n1" x={18} y={58} w={112} h={42} rounded stroke={INK} strokeWidth={1.5} />
-      <T x={74} y={79} size={17} mono>
+      <SketchArrow seedKey="dl/a1" x1={42} y1={40} x2={42} y2={50} stroke={INK} strokeWidth={1.5} />
+      <SketchRect seedKey="dl/n1" x={8} y={50} w={68} h={34} rounded stroke={INK} strokeWidth={1.5} />
+      <T x={42} y={67} size={16} mono>
         step1
       </T>
-      <SketchArrow seedKey="dc/a2" x1={52} y1={100} x2={52} y2={114} stroke={INK} strokeWidth={1.5} />
-      <SketchRect seedKey="dc/n2" x={18} y={116} w={112} h={42} rounded stroke={INK} strokeWidth={1.5} />
-      <T x={74} y={137} size={17} mono>
+      <SketchArrow seedKey="dl/a2" x1={42} y1={84} x2={42} y2={94} stroke={INK} strokeWidth={1.5} />
+      <SketchRect seedKey="dl/n2" x={8} y={94} w={68} h={34} rounded stroke={INK} strokeWidth={1.5} />
+      <T x={42} y={111} size={16} mono>
         step2
       </T>
-      <SketchArrow seedKey="dc/a3" x1={52} y1={158} x2={52} y2={172} stroke={INK} strokeWidth={1.5} />
-      <SketchEllipse seedKey="dc/end" cx={52} cy={188} w={48} h={26} stroke={INK} strokeWidth={1.5} />
-      <T x={52} y={188} size={17} mono>
+      <SketchArrow seedKey="dl/a3" x1={42} y1={128} x2={42} y2={138} stroke={INK} strokeWidth={1.5} />
+      <SketchEllipse seedKey="dl/end" cx={42} cy={152} w={56} h={28} stroke={INK} strokeWidth={1.5} />
+      <T x={42} y={152} size={16} mono>
         END
       </T>
-
-      {/* camera */}
-      <SketchRect seedKey="dc/cam" x={26} y={222} w={58} h={38} rounded stroke={on ? INK : muted} strokeWidth={1.8} dashed={!on} />
-      <SketchEllipse seedKey="dc/lens" cx={55} cy={241} w={18} h={18} stroke={on ? accent : muted} strokeWidth={2} />
-      <T x={55} y={276} size={17} mono fill={on ? INK : muted}>
+      <SketchArrow seedKey="dl/feed" x1={80} y1={90} x2={146} y2={90} stroke={accent} strokeWidth={1.8} />
+      <T x={113} y={72} mono fill={accent} weight={600}>
         debug
       </T>
-      <SketchPath seedKey="dc/beam" d="M86,241 H216" stroke={on ? accent : muted} strokeWidth={1.6} dashed />
 
-      {/* the event panel */}
-      <SketchRect
-        seedKey="dc/panel"
-        x={220}
-        y={20}
-        w={230}
-        h={280}
-        rounded
-        stroke={highlight === 'events' ? accent : INK}
-        strokeWidth={highlight === 'events' ? 2.8 : 1.6}
-      />
-      <T x={335} y={38} size={17} mono weight={700}>
-        event
-      </T>
-      {!on ? (
-        <T x={335} y={170} size={17} fill={muted}>
-          ยังไม่เปิดกล้อง
-        </T>
-      ) : step === 'detail' ? (
+      {/* the log */}
+      <SketchRect seedKey="dl/panel" x={152} y={24} w={294} h={246} rounded stroke={on('events') ? accent : INK} strokeWidth={on('events') ? 2.8 : 1.7} />
+
+      {on('payload') ? (
         <g>
-          <SketchRect seedKey="dc/detail-card" x={224} y={56} w={222} h={200} rounded stroke={accent} strokeWidth={2} />
-          <Chip x={232} y={64} w={132} h={34} label="task" colour={secondary} fill />
-          <T x={370} y={81} size={17} mono>
-            step1
-          </T>
-          <T x={232} y={124} size={17} anchor="start" mono fill={MUTED}>
+          <SketchRect seedKey="dl/card" x={192} y={44} w={236} h={214} rounded stroke={accent} strokeWidth={2} />
+          <Box x={206} y={54} w={100} h={30} label="task" colour={secondary} width={1.5} fill={secondary} mono size={16} />
+          <T x={206} y={108} anchor="start" mono>
             name: step1
           </T>
-          <T x={232} y={160} size={17} anchor="start" mono>
+          <T x={206} y={144} anchor="start" mono>
             input:
           </T>
-          <T x={232} y={190} size={17} anchor="start" mono>
+          <T x={206} y={172} anchor="start" mono>
             {'{ steps: [] }'}
           </T>
-          <T x={232} y={226} size={17} anchor="start" mono fill={MUTED}>
+          <T x={206} y={208} anchor="start" mono>
             triggers: [...]
           </T>
         </g>
       ) : (
         <g>
-          {/* the two super-step groups */}
-          <SketchPath seedKey="dc/g1" d="M214,53 V153" stroke={highlight === 'step' ? accent : MUTED} strokeWidth={highlight === 'step' ? 2.4 : 1.2} />
-          <SketchPath seedKey="dc/g2" d="M214,165 V265" stroke={highlight === 'step' ? accent : MUTED} strokeWidth={highlight === 'step' ? 2.4 : 1.2} />
-          <T x={202} y={103} size={18} mono fill={highlight === 'step' ? accent : MUTED} weight={600}>
+          {/* one column of the log per step: both events of a station share it */}
+          <SketchPath seedKey="dl/g1" d="M182,46 V130" stroke={on('step') ? accent : MUTED} strokeWidth={on('step') ? 2.4 : 1.2} />
+          <SketchPath seedKey="dl/g2" d="M182,154 V238" stroke={on('step') ? accent : MUTED} strokeWidth={on('step') ? 2.4 : 1.2} />
+          <T x={168} y={88} mono size={18} fill={on('step') ? accent : MUTED} weight={600}>
             1
           </T>
-          <T x={202} y={215} size={18} mono fill={highlight === 'step' ? accent : MUTED} weight={600}>
+          <T x={168} y={196} mono size={18} fill={on('step') ? accent : MUTED} weight={600}>
             2
           </T>
-          {EVENT_ROWS.map((row, index) => {
-            const y = rowsY[index];
-            const isTask = row.type === 'task';
-            const colour = isTask ? secondary : accent;
-            const litType = highlight === 'types';
+          {EVENTS.map((event, index) => {
+            const type = event.type === 'task' ? secondary : accent;
             return (
-              <g key={row.type + index}>
-                <SketchRect seedKey={`dc/row/${index}`} x={222} y={y} w={224} h={48} rounded stroke={INK} strokeWidth={1.2} />
+              <g key={`${event.type}/${index}`}>
+                <SketchRect seedKey={`dl/row/${index}`} x={192} y={event.top} w={236} h={40} rounded stroke={INK} strokeWidth={1.3} />
                 <SketchRect
-                  seedKey={`dc/type/${index}`}
-                  x={228}
-                  y={y + 7}
-                  w={132}
-                  h={34}
+                  seedKey={`dl/type/${index}`}
+                  x={202}
+                  y={event.top + 6}
+                  w={138}
+                  h={28}
                   rounded
-                  stroke={colour}
-                  strokeWidth={litType ? 2.6 : 1.4}
-                  fill={colour}
-                  fillOpacity={litType ? 1 : 0.12}
+                  stroke={type}
+                  strokeWidth={on('types') ? 3 : 1.4}
+                  fill={type}
+                  fillOpacity={on('types') ? 0.34 : 0}
                 />
-                <T x={294} y={y + 24} size={17} mono weight={600} fill={litType ? INK : colour}>
-                  {row.type}
+                <T x={271} y={event.top + 20} size={16} mono weight={700} fill={type}>
+                  {event.type}
                 </T>
-                <T x={364} y={y + 16} size={17} anchor="start" mono>
-                  {row.name}
-                </T>
-                <T x={364} y={y + 37} size={17} anchor="start" mono fill={MUTED}>
-                  {row.detail}
+                <T x={352} y={event.top + 20} anchor="start" mono>
+                  {event.name}
                 </T>
               </g>
             );
           })}
         </g>
       )}
-      {step === 'count' ? (
-        <T x={335} y={316} size={17} fill={bad} weight={600}>
-          4 event = 2 สถานี × 2
-        </T>
-      ) : null}
-      {step === 'huge' ? (
-        <T x={335} y={316} size={17} fill={bad} weight={600}>
-          ข้อมูลภายใน · ไม่ใช่หน้าเว็บ
+
+      {on('count') ? (
+        <T x={326} y={252} fill={bad} weight={600}>
+          4 = 2 สถานี × 2
         </T>
       ) : null}
     </svg>

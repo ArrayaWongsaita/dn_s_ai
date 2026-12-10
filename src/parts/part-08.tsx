@@ -1,12 +1,10 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { ClientDesk } from '../visuals/part-02';
-import { Pass, ReplyTray, Stack, Waiter } from '../visuals/part-08';
+import { A, C, Code, Compare, Cover, Deck, Error, Example, Explain, Focus, Output, Sources, Summary, Topic } from '../components';
+import { Call, Config, Lanes, Reply } from '../visuals/part-08';
 import { listings, meta, outputs, topics } from './part-08.data';
 
-const MODEL = 'ChatOpenAI: โมเดลที่ตั้งค่าไว้';
-const CALL = 'messages + invoke: ส่งใบสั่งแล้วรอ';
-const REPLY = 'AIMessage: อ่านจานที่ได้';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const SETUP = 'ChatOpenAI: ตั้งค่าโมเดลครั้งเดียว';
+const CALL = 'invoke: ส่งข้อความแล้วรอคำตอบ';
+const REPLY = 'AIMessage: อ่านคำตอบที่ได้';
 
 export default function Part08() {
   return (
@@ -16,324 +14,272 @@ export default function Part08() {
         id="8-001"
         section="Opening"
         title={<>เรียกโมเดลด้วย LangChain</>}
-        body={<>จบ Part นี้ คุณสร้าง llm จาก config, ส่ง HumanMessage ด้วย invoke และอ่าน AIMessage ได้</>}
+        body={<>จบ Part นี้คุณสร้าง <C>llm</C> ครั้งเดียว ส่งข้อความด้วย <C>invoke</C> แล้วอ่านคำตอบจาก <C>AIMessage</C> ได้</>}
       />
       <Explain
         id="8-002"
         section="Opening"
-        title={<>ทางเดิม: เราประกอบใบสั่งเองทุกครั้ง</>}
-        body={<>ที่ผ่านมา (Part 1–7) เราเรียก <C>llmClient</C> (axios) เอง: ใส่ model, messages, header แล้วแกะ <C>response.data.choices[0]</C></>}
-        visual={<ClientDesk highlight="path" />}
+        title={<>ที่ผ่านมาเราเขียนชั้นนี้เอง</>}
+        body={<>Part 1–7: ชั้นที่คุยกับ API เป็นโค้ดที่เราเขียนเอง — เติม baseURL, แนบ key, ส่ง body, แกะ JSON ทุกขั้นอยู่ในมือเรา</>}
+        visual={<Lanes mode="ours" />}
       />
       <Explain
         id="8-003"
         section="Opening"
-        title={<>LangChain: พนักงานที่รับใบสั่งแทนเรา</>}
-        body={<>LangChain ห่อ HTTP, message และ response ให้เป็น object มาตรฐาน; เราเรียกวิธีเดียวและอ่าน object เดียว</>}
-        visual={<Waiter step="layer" />}
+        title={<>LangChain คือชั้นเดียวกันที่เขียนไว้ให้แล้ว</>}
+        body={<><C>llm</C> เก็บค่าตั้งของโมเดลไว้ใน object เดียว; ส่ง array ของ messages เข้าไป ได้ object คำตอบที่ชื่อ <C>AIMessage</C> กลับมา</>}
+        visual={<Lanes mode="both" />}
       />
 
       {/* ---------------- Topic 1: ChatOpenAI ---------------- */}
-      <Topic id="8-004" section={MODEL} topic="chatopenai" title={<>ChatOpenAI: โมเดลที่ตั้งค่าไว้</>} body={<>สร้างครั้งเดียว ใช้ซ้ำได้</>} visual={<Waiter step="model" />} />
+      <Topic id="8-004" section={SETUP} topic="setup" title={<>{SETUP}</>} body={<>สร้างครั้งเดียว ใช้ได้ทุกไฟล์</>} visual={<Config />} />
       <Explain
         id="8-005"
-        section={MODEL}
+        section={SETUP}
         phase="know"
-        title={<>llm คือพนักงานที่รู้ที่อยู่และถือบัตร</>}
-        body={<><B>ChatOpenAI</B> คือคลาสของ LangChain ที่เก็บ model, key, ที่อยู่ และ temperature ไว้ใน object เดียว; ไม่ต้องสร้าง request เอง</>}
-        visual={<Waiter step="model" highlight="waiter" />}
+        title={<>ChatOpenAI เก็บค่าตั้งของโมเดลไว้ข้างใน</>}
+        body={<>คลาสจาก <C>@langchain/openai</C>; ข้างในเก็บ model, apiKey, baseURL, temperature แล้วยิง request เองเมื่อถูกเรียก</>}
+        visual={<Config highlight="all" />}
       />
       <Code
         id="8-006"
-        section={MODEL}
+        section={SETUP}
         phase="know"
         title={<>สร้าง llm ครั้งเดียวใน config</>}
-        body={<><C>createLlm</C> ใน <C>langchain.config.ts</C> รวมค่าทั้งสี่; <C>llm</C> คือ object ที่สร้างเสร็จแล้ว พร้อมใช้ทั้งโปรเจกต์</>}
+        body={<><C>createLlm()</C> รวมค่าทั้งสี่; บรรทัดล่างสุดสร้าง <C>llm</C> ไว้ให้ทุก lesson import</>}
         snippet="config"
-        lines={[[13, 20], [23, 23]]}
+        lines={[[2, 2], [13, 20], [23, 23]]}
       />
       <Explain
         id="8-007"
-        section={MODEL}
+        section={SETUP}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นใน config</>}
-        body={<>เลือกเชฟ, บัตร, ที่อยู่ร้าน และความคงที่ของคำตอบ</>}
-        visual={<Stack steps={['1 model', '2 apiKey', '3 baseURL', '4 temperature']} />}
+        title={<>ชิ้นที่ 1: model เลือกเชฟ</>}
+        body={<><C>env.LLM_MODEL</C> ถูกส่งไปกับทุก request; อยากเปลี่ยนโมเดลก็แก้ที่ <C>.env</C> ที่เดียว ไม่ต้องแตะ lesson</>}
+        visual={<Config highlight="model" />}
       />
       <Explain
         id="8-008"
-        section={MODEL}
+        section={SETUP}
         phase="parts"
-        title={<>ชิ้นที่ 1: model เลือกเชฟ</>}
-        body={<><C>model: env.LLM_MODEL</C> บอกว่าครัวจะใช้โมเดลไหน; ChatOpenAI ส่งชื่อนี้ไปกับ request</>}
-        visual={<Waiter step="model" highlight="model" />}
+        title={<>ชิ้นที่ 2: apiKey คือบัตรสมาชิก</>}
+        body={<><C>env.API_KEY</C> ถูกแนบเป็น header ให้เอง; ค่าจริงอยู่ใน <C>.env</C> เท่านั้น — ไม่พิมพ์ลงโค้ด ไม่พิมพ์ลงสไลด์</>}
+        visual={<Config highlight="apiKey" />}
       />
       <Explain
         id="8-009"
-        section={MODEL}
+        section={SETUP}
         phase="parts"
-        title={<>ชิ้นที่ 2: apiKey คือบัตรสมาชิก</>}
-        body={<><C>apiKey: env.API_KEY</C>; SDK แนบ Bearer ให้เอง; ห้ามพิมพ์ค่าจริงลงโค้ดหรือสไลด์</>}
-        visual={<Waiter step="model" highlight="key" />}
+        title={<>ชิ้นที่ 3: baseURL คือทางเข้า</>}
+        body={<><C>configuration</C> คือช่องส่งตัวเลือกให้ OpenAI SDK ข้างใน; ค่าเริ่มต้นยิงไป api.openai.com — ที่นี่จึงต้องใส่ <C>env.BASE_URL</C></>}
+        visual={<Config highlight="baseURL" />}
       />
       <Explain
         id="8-010"
-        section={MODEL}
-        phase="parts"
-        title={<>ชิ้นที่ 3: baseURL คือที่อยู่ร้าน</>}
-        body={<><C>configuration</C> คือช่องส่งตัวเลือกให้ OpenAI SDK; <C>baseURL</C> = <C>env.BASE_URL</C>; ประตูนี้ไม่ใช่ api.openai.com</>}
-        visual={<Waiter step="model" highlight="url" />}
-      />
-      <Explain
-        id="8-011"
-        section={MODEL}
+        section={SETUP}
         phase="parts"
         title={<>ชิ้นที่ 4: temperature ความคงที่</>}
-        body={<><C>temperature: 0</C> พยายามให้คำตอบคงที่ที่สุด; <C>{'createLlm({ temperature: 1 })'}</C> สร้าง object ใหม่สำหรับงานนั้น (Part 9)</>}
-        visual={<Waiter step="model" highlight="temp" />}
+        body={<><C>0</C> = พยายามตอบเหมือนเดิมทุกครั้ง; <C>{'createLlm({ temperature: 1 })'}</C> สร้างตัวใหม่ที่ต่างแค่ค่านี้ (Part 9)</>}
+        visual={<Config highlight="temperature" />}
       />
 
       {/* ---------------- Topic 2: messages + invoke ---------------- */}
-      <Topic id="8-012" section={CALL} topic="invoke" title={<>messages + invoke</>} body={<>ส่งใบสั่งแล้วรอ</>} visual={<Pass step="call" />} />
+      <Topic id="8-011" section={CALL} topic="call" title={<>{CALL}</>} body={<>ส่ง array ของ messages แล้วรอคำตอบครบทั้งก้อน</>} visual={<Call step="base" />} />
       <Explain
+        id="8-012"
+        section={CALL}
+        phase="know"
+        title={<>invoke คือการยื่นแล้วรอทั้งก้อน</>}
+        body={<>เรียกครั้งเดียว: ส่ง messages ไป รอจนคำตอบครบ แล้วได้ <C>AIMessage</C> กลับมาหนึ่งก้อน — ไม่ใช่สตรีมแบบ Part 6</>}
+        visual={<Call step="whole" />}
+      />
+      <Code
         id="8-013"
         section={CALL}
         phase="know"
-        title={<>invoke คือการยื่นใบสั่งแล้วรอจาน</>}
-        body={<><C>invoke</C> ส่ง messages แล้วรอคำตอบครบก้อน (ไม่ใช่ stream); กลับมาเป็น <C>AIMessage</C> (object คำตอบ)</>}
-        visual={<Pass step="call" />}
+        title={<>โปรแกรมเล็กสุด: หนึ่งข้อความ หนึ่ง invoke</>}
+        body={<>สองบรรทัดแรกคือ import; อีกสามบรรทัดสร้างข้อความ ใส่ array แล้ว <C>await</C> ผล</>}
+        snippet="lesson"
+        lines={[[1, 2], [16, 18]]}
       />
-      <Code
+      <Example
         id="8-014"
         section={CALL}
         phase="know"
-        title={<>โปรแกรมเล็กสุด: หนึ่งข้อความ หนึ่ง invoke</>}
-        body={<><C>new HumanMessage</C> หนึ่งใบ; ใส่ใน array; <C>await llm.invoke</C></>}
-        snippet="lesson"
-        lines={[[16, 18]]}
+        title={<>ผลจริง: คำตอบอยู่ใน content</>}
+        body={<>รันแล้วได้ข้อความตอบกลับมาใน <C>content</C>; ข้างล่างคือสิ่งที่ <C>console.log</C> พิมพ์จริง</>}
+        snippet="lessonCall"
+        lines={[[16, 20]]}
       />
       <Explain
         id="8-015"
         section={CALL}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของการเรียก</>}
-        body={<>ข้อความ, array ที่ส่ง, invoke, และการรอผล</>}
-        visual={<Stack steps={['1 HumanMessage', '2 messages[]', '3 invoke', '4 await']} />}
+        title={<>ชิ้นที่ 1: HumanMessage คือข้อความจากคน</>}
+        body={<><C>new HumanMessage("…")</C> ใช้แทน <C>{'{ role: "user", content: … }'}</C>; LangChain แปลงให้ตอนส่ง (role อื่นอยู่ใน Part 10)</>}
+        visual={<Call step="message" />}
       />
       <Explain
         id="8-016"
         section={CALL}
         phase="parts"
-        title={<>ชิ้นที่ 1: HumanMessage คือข้อความจากคน</>}
-        body={<><C>new HumanMessage("...")</C> แทน <C>{'{ role: "user", content }'}</C>; LangChain แปลงเป็น role user ให้ตอนส่ง (role อื่น Part 10)</>}
-        visual={<Pass step="human" />}
+        title={<>ชิ้นที่ 2: ส่งเป็น array ของ messages</>}
+        body={<><C>invoke</C> รับ array; ลำดับใน array คือลำดับที่โมเดลอ่าน — บทนี้มีข้อความเดียว จึงเป็น array หนึ่งชิ้น</>}
+        visual={<Call step="list" />}
       />
       <Explain
         id="8-017"
         section={CALL}
         phase="parts"
-        title={<>ชิ้นที่ 2: ส่งเป็น array ของ messages</>}
-        body={<><C>invoke</C> รับ messages array; ใบแรกถึงใบสุดท้ายคือลำดับที่ครัวอ่าน; lesson นี้มีใบเดียว</>}
-        visual={<Pass step="stack" />}
+        title={<>ชิ้นที่ 3: invoke ใช้ค่าที่ llm ถืออยู่</>}
+        body={<>เราไม่ต้องส่ง <C>{'{ model, messages }'}</C> ทั้งก้อนอีก; <C>llm</C> เติม model, key, baseURL ให้เอง</>}
+        visual={<Call step="invoke" />}
       />
       <Explain
         id="8-018"
         section={CALL}
         phase="parts"
-        title={<>ชิ้นที่ 3: invoke ส่ง messages ตรง ๆ</>}
-        body={<><C>llm</C> เก็บ model, key, baseURL ไว้แล้ว; เราไม่ต้องส่ง body <C>{'{ model, messages }'}</C> ทั้งก้อน แค่ส่ง array</>}
-        visual={<Pass step="invoke" />}
+        title={<>ชิ้นที่ 4: await เปลี่ยน Promise เป็น AIMessage</>}
+        body={<><C>invoke</C> คืน Promise; <C>await</C> รอจนเสร็จแล้วได้ <C>AIMessage</C> — ไม่ await ก็ได้ Promise ที่ยังไม่เสร็จ</>}
+        visual={<Call step="await" />}
       />
-      <Explain
+      <Error
         id="8-019"
         section={CALL}
-        phase="parts"
-        title={<>ชิ้นที่ 4: await รอคำตอบ</>}
-        body={<><C>invoke</C> คืน Promise; <C>await</C> รอจนได้ <C>AIMessage</C>; ถ้าไม่ await จะได้ Promise ไม่ใช่คำตอบ</>}
-        visual={<Pass step="await" />}
+        phase="watchout"
+        title={<>ส่ง body ทั้งก้อนเข้า invoke</>}
+        symptom={<>TypeError: promptValue.toChatMessages is not a function</>}
+        cause={<><C>invoke</C> รับ messages ไม่รับ <C>{'{ model, messages }'}</C></>}
+        fix={<>ส่ง array ของ messages</>}
+        visual={<Call step="body" />}
       />
-      <Example
+      <Error
         id="8-020"
         section={CALL}
-        phase="example"
-        title={<>เรียกจริงและอ่านผล</>}
-        body={<>import สองบรรทัด, สร้างข้อความ, invoke, พิมพ์ content; usage อยู่ในสไลด์ 8-028</>}
-        notice={<>ผลจริงแสดงเฉพาะ content; ตัด usage ไว้ที่ 8-028 (…)</>}
-        snippet="lessonCall"
-        lines={[[1, 2], [16, 21]]}
+        phase="watchout"
+        title={<>ลืม await แล้วได้ Promise</>}
+        symptom={<><C>response</C> เป็น <C>Promise {'{ <pending> }'}</C>; <C>response.content</C> เป็น undefined</>}
+        cause={<><C>invoke</C> คืน Promise ไม่ใช่ <C>AIMessage</C></>}
+        fix={<><C>await llm.invoke(...)</C></>}
+        visual={<Call step="promise" />}
       />
-      <Explain
+      <Output
         id="8-021"
         section={CALL}
         phase="watchout"
-        title={<>ต่อไป: 2 จุดที่มักพลาดตอนเรียก</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="8-022"
-        section={CALL}
-        phase="watchout"
-        title={<>ส่ง body เข้า invoke</>}
-        symptom={<><C>TypeError: promptValue.toChatMessages is not a function</C></>}
-        cause={<>invoke รับ messages array ไม่ใช่ <C>{'{ model, messages }'}</C></>}
-        fix={<>ส่ง array ของ messages</>}
-        visual={<Pass step="body" />}
-      />
-      <Output
-        id="8-023"
-        section={CALL}
-        phase="watchout"
-        title={<>ของจริง: body ทำให้ invoke พัง</>}
-        body={<>ส่ง object ที่มี model กับ messages เข้าไปตรง ๆ แล้วพังก่อนถึงครัว</>}
-        snippet="b"
-      />
-      <Error
-        id="8-024"
-        section={CALL}
-        phase="watchout"
-        title={<>ลืม await</>}
-        symptom={<><C>Promise {'{ <pending> }'}</C> และ content เป็น undefined</>}
-        cause={<><C>invoke</C> คืน Promise</>}
-        fix={<><C>await llm.invoke(...)</C></>}
-        visual={<Pass step="promise" />}
-      />
-      <Output
-        id="8-025"
-        section={CALL}
-        phase="watchout"
         title={<>ของจริง: ไม่ await ได้ Promise</>}
-        body={<>พิมพ์ response ได้ Promise; <C>response.content</C> เป็น undefined</>}
+        body={<>พิมพ์ <C>response</C> ตรง ๆ เห็น <C>Promise {'{ <pending> }'}</C>; อ่าน <C>content</C> ได้ undefined</>}
         snippet="d"
       />
 
       {/* ---------------- Topic 3: AIMessage ---------------- */}
-      <Topic id="8-026" section={REPLY} topic="aimessage" title={<>AIMessage: อ่านจานที่ได้</>} body={<>คำตอบ ค่า token และรายการ tool อยู่ในก้อนเดียว</>} visual={<ReplyTray step="reply" />} />
+      <Topic id="8-022" section={REPLY} topic="reply" title={<>{REPLY}</>} body={<>ข้อความตอบ เลข token และ tool อยู่ในก้อนเดียว</>} visual={<Reply />} />
       <Explain
-        id="8-027"
+        id="8-023"
         section={REPLY}
         phase="know"
-        title={<>AIMessage คือจานมาตรฐาน ไม่ใช่ JSON ดิบ</>}
-        body={<>ได้ object ที่มี <C>content</C> กับข้อมูลประกอบ; ไม่มี <C>response.data.choices</C> ให้แกะ</>}
-        visual={<ReplyTray step="reply" />}
+        title={<>AIMessage คือ object คำตอบ ไม่ใช่ JSON ดิบ</>}
+        body={<>ได้ object ที่มี <C>content</C> กับข้อมูลประกอบ; ไม่มี <C>response.data.choices[0]</C> ให้ไล่แกะเหมือน Part 1</>}
+        visual={<Reply highlight="all" />}
       />
       <Example
-        id="8-028"
+        id="8-024"
         section={REPLY}
         phase="know"
         title={<>อ่าน content กับ usage จากผลจริง</>}
-        body={<>สองบรรทัด <C>console.log</C> อ่าน content กับใบเสร็จ token (<C>usage_metadata</C>)</>}
-        notice={<>ตัดรายละเอียด token (…)</>}
+        body={<>สองบรรทัด <C>console.log</C>: บรรทัดแรกอ่านข้อความตอบ บรรทัดที่สองอ่านเลข token ที่ใช้</>}
         snippet="lesson"
         lines={[[20, 21]]}
       />
       <Explain
-        id="8-029"
+        id="8-025"
         section={REPLY}
         phase="parts"
-        title={<>ต่อไป: 3 ช่องของ AIMessage</>}
-        body={<>content, usage_metadata, tool_calls</>}
-        visual={<Stack steps={['1 content', '2 usage_metadata', '3 tool_calls']} />}
+        title={<>ช่องที่ 1: content คือข้อความตอบ</>}
+        body={<>บทนี้เป็น string อ่าน <C>response.content</C> ได้เลย; ถ้าโมเดลขอเรียก tool ช่องนี้มักว่าง (Part 12)</>}
+        visual={<Reply highlight="content" />}
       />
       <Explain
-        id="8-030"
+        id="8-026"
         section={REPLY}
         phase="parts"
-        title={<>ช่องที่ 1: content</>}
-        body={<>ข้อความตอบ; ในบทนี้เป็น string; อ่าน <C>response.content</C> ได้เลย</>}
-        visual={<ReplyTray step="content" />}
+        title={<>ช่องที่ 2: usage_metadata คือเลข token</>}
+        body={<><C>input_tokens</C> = ที่ส่งไป, <C>output_tokens</C> = ที่ได้กลับ, <C>total_tokens</C> = รวม — เอาไว้คิดค่าใช้จ่าย</>}
+        visual={<Reply highlight="usage" />}
       />
       <Explain
-        id="8-031"
+        id="8-027"
         section={REPLY}
         phase="parts"
-        title={<>ช่องที่ 2: usage_metadata</>}
-        body={<>ใบเสร็จ token มาตรฐาน: <C>input_tokens</C>, <C>output_tokens</C>, <C>total_tokens</C></>}
-        visual={<ReplyTray step="usage" />}
-      />
-      <Explain
-        id="8-032"
-        section={REPLY}
-        phase="parts"
-        title={<>ช่องที่ 3: tool_calls</>}
-        body={<><C>tool_calls</C> มี <C>name</C>, <C>args</C> (object), <C>id</C>; ว่าง <C>[]</C> เมื่อไม่ได้ประกาศ tool (Part 12)</>}
-        visual={<ReplyTray step="tools" />}
-      />
-      <Explain
-        id="8-033"
-        section={REPLY}
-        phase="watchout"
-        title={<>ต่อไป: 2 จุดที่มักพลาดตอนอ่าน</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ช่องที่ 3: tool_calls คือคำขอเรียก tool</>}
+        body={<>บทนี้ยังไม่ประกาศ tool จึงว่าง <C>[]</C>; ประกาศแล้วจะได้ <C>name</C>, <C>args</C>, <C>id</C> (Part 12)</>}
+        visual={<Reply highlight="tools" />}
       />
       <Error
-        id="8-034"
+        id="8-028"
         section={REPLY}
         phase="watchout"
         title={<>อ่านแบบ axios: response.data.choices</>}
-        symptom={<><C>TypeError ... reading 'choices'</C></>}
-        cause={<>AIMessage ไม่มี <C>data</C> หรือ <C>choices</C></>}
+        symptom={<>TypeError: Cannot read properties of undefined (reading &apos;choices&apos;)</>}
+        cause={<><C>AIMessage</C> ไม่มี <C>data</C> หรือ <C>choices</C></>}
         fix={<>อ่าน <C>response.content</C></>}
-        visual={<ReplyTray step="axios" />}
+        visual={<Reply wrong="axios" />}
       />
       <Output
-        id="8-035"
+        id="8-029"
         section={REPLY}
         phase="watchout"
         title={<>ของจริง: response.data เป็น undefined</>}
-        body={<>constructor <C>AIMessage</C>; data undefined; พังที่ choices</>}
+        body={<><C>constructor</C> บอกว่า object นี้คือ <C>AIMessage</C>; <C>response.data</C> เป็น undefined จึงพังที่ <C>.choices</C></>}
         snippet="a"
       />
       <Error
-        id="8-036"
+        id="8-030"
         section={REPLY}
         phase="watchout"
         title={<>ใช้ชื่อ token แบบเก่า</>}
-        symptom={<><C>prompt_tokens</C> / <C>completion_tokens</C> เป็น undefined</>}
-        cause={<><C>usage_metadata</C> ใช้ input_tokens / output_tokens</>}
+        symptom={<><C>prompt_tokens</C> กับ <C>completion_tokens</C> เป็น undefined</>}
+        cause={<><C>usage_metadata</C> ใช้ <C>input_tokens</C> / <C>output_tokens</C></>}
         fix={<>อ่าน <C>input_tokens</C> / <C>output_tokens</C></>}
-        visual={<ReplyTray step="usageKeys" />}
+        visual={<Reply wrong="oldKeys" />}
       />
       <Output
-        id="8-037"
+        id="8-031"
         section={REPLY}
         phase="watchout"
         title={<>ของจริง: ชื่อเก่าได้ undefined</>}
-        body={<>prompt_tokens undefined; input_tokens 40; output_tokens 50</>}
+        body={<>สองชื่อเดิมไม่ถูกใช้แล้ว; ของจริงคือ <C>input_tokens: 40</C> และ <C>output_tokens: 50</C></>}
         snippet="c"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="8-038"
+        id="8-032"
         section="Closing"
-        title={<>llmClient หรือ LangChain</>}
-        left={<><B>llmClient</B>: ยังต้องประกอบ body</>}
-        right={<><B>LangChain</B>: invoke ครั้งเดียว</>}
-        takeaway={<>LangChain สะดวกกว่า; llmClient คุม HTTP เองได้เมื่อจำเป็น</>}
-        visual={<Waiter step="both" />}
+        title={<>llmClient ของเรากับ LangChain</>}
+        left={<>ของเรา: คุมได้ทุกบรรทัด แต่ต้องดูแลเอง</>}
+        right={<>LangChain: ต่อยอดได้อีกหลายอย่าง</>}
+        takeaway={<>งานสั้นใช้ของเราได้; Part 9–14 ต่อยอดจาก LangChain</>}
       />
-      <Explain
-        id="8-039"
+      <Focus
+        id="8-033"
         section="Closing"
-        title={<>เปรียบเทียบใช้ได้ถึงไหน</>}
-        body={<>พนักงานจริงจำลูกค้าได้ แต่ llm ไม่จำ; พนักงานไม่ใช่คนทำอาหาร LangChain ไม่ได้ทำให้โมเดลเก่งขึ้น</>}
-        visual={<Waiter step="limit" />}
+        title={<>LangChain ไม่ได้ทำให้โมเดลเก่งขึ้น</>}
+        body={<>มันห่อ HTTP ให้เป็น object เท่านั้น; <C>llm</C> ไม่จำบทสนทนา — ต้องส่ง messages ไปทุกครั้ง (Part 10)</>}
       />
       <Summary
-        id="8-040"
+        id="8-034"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>สร้าง llm จาก <C>createLlm</C></>,
-          <>ส่ง <C>HumanMessage</C> ด้วย <C>invoke</C></>,
-          <>อ่าน <C>content</C>, <C>usage_metadata</C>, <C>tool_calls</C></>,
-          <>ต่อไป Part 9: ปรับ temperature</>,
+          <><C>llm</C> ครั้งเดียวจาก <C>createLlm()</C></>,
+          <><C>await llm.invoke</C> ด้วย array</>,
+          <>อ่าน <C>content</C> / <C>usage_metadata</C></>,
+          <>ต่อไป Part 9: temperature</>,
         ]}
       />
       <Sources
-        id="8-041"
+        id="8-035"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

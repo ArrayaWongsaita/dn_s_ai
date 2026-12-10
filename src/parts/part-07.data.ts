@@ -15,13 +15,13 @@ export const topics: Topics = {
       id: 'readline',
       section: 'รับคำถามจากคีย์บอร์ด',
       title: 'รับคำถามจากคีย์บอร์ด',
-      components: ['createInterface', 'question', 'ตรวจข้อความ', 'close'],
+      components: ['createInterface', 'question + await', 'ตรวจข้อความ', 'rl.close()'],
     },
     {
       id: 'history',
       section: 'จำบทสนทนา',
       title: 'จำบทสนทนา',
-      components: ['messages นอกลูป', 'push คำถาม', 'push คำตอบ'],
+      components: ['messages นอกลูป', 'push user', 'push assistant'],
     },
     {
       id: 'loops',

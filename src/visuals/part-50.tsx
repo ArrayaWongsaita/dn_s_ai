@@ -1,5 +1,5 @@
-// Part 50's drawings: the store's cabinet of shelves and envelopes, the two tables that hold one
-// memory, put writing both, and search reading the index back. One drawing per idea, growing by `step`.
+// Part 50's drawings: the store moving from RAM into one SQLite file, the two tables that hold one
+// memory, put writing both inside one transaction, and search reading the index back.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchRect, roleColour } from '../components';
 
@@ -33,167 +33,91 @@ function T(props: {
   );
 }
 
-/** A shelf of the cabinet: the namespace tag and the envelopes under it. */
-function Shelf({ y, tag, envelopes }: { y: number; tag: string; envelopes: { label: string; x: number; w: number }[] }) {
+/** The store of Part 49 in RAM (`ram`) and the same store inside one file on disk (`file`). */
+export function Store({ step }: { step: 'ram' | 'file' }) {
+  const accent = roleColour('accent');
+  const file = step === 'file';
   return (
-    <>
-      <SketchRect seedKey={`shelf/tag/${tag}`} x={52} y={y} w={176} h={26} rounded stroke={MUTED} strokeWidth={1.4} />
-      <T x={140} y={y + 13} size={16} mono fill={MUTED}>
-        {tag}
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 278"
+      role="img"
+      aria-label={file ? 'store ของเราอยู่ในไฟล์ data/memory.db บนดิสก์' : 'store ของ Part 49 อยู่ใน RAM ปิดโปรเซสแล้วหาย'}
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect
+        seedKey={`st/${step}`}
+        x={26}
+        y={18}
+        w={408}
+        h={238}
+        rounded
+        stroke={file ? INK : MUTED}
+        strokeWidth={file ? 2 : 1.5}
+        dashed={!file}
+      />
+      <T x={230} y={42} mono={file} fill={file ? INK : MUTED} weight={file ? 600 : undefined}>
+        {file ? 'data/memory.db' : 'RAM'}
       </T>
-      {envelopes.map((envelope) => (
-        <g key={envelope.label}>
-          <SketchRect
-            seedKey={`shelf/env/${tag}/${envelope.label}`}
-            x={envelope.x}
-            y={y + 34}
-            w={envelope.w}
-            h={32}
-            rounded
-            stroke={INK}
-            strokeWidth={1.8}
-          />
-          <T x={envelope.x + envelope.w / 2} y={y + 50} size={16} mono>
-            {envelope.label}
-          </T>
-        </g>
-      ))}
-      <SketchRect seedKey={`shelf/board/${tag}`} x={44} y={y + 76} w={372} h={6} stroke={INK} strokeWidth={1.4} />
-    </>
-  );
-}
 
-/** The drawer of a thread (Part 41) beside the store's cabinet (Part 49): the same place, two scopes. */
-export function StoreBridge({ step }: { step: 'drawer' | 'store' }) {
-  if (step === 'drawer') {
-    return (
-      <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="ลิ้นชัก checkpointer แยกช่องตามเลขโต๊ะ อยู่ใน RAM" fontFamily="var(--rs-font)">
-        <SketchRect seedKey="sb/drawer" x={50} y={56} w={360} h={190} rounded stroke={INK} strokeWidth={2} />
-        <T x={230} y={84} size={18} weight={700}>
-          checkpointer
-        </T>
-        <T x={230} y={108} size={16} fill={MUTED}>
-          ลิ้นชักต่อโต๊ะ
-        </T>
-        <SketchRect seedKey="sb/a" x={68} y={124} w={150} h={100} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={143} y={154} size={17} weight={600}>
-          โต๊ะ a
-        </T>
-        <T x={143} y={188} size={16} mono fill={MUTED}>
-          state
-        </T>
-        <SketchRect seedKey="sb/b" x={242} y={124} w={150} h={100} rounded stroke={INK} strokeWidth={1.8} />
-        <T x={317} y={154} size={17} weight={600}>
-          โต๊ะ b
-        </T>
-        <T x={317} y={188} size={16} mono fill={MUTED}>
-          state
-        </T>
-        <SketchRect seedKey="sb/ram" x={195} y={262} w={70} h={30} rounded stroke={MUTED} strokeWidth={1.6} dashed />
-        <T x={230} y={277} size={16} mono fill={MUTED}>
-          RAM
-        </T>
-      </svg>
-    );
-  }
-  return (
-    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label="store เป็นตู้กลาง แยกชั้นตาม namespace แต่ละชั้นมีซองที่ป้ายชื่อคือ key" fontFamily="var(--rs-font)">
-      <SketchRect seedKey="sb/cabinet" x={40} y={36} w={380} h={224} rounded stroke={INK} strokeWidth={2} />
-      <T x={230} y={60} size={18} weight={700}>
-        store (ตู้กลาง)
+      <SketchRect seedKey="st/box" x={54} y={62} w={352} h={170} rounded stroke={INK} strokeWidth={2} />
+      <T x={230} y={88} size={18} weight={700}>
+        store
       </T>
-      <Shelf y={76} tag="user-1/memories" envelopes={[{ label: 'pref-food', x: 52, w: 120 }, { label: 'pref-drink', x: 180, w: 126 }]} />
-      <Shelf y={168} tag="user-2/memories" envelopes={[{ label: 'pref-food', x: 52, w: 120 }]} />
-      <SketchRect seedKey="sb/ram2" x={195} y={272} w={70} h={28} rounded stroke={MUTED} strokeWidth={1.6} dashed />
-      <T x={230} y={286} size={16} mono fill={MUTED}>
-        RAM
+      <T x={230} y={116} mono fill={file ? accent : MUTED} weight={file ? 600 : undefined}>
+        {file ? 'SqliteMemoryStore' : 'InMemoryStore'}
+      </T>
+      <T x={230} y={148} mono fill={MUTED}>
+        user-1/memories
+      </T>
+      <SketchRect seedKey="st/env1" x={88} y={166} w={128} h={38} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={152} y={185} mono>
+        pref-food
+      </T>
+      <SketchRect seedKey="st/env2" x={244} y={166} w={128} h={38} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={308} y={185} mono>
+        pref-drink
       </T>
     </svg>
   );
 }
 
+export type TablesMark = 'memories' | 'vector' | 'link' | 'namespace';
 
-/** Steps stacked top to bottom (a row of four is too small on a phone), each joined to the next by an arrow down. */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 380;
-  const BOX = 40;
-  const GAP = 22;
-  const H = 12 + steps.length * BOX + (steps.length - 1) * GAP;
+/** One memory is two rows with the same number: the envelope in `memories`, its index card in the vec0 table. */
+export function Tables({ highlight }: { highlight?: TablesMark }) {
   const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 6 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect seedKey={`ps/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`ps/a/${index}`} x1={W / 2} y1={y + BOX + 2} x2={W / 2} y2={y + BOX + GAP - 2} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-export type CabinetMark = 'link' | 'memories' | 'vector' | 'namespace';
-
-/** One memory, two tables: the envelope in `memories` and its index card in `memory_vectors`, same number. */
-export function Cabinet({ highlight, missing }: { highlight?: CabinetMark; missing?: 'load' }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const left = highlight === 'memories';
-  const right = highlight === 'vector';
+  const memories = highlight === 'memories';
+  const vector = highlight === 'vector';
   const link = highlight === 'link';
   const ns = highlight === 'namespace';
-  const broken = missing === 'load';
 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 330"
+      viewBox="0 0 460 268"
       role="img"
-      aria-label="ตาราง memories เก็บซองของจริง ตาราง memory_vectors เก็บบัตรดัชนี เลข rowid เดียวกันเชื่อมสองตาราง"
+      aria-label="ตาราง memories เก็บแถวของข้อความ ตาราง memory_vectors เป็นตาราง vec0 เก็บเวกเตอร์ ผูกกันด้วย memories.id = rowid และ namespace ชุดเดียว"
       fontFamily="var(--rs-font)"
     >
       <SketchRect
-        seedKey="cab/ns"
-        x={88}
-        y={6}
-        w={284}
-        h={32}
+        seedKey="tb/left"
+        x={14}
+        y={18}
+        w={176}
+        h={182}
         rounded
-        stroke={ns ? accent : MUTED}
-        strokeWidth={ns ? 2.6 : 1.6}
-        fill={ns ? accent : undefined}
+        stroke={memories ? accent : INK}
+        strokeWidth={memories ? 2.8 : 2}
+        fill={memories ? accent : undefined}
       />
-      <T x={230} y={22} size={16} mono fill={ns ? INK : MUTED}>
-        namespace user-1/memories
-      </T>
-
-      <SketchRect
-        seedKey="cab/left"
-        x={10}
-        y={56}
-        w={190}
-        h={234}
-        rounded
-        stroke={left ? accent : INK}
-        strokeWidth={left ? 2.8 : 2}
-        fill={left ? accent : undefined}
-      />
-      <T x={22} y={78} size={17} anchor="start" mono weight={700}>
+      <T x={26} y={42} size={17} anchor="start" mono weight={700}>
         memories
       </T>
-      <T x={28} y={118} size={16} anchor="start" fill={MUTED}>
+      <T x={30} y={74} anchor="start" mono fill={MUTED}>
         id
       </T>
-      <T x={86} y={118} size={16} anchor="start" fill={MUTED}>
+      <T x={78} y={74} anchor="start" mono fill={MUTED}>
         key
       </T>
       {[
@@ -202,75 +126,73 @@ export function Cabinet({ highlight, missing }: { highlight?: CabinetMark; missi
         ['3', 'pref-work'],
       ].map(([id, key], index) => (
         <g key={key}>
-          <T x={28} y={150 + index * 34} size={16} anchor="start" mono fill={link && index === 0 ? accent : INK} weight={link && index === 0 ? 700 : undefined}>
+          <T x={30} y={106 + index * 28} anchor="start" mono fill={link && index === 0 ? accent : INK} weight={link && index === 0 ? 600 : undefined}>
             {id}
           </T>
-          <T x={86} y={150 + index * 34} size={16} anchor="start" mono>
+          <T x={78} y={106 + index * 28} anchor="start" mono fill={link && index === 0 ? accent : INK} weight={link && index === 0 ? 600 : undefined}>
             {key}
           </T>
         </g>
       ))}
 
       <SketchRect
-        seedKey="cab/right"
+        seedKey="tb/right"
         x={270}
-        y={56}
-        w={180}
-        h={234}
+        y={18}
+        w={176}
+        h={182}
         rounded
-        stroke={broken ? danger : right ? accent : INK}
-        strokeWidth={broken ? 2.6 : right ? 2.8 : 2}
-        fill={right ? accent : undefined}
-        dashed={broken}
+        stroke={vector ? accent : INK}
+        strokeWidth={vector ? 2.8 : 2}
+        fill={vector ? accent : undefined}
       />
-      <T x={282} y={78} size={17} anchor="start" mono weight={700}>
+      <T x={282} y={42} size={17} anchor="start" mono weight={700}>
         memory_vectors
       </T>
-      <T x={438} y={272} size={16} anchor="end" mono fill={MUTED}>
-        vec0
+      <T x={286} y={74} anchor="start" mono fill={MUTED}>
+        rowid
       </T>
-      {broken ? (
-        <>
-          <T x={360} y={172} size={26} fill={danger} weight={700}>
-            ✗
+      <T x={344} y={74} anchor="start" mono fill={MUTED}>
+        embedding
+      </T>
+      {['1', '2', '3'].map((id, index) => (
+        <g key={id}>
+          <T x={286} y={106 + index * 28} anchor="start" mono fill={link && index === 0 ? accent : INK} weight={link && index === 0 ? 600 : undefined}>
+            {id}
           </T>
-          <T x={360} y={204} size={16} fill={danger}>
-            สร้างไม่ได้
+          <T x={344} y={106 + index * 28} anchor="start" mono fill={MUTED}>
+            1024
           </T>
-        </>
-      ) : (
-        <>
-          <T x={282} y={118} size={16} anchor="start" fill={MUTED}>
-            rowid
-          </T>
-          <T x={352} y={118} size={16} anchor="start" fill={MUTED}>
-            embedding
-          </T>
-          {['1', '2', '3'].map((id, index) => (
-            <g key={id}>
-              <T x={282} y={150 + index * 34} size={16} anchor="start" mono fill={link && index === 0 ? accent : INK} weight={link && index === 0 ? 700 : undefined}>
-                {id}
-              </T>
-              <T x={352} y={150 + index * 34} size={16} anchor="start" mono fill={MUTED}>
-                1024
-              </T>
-            </g>
-          ))}
-        </>
-      )}
+        </g>
+      ))}
 
       <SketchArrow
-        seedKey="cab/link"
-        x1={202}
-        y1={150}
+        seedKey="tb/link"
+        x1={192}
+        y1={106}
         x2={268}
-        y2={150}
-        stroke={broken ? danger : link ? accent : MUTED}
-        strokeWidth={link ? 2.8 : 1.8}
+        y2={106}
+        stroke={link ? accent : MUTED}
+        strokeWidth={link ? 2.6 : 1.6}
         dashed={!link}
       />
-      <T x={235} y={128} size={16} mono fill={link ? accent : MUTED} weight={link ? 700 : undefined}>
+      <T x={230} y={86} mono fill={link ? accent : MUTED} weight={link ? 600 : undefined}>
         rowid
+      </T>
+
+      <SketchRect
+        seedKey="tb/ns"
+        x={14}
+        y={200}
+        w={432}
+        h={46}
+        rounded
+        stroke={ns ? accent : MUTED}
+        strokeWidth={ns ? 2.6 : 1.5}
+        fill={ns ? accent : undefined}
+      />
+      <T x={230} y={223} mono fill={ns ? INK : MUTED} weight={ns ? 600 : undefined}>
+        namespace = sqlite-user-1/memories
       </T>
     </svg>
   );
@@ -278,8 +200,8 @@ export function Cabinet({ highlight, missing }: { highlight?: CabinetMark; missi
 
 export type PutMark = 'embed' | 'memories' | 'vector' | 'transaction';
 
-/** put: the value is fingerprinted by embed, then written to both tables with one number, inside a transaction. */
-export function Put({ highlight, bad, missing, mark }: { highlight?: PutMark; bad?: 'upsert'; missing?: 'vector'; mark?: 'async' }) {
+/** put: the value is embedded, then the text and its vector are written to both tables inside one transaction. */
+export function Put({ highlight, warn, missing }: { highlight?: PutMark; warn?: 'await'; missing?: 'vector' }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const embed = highlight === 'embed';
@@ -287,82 +209,83 @@ export function Put({ highlight, bad, missing, mark }: { highlight?: PutMark; ba
   const vector = highlight === 'vector';
   const transaction = highlight === 'transaction';
   const broken = missing === 'vector';
+  const sync = warn === 'await';
 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 330"
+      viewBox="0 0 460 280"
       role="img"
-      aria-label="put: ค่า value ผ่าน embed เป็นเวกเตอร์ 1024 ตัว แล้วเขียนลง memories และ memory_vectors ด้วยเลขเดียวกัน ใน transaction"
+      aria-label="put: value ผ่าน embed เป็นเวกเตอร์ 1024 ตัว แล้วเขียนลง memories และ memory_vectors ด้วยเลขเดียวกัน ใน transaction"
       fontFamily="var(--rs-font)"
     >
-      <SketchRect seedKey="put/value" x={14} y={12} w={150} h={40} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={89} y={32} size={16} mono>
-        value {'{…}'}
+      <SketchRect seedKey="pt/value" x={6} y={6} w={142} h={44} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={77} y={28} mono>
+        value (JSON)
       </T>
-      <SketchArrow seedKey="put/a1" x1={166} y1={32} x2={184} y2={32} stroke={embed ? accent : INK} strokeWidth={embed ? 2.6 : 1.8} />
+      <SketchArrow seedKey="pt/a1" x1={150} y1={28} x2={164} y2={28} stroke={INK} strokeWidth={1.8} />
       <SketchRect
-        seedKey="put/embed"
-        x={186}
-        y={12}
-        w={88}
-        h={40}
+        seedKey="pt/embed"
+        x={166}
+        y={6}
+        w={86}
+        h={44}
         rounded
         stroke={embed ? accent : INK}
         strokeWidth={embed ? 2.8 : 1.8}
         fill={embed ? accent : undefined}
       />
-      <T x={230} y={32} size={16} mono weight={600}>
+      <T x={209} y={28} mono weight={embed ? 600 : undefined}>
         embed
       </T>
-      <SketchArrow seedKey="put/a2" x1={276} y1={32} x2={294} y2={32} stroke={embed ? accent : INK} strokeWidth={embed ? 2.6 : 1.8} />
-      <SketchRect seedKey="put/vec" x={296} y={12} w={150} h={40} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={371} y={32} size={16} mono>
+      <SketchArrow seedKey="pt/a2" x1={254} y1={28} x2={268} y2={28} stroke={INK} strokeWidth={1.8} />
+      <SketchRect seedKey="pt/vec" x={270} y={6} w={184} h={44} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={362} y={28} mono>
         1024 ตัวเลข
       </T>
 
       <SketchRect
-        seedKey="put/tx"
+        seedKey="pt/tx"
         x={6}
-        y={76}
+        y={84}
         w={448}
-        h={240}
+        h={174}
         rounded
+        dashed
         stroke={transaction ? accent : MUTED}
         strokeWidth={transaction ? 3 : 1.6}
-        dashed
         fill={transaction ? accent : undefined}
       />
-      <T x={230} y={290} size={16} mono fill={transaction ? accent : MUTED} weight={transaction ? 700 : undefined}>
-        {mark === 'async' ? 'transaction (sync)' : 'transaction'}
+      <T x={230} y={241} mono fill={sync ? danger : transaction ? accent : MUTED} weight={transaction ? 700 : undefined}>
+        {sync ? 'transaction (sync)' : 'transaction'}
       </T>
-      {mark === 'async' ? (
-        <T x={230} y={64} size={16} mono fill={MUTED}>
-          async
+      {sync ? (
+        <T x={230} y={70} mono fill={danger} weight={600}>
+          await ✗
         </T>
       ) : null}
 
-      <SketchArrow seedKey="put/in1" x1={89} y1={54} x2={89} y2={104} stroke={INK} strokeWidth={1.8} />
-      <T x={99} y={94} size={16} anchor="start" mono fill={MUTED}>
-        id 1
+      <SketchArrow seedKey="pt/d1" x1={77} y1={52} x2={77} y2={100} stroke={INK} strokeWidth={1.8} />
+      <T x={86} y={70} anchor="start" mono fill={MUTED}>
+        JSON
       </T>
-      <SketchArrow seedKey="put/in2" x1={371} y1={54} x2={371} y2={104} stroke={INK} strokeWidth={1.8} />
-      <T x={381} y={94} size={16} anchor="start" mono fill={MUTED}>
-        id 1
+      <SketchArrow seedKey="pt/d2" x1={362} y1={52} x2={362} y2={100} stroke={INK} strokeWidth={1.8} />
+      <T x={371} y={70} anchor="start" mono fill={MUTED}>
+        เวกเตอร์
       </T>
 
       <SketchRect
-        seedKey="put/left"
-        x={14}
-        y={106}
+        seedKey="pt/left"
+        x={16}
+        y={102}
         w={200}
-        h={164}
+        h={116}
         rounded
         stroke={memories ? accent : INK}
         strokeWidth={memories ? 2.8 : 2}
         fill={memories ? accent : undefined}
       />
-      <T x={26} y={128} size={17} anchor="start" mono weight={700}>
+      <T x={30} y={126} size={17} anchor="start" mono weight={700}>
         memories
       </T>
       {[
@@ -370,67 +293,62 @@ export function Put({ highlight, bad, missing, mark }: { highlight?: PutMark; ba
         ['2', 'pref-drink'],
       ].map(([id, key], index) => (
         <g key={key}>
-          <T x={36} y={168 + index * 34} size={16} anchor="start" mono>
+          <T x={34} y={158 + index * 32} anchor="start" mono>
             {id}
           </T>
-          <T x={98} y={168 + index * 34} size={16} anchor="start" mono>
+          <T x={90} y={158 + index * 32} anchor="start" mono>
             {key}
           </T>
         </g>
       ))}
 
       <SketchRect
-        seedKey="put/right"
-        x={246}
-        y={106}
+        seedKey="pt/right"
+        x={244}
+        y={102}
         w={200}
-        h={164}
+        h={116}
         rounded
         stroke={broken ? danger : vector ? accent : INK}
         strokeWidth={broken ? 2.6 : vector ? 2.8 : 2}
         fill={vector ? accent : undefined}
         dashed={broken}
       />
-      <T x={258} y={128} size={17} anchor="start" mono weight={700}>
+      <T x={258} y={126} size={17} anchor="start" mono weight={700}>
         memory_vectors
       </T>
       {broken ? (
-        <T x={346} y={196} size={16} fill={danger} weight={600}>
+        <T x={344} y={180} fill={danger} weight={600}>
           ไม่มีบัตร
         </T>
       ) : (
-        <>
-          <T x={268} y={168} size={16} anchor="start" mono>
-            1
-          </T>
-          <T x={336} y={168} size={16} anchor="start" mono fill={MUTED}>
-            1024
-          </T>
-          <T x={268} y={202} size={16} anchor="start" mono>
-            2
-          </T>
-          <T x={336} y={202} size={16} anchor="start" mono fill={MUTED}>
-            1024
-          </T>
-          {bad === 'upsert' ? (
-            <T x={268} y={252} size={16} anchor="start" mono fill={danger} weight={600}>
-              UPSERT ✗
+        [
+          ['1', '1024'],
+          ['2', '1024'],
+        ].map(([id, dims], index) => (
+          <g key={id}>
+            <T x={262} y={158 + index * 32} anchor="start" mono>
+              {id}
             </T>
-          ) : null}
-        </>
+            <T x={318} y={158 + index * 32} anchor="start" mono fill={MUTED}>
+              {dims}
+            </T>
+          </g>
+        ))
       )}
     </svg>
   );
 }
 
-export type SearchMark = 'k' | 'filter' | 'join' | 'score';
+export type SearchMark = 'k' | 'filter' | 'join';
 
-const ROWS: { shelf: string; key: string; distance: number }[] = [
-  { shelf: 'user-1', key: 'pref-food', distance: 0.1591 },
-  { shelf: 'user-1', key: 'pref-drink', distance: 0.1711 },
-  { shelf: 'user-1', key: 'pref-work', distance: 0.2054 },
+/** The rows of a search, taken from the runs the slides print: `distance` and `score = 1 - distance`. */
+const ROWS = [
+  { namespace: 'user-1', key: 'pref-food', distance: 0.1591 },
+  { namespace: 'user-1', key: 'pref-drink', distance: 0.1711 },
+  { namespace: 'user-1', key: 'pref-work', distance: 0.2054 },
 ];
-const OTHER = { shelf: 'user-2', key: 'pref-food', distance: 0.1461 };
+const OTHER = { namespace: 'user-2', key: 'pref-food', distance: 0.1461 };
 
 /** search: the question becomes a vector, the index answers k rows with a distance, memories gives the text back. */
 export function Search({
@@ -440,125 +358,120 @@ export function Search({
 }: {
   step: 'knn' | 'join';
   highlight?: SearchMark;
-  /** Another shelf's index card comes first because the query never filtered on namespace. */
+  /** Another namespace's card comes first because the query never filtered on namespace. */
   leak?: boolean;
 }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const joined = step === 'join';
-  const rows = leak ? [OTHER, ...ROWS] : ROWS;
-  const firstY = leak ? 176 : 182;
-  const pitch = leak ? 28 : 30;
+  const rows = leak ? [OTHER, ...ROWS.slice(0, 2)] : ROWS;
   const filterLit = highlight === 'filter';
 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 330"
+      viewBox="0 0 460 286"
       role="img"
-      aria-label="search: คำถามผ่าน embed เป็นเวกเตอร์ ขอ k ใบที่ใกล้สุดจากกล่องบัตรดัชนี แล้วเปิดซองจริงด้วย rowid เป็นคะแนน"
+      aria-label="search: คำถามผ่าน embed เป็นเวกเตอร์ ขอ k ใบที่ใกล้สุดใน namespace เดียวกัน แล้ว JOIN กลับไปเอา key กับ value พร้อม score"
       fontFamily="var(--rs-font)"
     >
-      <SketchRect seedKey="se/query" x={10} y={8} w={170} h={48} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={95} y={24} size={16}>
+      <SketchRect seedKey="se/query" x={6} y={6} w={168} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={90} y={22}>
         ผู้ใช้ชอบ
       </T>
-      <T x={95} y={44} size={16}>
+      <T x={90} y={42}>
         อาหารอะไร
       </T>
-      <SketchArrow seedKey="se/a1" x1={182} y1={32} x2={200} y2={32} stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey="se/embed" x={202} y={8} w={72} h={48} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={238} y={32} size={16} mono>
+      <SketchArrow seedKey="se/a1" x1={176} y1={32} x2={192} y2={32} stroke={INK} strokeWidth={1.8} />
+      <SketchRect seedKey="se/embed" x={194} y={6} w={76} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={232} y={32} mono>
         embed
       </T>
-      <SketchArrow seedKey="se/a2" x1={276} y1={32} x2={292} y2={32} stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey="se/chip" x={294} y={12} w={124} h={40} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={356} y={32} size={16} mono>
+      <SketchArrow seedKey="se/a2" x1={272} y1={32} x2={288} y2={32} stroke={INK} strokeWidth={1.8} />
+      <SketchRect seedKey="se/chip" x={290} y={6} w={164} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={372} y={32} mono>
         1024 ตัวเลข
       </T>
-      <SketchArrow seedKey="se/down" x1={300} y1={54} x2={300} y2={102} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="se/down" x1={300} y1={58} x2={300} y2={104} stroke={INK} strokeWidth={1.8} />
 
       <SketchRect
         seedKey="se/ns"
-        x={leak ? 8 : 24}
-        y={leak ? 60 : 62}
-        w={leak ? 278 : 200}
-        h={leak ? 32 : 28}
+        x={8}
+        y={66}
+        w={242}
+        h={34}
         rounded
-        stroke={filterLit || leak ? (leak ? danger : accent) : MUTED}
-        strokeWidth={filterLit || leak ? 2.6 : 1.6}
+        stroke={leak ? danger : filterLit ? accent : MUTED}
+        strokeWidth={leak || filterLit ? 2.6 : 1.6}
         fill={filterLit ? accent : undefined}
       />
-      <T x={leak ? 147 : 124} y={76} size={16} mono fill={leak ? danger : INK}>
+      <T x={129} y={83} mono fill={leak ? danger : INK} weight={leak ? 600 : undefined}>
         {leak ? 'ไม่ได้กรอง namespace' : 'namespace = user-1'}
       </T>
 
       <SketchRect
         seedKey="se/k"
-        x={366}
-        y={62}
-        w={84}
-        h={28}
+        x={380}
+        y={66}
+        w={72}
+        h={34}
         rounded
         stroke={highlight === 'k' ? accent : MUTED}
         strokeWidth={highlight === 'k' ? 2.6 : 1.6}
         fill={highlight === 'k' ? accent : undefined}
       />
-      <T x={408} y={76} size={16} mono>
+      <T x={416} y={83} mono>
         k = 3
       </T>
 
-      <SketchRect seedKey="se/box" x={10} y={104} w={440} h={212} rounded stroke={INK} strokeWidth={2} />
-      <T x={24} y={120} size={17} anchor="start" weight={700}>
+      <SketchRect seedKey="se/box" x={8} y={112} w={444} h={152} rounded stroke={INK} strokeWidth={2} />
+      <T x={24} y={134} size={17} anchor="start" weight={700}>
         ผลลัพธ์
       </T>
-      <T x={432} y={120} size={16} anchor="end" mono fill={MUTED}>
-        JOIN ด้วย rowid
-      </T>
+      {joined ? (
+        <T x={436} y={134} anchor="end" mono fill={highlight === 'join' ? accent : MUTED} weight={highlight === 'join' ? 600 : undefined}>
+          JOIN ด้วย rowid
+        </T>
+      ) : null}
 
-      <T x={32} y={150} size={16} anchor="start" fill={filterLit ? accent : MUTED} weight={filterLit ? 700 : undefined}>
-        ชั้น
+      <T x={24} y={160} anchor="start" mono fill={MUTED}>
+        namespace
       </T>
-      <T x={112} y={150} size={16} anchor="start" fill={MUTED}>
+      <T x={140} y={160} anchor="start" mono fill={MUTED}>
         key
       </T>
-      <T x={232} y={150} size={16} anchor="start" fill={MUTED}>
+      <T x={250} y={160} anchor="start" mono fill={MUTED}>
         distance
       </T>
       {joined ? (
-        <T x={342} y={150} size={16} anchor="start" fill={MUTED}>
+        <T x={356} y={160} anchor="start" mono fill={MUTED}>
           score
         </T>
       ) : null}
 
       {rows.map((row, index) => {
-        const y = firstY + index * pitch;
+        const y = 190 + index * 28;
         const bad = leak === true && index === 0;
+        const fill = bad ? danger : INK;
         return (
-          <g key={`${row.shelf}/${row.key}`}>
-            <T x={32} y={y} size={16} anchor="start" mono fill={bad ? danger : filterLit ? accent : INK} weight={bad ? 700 : undefined}>
-              {row.shelf}
+          <g key={`${row.namespace}/${row.key}`}>
+            <T x={24} y={y} anchor="start" mono fill={bad ? danger : MUTED}>
+              {row.namespace}
             </T>
-            <T x={112} y={y} size={16} anchor="start" mono fill={highlight === 'join' ? accent : INK}>
+            <T x={140} y={y} anchor="start" mono fill={highlight === 'join' ? accent : fill} weight={bad ? 600 : undefined}>
               {row.key}
             </T>
-            <T x={232} y={y} size={16} anchor="start" mono fill={bad ? danger : INK}>
+            <T x={250} y={y} anchor="start" mono fill={fill}>
               {row.distance.toFixed(4)}
             </T>
             {joined ? (
-              <T x={342} y={y} size={16} anchor="start" mono fill={highlight === 'score' ? accent : INK} weight={highlight === 'score' ? 700 : undefined}>
+              <T x={356} y={y} anchor="start" mono fill={fill}>
                 {(1 - row.distance).toFixed(4)}
               </T>
             ) : null}
           </g>
         );
       })}
-
-      {highlight === 'score' ? (
-        <T x={230} y={292} size={16} mono fill={accent} weight={600}>
-          score = 1 - distance
-        </T>
-      ) : null}
     </svg>
   );
 }

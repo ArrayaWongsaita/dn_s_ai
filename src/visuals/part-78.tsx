@@ -1,11 +1,13 @@
-// Part 78's three drawings.
-// `StateSheet`: the order folder of one thread — the channels it has, and the values a
-// schema's defaults or an `invoke` put in them. `ToolRead`: the folder, the tool that
-// reads it through `runtime.state`, and the kitchen, which only ever sees a string.
-// `ThreadDrawer`: the drawer that keeps the folder between rounds, the concept card that
-// has to be handed over every round, and the compute of `getState`.
-// Every value is one the lesson and this Part's own scripts really printed (2026-12-04,
-// langchain 1.6.9, @langchain/langgraph 1.7.6).
+// Part 78's three drawings, one per topic.
+// `OrderSheet`: the order folder of one thread — its channels, and the value each one holds once
+// the schema has filled its default or `invoke` has written a value.
+// `ToolLane`: the folder, the tool that opens it through `runtime.state`, and the kitchen, which
+// only ever receives the string the tool returns.
+// `ThreadDrawer`: the drawer that keeps the folder for a thread id between rounds, and what is
+// left when there is no drawer.
+// The values are the ones lesson 84 and this Part's probe programs really printed (2026-12-04,
+// langchain 1.6.9, @langchain/langgraph 1.7.6): u-42 / pro / 1, `guest` / `free` / `0` as defaults,
+// and `4 ใบ` is the four messages of the first round (question, tool call, tool answer, reply).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchRect, roleColour } from '../components';
 
@@ -39,161 +41,120 @@ function T(props: {
   );
 }
 
-/* ------------------------------------------------------------------ StateSheet */
+/* ------------------------------------------------------------------ OrderSheet */
 
-export type SheetStep = 'file' | 'fields' | 'defaults' | 'sent';
+export type SheetStep = 'messages' | 'added' | 'defaults' | 'sent';
 export type SheetMark = 'messages' | 'userId' | 'plan' | 'count';
 
 type Channel = { name: string; mark: SheetMark; cy: number };
 
-/** The folder's channels: `messages` is there from the start, the three custom ones are added. */
+/** The folder's channels, top to bottom, always in the same place. */
 const CHANNELS: Channel[] = [
-  { name: 'messages', mark: 'messages', cy: 118 },
-  { name: 'userId', mark: 'userId', cy: 160 },
-  { name: 'plan', mark: 'plan', cy: 202 },
-  { name: 'conversationCount', mark: 'count', cy: 244 },
+  { name: 'messages', mark: 'messages', cy: 100 },
+  { name: 'userId', mark: 'userId', cy: 152 },
+  { name: 'plan', mark: 'plan', cy: 204 },
+  { name: 'conversationCount', mark: 'count', cy: 256 },
 ];
 
-const SHEET_STEPS: SheetStep[] = ['file', 'fields', 'defaults', 'sent'];
-
-/** The value each channel shows, per step. `null` = the channel is not declared yet. */
-function sheetValue(channel: Channel, step: SheetStep, danger: boolean): string | null {
-  if (channel.mark === 'messages') return '4 ใบ';
-  if (step === 'file') return null;
-  if (channel.mark === 'userId') {
-    if (danger && step !== 'fields') return 'undefined';
-    if (step === 'fields') return '—';
-    return step === 'sent' ? 'u-42' : 'guest';
-  }
-  if (channel.mark === 'plan') {
-    if (step === 'fields') return '—';
-    return step === 'sent' ? 'pro' : 'free';
-  }
-  if (step === 'fields') return '—';
-  return step === 'sent' ? '1' : '0';
+/** What each channel holds at a step. `null` = the channel is not declared yet, so it is not drawn. */
+function sheetValue(mark: SheetMark, step: SheetStep): string | null {
+  if (mark === 'messages') return '4 ใบ';
+  if (step === 'messages') return null;
+  if (step === 'added') return '—';
+  if (step === 'defaults') return mark === 'userId' ? 'guest' : mark === 'plan' ? 'free' : '0';
+  return mark === 'userId' ? 'u-42' : mark === 'plan' ? 'pro' : '1';
 }
 
-const SHEET_CAPTION: Record<SheetStep, string> = {
-  file: 'ช่องเดียวที่มี',
-  fields: 'เพิ่มอีก 3 ช่อง',
-  defaults: 'ค่าเริ่มต้นใน schema',
-  sent: 'ค่าที่ invoke ส่งมา',
-};
-
-export function StateSheet({
-  step,
-  highlight,
-  danger = false,
-}: {
-  step: SheetStep;
-  highlight?: SheetMark;
-  /** The channel a mistake leaves without a value. */
-  danger?: boolean;
-}) {
+/**
+ * The folder of one thread. `step` adds the channels the schema declares, then the values their
+ * defaults fill, then the values `invoke` sent; `highlight` marks the channel under discussion.
+ */
+export function OrderSheet({ step, highlight }: { step: SheetStep; highlight?: SheetMark }) {
   const accent = roleColour('accent');
-  const dangerColour = roleColour('danger');
-  const at = (wanted: SheetStep) => SHEET_STEPS.indexOf(step) >= SHEET_STEPS.indexOf(wanted);
-  const caption = danger
-    ? 'ช่องที่ไม่มี .default() = undefined'
-    : highlight === 'messages'
-      ? 'ช่องที่ agent ต่อท้ายให้เอง'
-      : SHEET_CAPTION[step];
+  // The folder grows as channels are declared; the channels themselves never move.
+  const height = step === 'messages' ? 136 : 268;
 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 330"
+      viewBox="0 0 460 300"
       role="img"
       aria-label="แฟ้มออเดอร์ของ thread หนึ่งใบ มีช่อง messages กับช่องที่ stateSchema เพิ่มให้ พร้อมค่าของแต่ละช่อง"
       fontFamily="var(--rs-font)"
     >
-      <SketchRect seedKey="ss/drawer" x={14} y={10} w={432} h={38} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={230} y={29}>
-        ลิ้นชัก · state-demo-1
-      </T>
-
-      <SketchRect seedKey="ss/sheet" x={14} y={60} w={432} h={222} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={230} y={82}>
+      <SketchRect seedKey="os/folder" x={14} y={16} w={432} h={height} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={230} y={46}>
         แฟ้มออเดอร์
       </T>
 
       {CHANNELS.map((channel) => {
-        const declared = channel.mark === 'messages' || at('fields');
-        if (!declared) return null;
-        const value = sheetValue(channel, step, danger);
+        const value = sheetValue(channel.mark, step);
+        if (value === null) return null;
         const lit = highlight === channel.mark;
-        const missing = danger && channel.mark === 'userId';
-        const added = step === 'fields' && channel.mark !== 'messages' && !highlight;
-        const stroke = missing ? dangerColour : lit || added ? accent : INK;
+        const added = step === 'added' && channel.mark !== 'messages';
+        const written = step === 'sent';
+        const stroke = lit || added ? accent : INK;
         return (
           <g key={`ch-${channel.mark}`}>
             <SketchRect
-              seedKey={`ss/row/${channel.mark}`}
-              x={26}
-              y={channel.cy - 14}
-              w={408}
-              h={28}
+              seedKey={`os/row/${channel.mark}`}
+              x={32}
+              y={channel.cy - 16}
+              w={396}
+              h={32}
               rounded
               stroke={stroke}
-              strokeWidth={lit || missing ? 2.4 : added ? 1.8 : 1.2}
+              strokeWidth={lit ? 2.4 : added ? 1.8 : 1.2}
               fill={lit || added ? accent : undefined}
               fillOpacity={lit ? 0.14 : added ? 0.08 : undefined}
             />
-            <T x={40} y={channel.cy} anchor="start">
+            <T x={44} y={channel.cy} anchor="start">
               {channel.name}
             </T>
-            {value === null ? null : (
-              <T
-                x={420}
-                y={channel.cy}
-                anchor="end"
-                fill={missing ? dangerColour : step === 'defaults' && !lit ? MUTED : lit ? accent : INK}
-                weight={missing || (lit && step === 'sent') ? 600 : undefined}
-              >
-                {value}
-              </T>
-            )}
+            <T
+              x={416}
+              y={channel.cy}
+              anchor="end"
+              fill={lit || written ? accent : step === 'defaults' ? MUTED : INK}
+              weight={lit || written ? 600 : undefined}
+            >
+              {value}
+            </T>
           </g>
         );
       })}
-
-      <T x={230} y={310} fill={MUTED}>
-        {caption}
-      </T>
     </svg>
   );
 }
 
-/* ------------------------------------------------------------------ ToolRead */
+/* ------------------------------------------------------------------ ToolLane */
 
-export type ReadStep = 'tool' | 'param' | 'read' | 'back';
+export type ReadStep = 'gap' | 'param' | 'read' | 'back';
 export type ReadMark = 'param' | 'state' | 'string';
 
-const READ_STEPS: ReadStep[] = ['tool', 'param', 'read', 'back'];
+const READ_STEPS: ReadStep[] = ['gap', 'param', 'read', 'back'];
 
-export function ToolRead({
-  step,
-  highlight,
-  danger = false,
-}: {
-  step: ReadStep;
-  highlight?: ReadMark;
-  /** The tool that was declared no schema: the folder has one channel and the tool sends `{}`. */
-  danger?: boolean;
-}) {
+const LANE_ROWS = [
+  { name: 'messages', cy: 100 },
+  { name: 'userId', cy: 152 },
+  { name: 'plan', cy: 204 },
+  { name: 'conversationCount', cy: 256 },
+];
+
+/**
+ * The three players of topic 2. `gap` is the folder and the kitchen with no tool; `param` adds the
+ * tool and its runtime, `read` the arrow that reads the folder, `back` the string that reaches the
+ * kitchen. `danger` is the run with no schema declared: the folder has no `userId`, so the tool
+ * sends `{}`.
+ */
+export function ToolLane({ step, highlight, danger = false }: { step: ReadStep; highlight?: ReadMark; danger?: boolean }) {
   const accent = roleColour('accent');
   const dangerColour = roleColour('danger');
   const at = (wanted: ReadStep) => READ_STEPS.indexOf(step) >= READ_STEPS.indexOf(wanted);
   const lit = (mark: ReadMark) => highlight === mark;
+  const foldStroke = danger ? dangerColour : INK;
 
-  const rows = danger
-    ? [{ name: 'messages', value: '4 ใบ', cy: 110 }]
-    : [
-        { name: 'messages', value: '4 ใบ', cy: 110 },
-        { name: 'userId', value: 'u-42', cy: 146 },
-        { name: 'plan', value: 'pro', cy: 182 },
-        { name: 'conversationCount', value: '1', cy: 218 },
-      ];
+  const rows = danger ? LANE_ROWS.slice(0, 2) : LANE_ROWS;
 
   return (
     <svg
@@ -203,110 +164,121 @@ export function ToolRead({
       aria-label="แฟ้มออเดอร์ที่ tool อ่านผ่าน runtime.state แล้วส่งข้อความกลับเข้าครัว"
       fontFamily="var(--rs-font)"
     >
-      {/* The folder and its channels. */}
+      {/* The folder: the only thing the tool opens. */}
       <SketchRect
-        seedKey="tr/sheet"
+        seedKey="tl/folder"
         x={14}
-        y={40}
-        w={220}
-        h={danger ? 104 : 212}
+        y={24}
+        w={200}
+        h={danger ? 160 : 246}
         rounded
-        stroke={danger ? dangerColour : INK}
+        stroke={foldStroke}
         strokeWidth={danger ? 2.2 : 1.4}
       />
-      <T x={124} y={62} fill={danger ? dangerColour : INK}>
+      <T x={114} y={48} fill={foldStroke}>
         แฟ้มออเดอร์
       </T>
       {rows.map((row) => {
-        const stateLit = lit('state') && !danger && row.name === 'userId';
-        const stroke = stateLit ? accent : danger ? dangerColour : INK;
+        const read = lit('state') && !danger && row.name === 'userId';
+        const missing = danger && row.name === 'userId';
+        const stroke = missing ? dangerColour : read ? accent : INK;
         return (
-          <g key={`r-${row.name}`}>
+          <g key={`tl-${row.name}`}>
             <SketchRect
-              seedKey={`tr/row/${row.name}`}
+              seedKey={`tl/row/${row.name}`}
               x={24}
-              y={row.cy - 13}
-              w={200}
-              h={26}
+              y={row.cy - 16}
+              w={180}
+              h={32}
               rounded
               stroke={stroke}
-              strokeWidth={stateLit ? 2.4 : 1.2}
-              fill={stateLit ? accent : undefined}
-              fillOpacity={stateLit ? 0.14 : undefined}
+              strokeWidth={read || missing ? 2.4 : 1.2}
+              fill={read ? accent : missing ? dangerColour : undefined}
+              fillOpacity={read ? 0.14 : missing ? 0.1 : undefined}
             />
-            <T x={34} y={row.cy} anchor="start" fill={danger ? dangerColour : INK}>
+            <T x={34} y={row.cy} anchor="start" fill={missing ? dangerColour : read ? accent : INK} weight={read || missing ? 600 : undefined}>
               {row.name}
             </T>
-            <T x={214} y={row.cy} anchor="end" fill={stateLit ? accent : INK} weight={stateLit ? 600 : undefined}>
-              {row.value}
-            </T>
+            {missing ? (
+              <T x={196} y={row.cy} anchor="end" fill={dangerColour} weight={600}>
+                undefined
+              </T>
+            ) : null}
           </g>
         );
       })}
-      {danger ? <T x={124} y={166} fill={dangerColour}>{'userId = undefined'}</T> : null}
 
-      {/* The tool: the only thing that opens the folder. */}
-      <SketchRect
-        seedKey="tr/tool"
-        x={286}
-        y={40}
-        w={160}
-        h={116}
-        rounded
-        stroke={lit('param') ? accent : INK}
-        strokeWidth={lit('param') ? 2.4 : 1.4}
-      />
-      <T x={366} y={66}>tool</T>
-      <T x={366} y={92} mono>
-        read_user_state
+      {/* The kitchen: it never opens the folder. With no tool, the questions reach it directly. */}
+      <SketchRect seedKey="tl/kitchen" x={282} y={220} w={164} h={88} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={364} y={252}>
+        ครัว (LLM)
       </T>
-      <T x={366} y={126} fill={at('param') ? accent : MUTED} weight={lit('param') ? 600 : undefined}>
-        runtime
+      <T x={364} y={284} fill={danger ? dangerColour : lit('string') ? accent : MUTED} weight={danger || lit('string') ? 600 : undefined}>
+        {danger ? '{}' : at('back') ? 'string' : 'messages'}
       </T>
 
-      {/* The kitchen: it never sees the folder, only the string the tool returns. */}
-      {at('back') ? (
+      {/* No tool yet: the four messages the agent sends are all the kitchen gets. */}
+      {step === 'gap' && !danger ? (
+        <SketchArrow seedKey="tl/arrow-messages" x1={218} y1={100} x2={278} y2={244} stroke={MUTED} strokeWidth={1.6} />
+      ) : null}
+
+      {/* The tool: the second parameter is the runtime, which carries `state`. */}
+      {at('param') || danger ? (
         <>
-          <SketchRect seedKey="tr/kitchen" x={286} y={228} w={160} h={82} rounded stroke={INK} strokeWidth={1.4} />
-          <T x={366} y={254}>ครัว LLM</T>
-          <T x={366} y={284} fill={danger ? dangerColour : lit('string') ? accent : MUTED} weight={lit('string') ? 600 : undefined}>
-            {danger ? '{}' : 'string'}
+          <SketchRect
+            seedKey="tl/tool"
+            x={282}
+            y={40}
+            w={164}
+            h={110}
+            rounded
+            stroke={lit('param') ? accent : INK}
+            strokeWidth={lit('param') ? 2.4 : 1.4}
+          />
+          <T x={364} y={66}>
+            tool
+          </T>
+          <T x={364} y={92} mono>
+            read_user_state
+          </T>
+          <T x={364} y={118} fill={lit('param') ? accent : MUTED} weight={lit('param') ? 600 : undefined}>
+            runtime
           </T>
         </>
       ) : null}
 
-      {/* The folder → tool arrow: `runtime.state`. */}
-      {at('read') ? (
+      {/* Folder → tool: `runtime.state`. */}
+      {danger || at('read') ? (
         <>
           <SketchArrow
-            seedKey="tr/arrow-state"
-            x1={234}
-            y1={110}
-            x2={282}
-            y2={110}
+            seedKey="tl/arrow-state"
+            x1={208}
+            y1={100}
+            x2={278}
+            y2={100}
             stroke={danger ? dangerColour : lit('state') ? accent : INK}
-            strokeWidth={lit('state') || danger ? 2.2 : 1.4}
+            strokeWidth={danger || lit('state') ? 2.2 : 1.4}
           />
-          <T x={260} y={92} fill={danger ? dangerColour : INK}>
+          <T x={243} y={76} fill={danger ? dangerColour : lit('state') ? accent : INK} weight={lit('state') ? 600 : undefined}>
             state
           </T>
         </>
       ) : null}
 
-      {/* The tool → kitchen arrow: one string. */}
-      {at('back') ? (
+      {/* Tool → kitchen: one string. */}
+      {danger || at('back') ? (
         <>
           <SketchArrow
-            seedKey="tr/arrow-string"
-            x1={366}
-            y1={158}
-            x2={366}
-            y2={224}
+            seedKey="tl/arrow-string"
+            x1={364}
+            y1={154}
+            x2={364}
+            y2={216}
             stroke={danger ? dangerColour : lit('string') ? accent : INK}
-            strokeWidth={lit('string') || danger ? 2.2 : 1.4}
+            strokeWidth={danger || lit('string') ? 2.2 : 1.4}
           />
-          <T x={380} y={191} anchor="start" fill={danger ? dangerColour : lit('string') ? accent : INK} weight={lit('string') ? 600 : undefined}>
-            JSON
+          <T x={378} y={185} anchor="start" fill={danger ? dangerColour : lit('string') ? accent : INK} weight={lit('string') ? 600 : undefined}>
+            string
           </T>
         </>
       ) : null}
@@ -316,32 +288,30 @@ export function ToolRead({
 
 /* ------------------------------------------------------------------ ThreadDrawer */
 
-export type DrawerStep = 'drawer' | 'first' | 'second' | 'open' | 'count' | 'lost' | 'context';
+export type DrawerStep = 'save' | 'second' | 'open' | 'lost' | 'stuck';
 export type DrawerMark = 'threadid';
 
-const DRAWER_STEPS: DrawerStep[] = ['drawer', 'first', 'second', 'open', 'count', 'lost', 'context'];
+const DRAWER_STEPS: DrawerStep[] = ['save', 'second', 'open', 'lost', 'stuck'];
 
 const DRAWER_ROWS = [
-  { name: 'userId', cy: 220, value: 'u-42', start: 'guest' },
-  { name: 'plan', cy: 248, value: 'pro', start: 'free' },
-  { name: 'conversationCount', cy: 276, value: '1', start: '0' },
+  { name: 'userId', cy: 218, value: 'u-42' },
+  { name: 'plan', cy: 250, value: 'pro' },
+  { name: 'conversationCount', cy: 282, value: '1' },
 ];
 
-export function ThreadDrawer({
-  step,
-  highlight,
-}: {
-  step: DrawerStep;
-  /** The label the slide is about: the thread id on the drawer. */
-  highlight?: DrawerMark;
-}) {
+/**
+ * The drawer of thread ids. `step` writes the folder on round 1, keeps it for round 2, opens it
+ * with `getState`; `lost` leaves the dashed place where the drawer would be; `stuck` shows the
+ * count that never moves.
+ */
+export function ThreadDrawer({ step, highlight }: { step: DrawerStep; highlight?: DrawerMark }) {
   const accent = roleColour('accent');
   const dangerColour = roleColour('danger');
   const at = (wanted: DrawerStep) => DRAWER_STEPS.indexOf(step) >= DRAWER_STEPS.indexOf(wanted);
 
   const lost = step === 'lost';
-  const counted = step === 'count';
-  const written = at('first') && !lost;
+  const stuck = step === 'stuck';
+  const opened = at('open') && !lost && !stuck;
   const threadLit = highlight === 'threadid';
 
   return (
@@ -349,77 +319,57 @@ export function ThreadDrawer({
       className="rs-figure"
       viewBox="0 0 460 330"
       role="img"
-      aria-label="โค้ดเราเรียก agent สองรอบ ลิ้นชักของ thread เก็บแฟ้มออเดอร์ไว้ให้รอบที่สอง และการ์ด context ที่ต้องยื่นทุกครั้ง"
+      aria-label="โค้ดเราเรียก agent สองรอบ ลิ้นชักเก็บแฟ้มออเดอร์ของ thread_id ไว้ให้รอบที่สอง และ getState เปิดดูได้"
       fontFamily="var(--rs-font)"
     >
-      {/* Our code: the thing that calls `invoke`. */}
-      <SketchRect seedKey="td/code" x={14} y={16} w={236} h={58} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={132} y={45}>โค้ดเรา</T>
+      {/* Our code: the only thing that calls `invoke`. */}
+      <SketchRect seedKey="td/code" x={14} y={14} w={176} h={52} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={102} y={40}>
+        โค้ดเรา
+      </T>
 
-      {/* The concept card: handed over with every call, kept nowhere. */}
-      {at('context') ? (
-        <>
-          <SketchRect seedKey="td/context" x={270} y={16} w={176} h={58} rounded stroke={INK} strokeWidth={1.4} dashed />
-          <T x={358} y={36}>context</T>
-          <T x={358} y={60} fill={MUTED}>
-            ทุกครั้ง
-          </T>
-        </>
-      ) : null}
-
-      {/* Round 1 writes, round 2 only sends the message: both leave the same code box. */}
+      {/* Round 1 writes the folder; round 2 sends only the message. */}
       <SketchArrow
         seedKey="td/round1"
-        x1={84}
-        y1={78}
-        x2={84}
-        y2={124}
-        stroke={written ? accent : MUTED}
-        strokeWidth={written ? 2.2 : 1.4}
+        x1={56}
+        y1={68}
+        x2={56}
+        y2={lost ? 154 : 104}
+        stroke={lost ? dangerColour : accent}
+        strokeWidth={lost ? 2.2 : 2}
       />
-      <T x={96} y={101} anchor="start" fill={written ? accent : MUTED} size={16}>
+      <T x={68} y={86} anchor="start" fill={lost ? dangerColour : accent}>
         รอบ 1
       </T>
-      {at('second') || lost ? (
+      {at('second') && !lost ? (
         <>
-          <SketchArrow
-            seedKey="td/round2"
-            x1={168}
-            y1={78}
-            x2={168}
-            y2={124}
-            stroke={lost ? dangerColour : accent}
-            strokeWidth={2.2}
-            dashed={lost}
-          />
-          <T x={180} y={101} anchor="start" fill={lost ? dangerColour : accent} size={16}>
+          <SketchArrow seedKey="td/round2" x1={126} y1={68} x2={126} y2={104} stroke={accent} strokeWidth={2} />
+          <T x={138} y={86} anchor="start" fill={accent}>
             รอบ 2
           </T>
         </>
       ) : null}
 
-      {/* The drawer: one slot per thread id. Missing entirely in the mistake. */}
-      <SketchRect
-        seedKey="td/drawer"
-        x={14}
-        y={128}
-        w={432}
-        h={176}
-        rounded
-        stroke={lost ? dangerColour : INK}
-        strokeWidth={lost ? 2.2 : 1.4}
-        dashed={lost}
-      />
-      <T x={40} y={150} anchor="start" fill={lost ? dangerColour : INK}>
-        {lost ? 'ไม่มีลิ้นชัก' : 'ลิ้นชัก'}
-      </T>
-      {lost ? null : (
+      {lost ? (
+        // No checkpointer: the place is there, the folder is not.
         <>
+          <SketchRect seedKey="td/sheet" x={26} y={160} w={408} h={146} rounded stroke={dangerColour} strokeWidth={2} dashed />
+          <T x={230} y={233} fill={dangerColour}>
+            ไม่มีลิ้นชัก
+          </T>
+        </>
+      ) : (
+        <>
+          {/* The drawer: one slot per thread id. */}
+          <SketchRect seedKey="td/drawer" x={14} y={108} w={432} h={208} rounded stroke={INK} strokeWidth={1.4} />
+          <T x={30} y={133} anchor="start">
+            ลิ้นชัก
+          </T>
           <SketchRect
             seedKey="td/thread"
-            x={168}
-            y={132}
-            w={132}
+            x={150}
+            y={118}
+            w={150}
             h={30}
             rounded
             stroke={threadLit ? accent : INK}
@@ -427,47 +377,31 @@ export function ThreadDrawer({
             fill={threadLit ? accent : undefined}
             fillOpacity={threadLit ? 0.14 : undefined}
           />
-          <T x={234} y={147} fill={threadLit ? accent : INK} weight={threadLit ? 600 : undefined} mono>
+          <T x={225} y={133} fill={threadLit ? accent : INK} weight={threadLit ? 600 : undefined} mono>
             state-demo-1
           </T>
-          {at('open') ? (
+          {opened ? (
             <>
-              <SketchRect seedKey="td/getstate" x={310} y={132} w={100} h={30} rounded stroke={INK} strokeWidth={1.2} />
-              <T x={360} y={147} mono>
+              <SketchRect seedKey="td/getstate" x={320} y={118} w={116} h={30} rounded stroke={INK} strokeWidth={1.2} />
+              <T x={378} y={133} mono>
                 getState
               </T>
             </>
           ) : null}
-        </>
-      )}
 
-      {/* The folder in the drawer's slot; with no drawer, the next round starts from the defaults. */}
-      {lost ? (
-        <>
-          <T x={230} y={206} fill={dangerColour}>
-            รอบสองเริ่มจากค่าเริ่มต้น
-          </T>
-          <T x={230} y={244} fill={dangerColour} weight={600} mono>
-            guest · free · 0
-          </T>
-        </>
-      ) : (
-        <>
-          <SketchRect seedKey="td/sheet" x={26} y={172} w={408} h={120} rounded stroke={INK} strokeWidth={1.2} />
-          <T x={230} y={192} fill={MUTED}>
+          <SketchRect seedKey="td/sheet" x={26} y={160} w={408} h={146} rounded stroke={INK} strokeWidth={1.2} />
+          <T x={230} y={182} fill={MUTED}>
             แฟ้มออเดอร์
           </T>
           {DRAWER_ROWS.map((row) => {
-            const value = written ? row.value : '—';
-            const missed = counted && row.name === 'conversationCount';
-            const fill = missed ? dangerColour : written ? accent : MUTED;
+            const counted = stuck && row.name === 'conversationCount';
             return (
-              <g key={`d-${row.name}`}>
+              <g key={`td-${row.name}`}>
                 <T x={40} y={row.cy} anchor="start">
                   {row.name}
                 </T>
-                <T x={420} y={row.cy} anchor="end" fill={fill} weight={written || missed ? 600 : undefined}>
-                  {missed ? '1 → 1 → 1' : value}
+                <T x={420} y={row.cy} anchor="end" fill={counted ? dangerColour : accent} weight={600}>
+                  {counted ? '1 → 1 → 1' : row.value}
                 </T>
               </g>
             );

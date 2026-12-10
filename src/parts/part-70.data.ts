@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "document-loaders",
   "title": "โหลดเอกสารทั้งโฟลเดอร์เป็น chunk",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 31
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'load', section: 'อ่านรายชื่อไฟล์ในโฟลเดอร์', title: 'อ่านรายชื่อไฟล์ในโฟลเดอร์', components: ['readdirSync', 'filter', 'sort'] },
     { id: 'chunk', section: 'ตัดแต่ละไฟล์เป็น chunk', title: 'ตัดแต่ละไฟล์เป็น chunk', components: ['readFileSync', 'chunkText', 'flatMap'] },
-    { id: 'ids', section: 'นับ id ให้ทั้งกอง', title: 'นับ id ให้ทั้งกอง', components: ['id ต่อไฟล์', 'index', 'rowid'] },
+    { id: 'ids', section: 'นับ id ให้ทั้งกอง', title: 'นับ id ให้ทั้งกอง', components: ['index', 'id: index + 1', 'rowid'] },
   ],
 };
 

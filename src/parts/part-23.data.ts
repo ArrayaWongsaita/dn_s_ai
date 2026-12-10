@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "agent-summarization",
   "title": "ให้ agent สรุปความจำเก่า",
   "language": "th",
-  "slideCount": 32
+  "slideCount": 31
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'mw', section: 'summarizationMiddleware: ด่านย่อประวัติ', title: 'summarizationMiddleware: ด่านย่อประวัติ', components: ['middleware', 'model'] },
-    { id: 'knobs', section: 'trigger กับ keep: เมื่อไรย่อ เก็บกี่ใบ', title: 'trigger กับ keep', tagline: 'เมื่อไรย่อ เก็บกี่ใบ', components: ['trigger', 'keep'] },
-    { id: 'after', section: 'หลังย่อ: เหลืออะไร เสียอะไร', title: 'หลังย่อ: เหลืออะไร เสียอะไร', components: ['note', 'kept'] },
+    { id: 'mw', section: 'summarizationMiddleware: ด่านย่อประวัติ', title: 'summarizationMiddleware: ด่านย่อประวัติ', components: ['model', 'middleware: [...]'] },
+    { id: 'knobs', section: 'trigger กับ keep: เมื่อไรย่อ เก็บกี่ใบ', title: 'trigger กับ keep', tagline: 'เมื่อไรย่อ เก็บกี่ใบ', components: ['trigger', 'counter', 'keep'] },
+    { id: 'after', section: 'หลังย่อ: เหลืออะไร เสียอะไร', title: 'หลังย่อ: เหลืออะไร เสียอะไร', components: ['note', 'kept', 'lossy'] },
   ],
 };
 

@@ -8,7 +8,7 @@ export const meta: PartMeta = {
   "slug": "prompt-injection",
   "title": "prompt injection: คำสั่งที่แฝงมากับข้อมูล",
   "language": "th",
-  "slideCount": 43
+  "slideCount": 38
 };
 
 export const topics: Topics = {
@@ -17,13 +17,13 @@ export const topics: Topics = {
       id: 'inject',
       section: 'คำสั่งที่มาในข้อมูล',
       title: 'คำสั่งที่มาในข้อมูล',
-      components: ['ข้อมูลจากข้างนอก', 'คำสั่งที่แฝง', 'ใบเบิก'],
+      components: ['ข้อมูลจากข้างนอก', 'บรรทัดที่ซ่อน', 'ใบเบิก'],
     },
     {
       id: 'prompt',
       section: 'system prompt: ชั้นที่ 1',
       title: 'system prompt: ชั้นที่ 1',
-      components: ['systemPrompt', 'กฎเฉพาะ tool'],
+      components: ['systemPrompt', 'กฎสองข้อ'],
     },
     {
       id: 'gate',

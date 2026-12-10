@@ -1,6 +1,6 @@
-// Part 81's drawings: the RAG loop with an unanswered citation, the numbered cards
-// and the answer slip, the taster (นักชิม) checking each claim against the cards, and
-// the answer key compared with the pile the search pulled.
+// Part 81's drawings: the RAG loop with an answer that cites nothing, the numbered
+// cards beside the answer slip, the taster (นักชิม) checking each claim against the
+// cards, and the answer key compared with the pile the search pulled.
 // Every number here is one the lesson or this Part's own scripts really printed
 // (2026-12-04, 7 cards in `demoChunks`, question "ลาพักร้อนได้กี่วัน").
 import type { ReactNode } from 'react';
@@ -36,129 +36,120 @@ function T(props: {
   );
 }
 
-/** The opening bridge: the RAG loop the learner already knows, with a "?" on the answer. */
-export function VerifyLoop() {
+function Svg({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="ลูป RAG: คำถาม → ค้นการ์ด → context [1] [2] → คำตอบ ที่ยังไม่รู้ว่าอ้างใบไหน"
-      fontFamily="var(--rs-font)"
-    >
-      <SketchRect seedKey="vl/q" x={30} y={50} w={160} h={64} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={110} y={72} weight={600}>
-        คำถาม
-      </T>
-      <T x={110} y={96} size={16} fill={MUTED}>
-        ลาพักร้อน?
-      </T>
-
-      <SketchRect seedKey="vl/search" x={270} y={50} w={160} h={64} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={350} y={72} weight={600}>
-        ค้นการ์ด
-      </T>
-      <T x={350} y={96} size={16} fill={MUTED}>
-        k = 2
-      </T>
-
-      <SketchRect seedKey="vl/context" x={270} y={216} w={160} h={64} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={350} y={238} weight={600}>
-        context
-      </T>
-      <T x={350} y={262} size={16} fill={MUTED}>
-        [1] [2]
-      </T>
-
-      <SketchRect seedKey="vl/answer" x={30} y={216} w={160} h={64} rounded stroke={INK} strokeWidth={1.6} />
-      <T x={110} y={238} weight={600}>
-        คำตอบ
-      </T>
-      <T x={110} y={262} size={16} fill={MUTED}>
-        10 วัน [1]
-      </T>
-
-      <SketchArrow seedKey="vl/a1" x1={192} y1={82} x2={266} y2={82} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="vl/a2" x1={350} y1={116} x2={350} y2={212} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="vl/a3" x1={266} y1={248} x2={192} y2={248} stroke={INK} strokeWidth={1.6} />
-      <SketchArrow seedKey="vl/a4" x1={110} y1={212} x2={110} y2={118} stroke={INK} strokeWidth={1.6} dashed />
-
-      <SketchEllipse seedKey="vl/qmark" cx={225} cy={286} w={44} h={40} stroke={roleColour('danger')} strokeWidth={2} />
-      <T x={225} y={286} size={24} weight={700} fill={roleColour('danger')}>
-        ?
-      </T>
-      <T x={225} y={316} size={16} fill={roleColour('danger')}>
-        อ้างใบไหน?
-      </T>
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
     </svg>
   );
 }
 
-export type CiteStep = 'base' | 'numbered' | 'prompt' | 'check' | 'wrong';
-export type CiteMark = 'marker' | 'position' | 'prompt' | 'regex';
+/** The opening bridge: the RAG chain the learner already knows, with an answer that cites nothing. */
+export function VerifyLoop() {
+  const danger = roleColour('danger');
+  const steps = [
+    { key: 'q', y: 10, title: 'คำถาม', sub: 'ลาพักร้อนได้กี่วัน' },
+    { key: 'search', y: 90, title: 'ค้นการ์ด', sub: 'k = 2' },
+    { key: 'context', y: 170, title: 'context', sub: '[1] [2]' },
+    { key: 'answer', y: 250, title: 'คำตอบ', sub: '10 วัน' },
+  ];
+  return (
+    <Svg label="ลูป RAG: คำถาม → ค้นการ์ด k = 2 → context [1] [2] → คำตอบ 10 วัน ที่ยังไม่บอกว่าอ้างการ์ดใบไหน">
+      {steps.map((step) => (
+        <g key={step.key}>
+          <SketchRect seedKey={`vl/${step.key}`} x={60} y={step.y} w={240} h={56} rounded stroke={INK} strokeWidth={1.6} />
+          <T x={180} y={step.y + 18} weight={600}>
+            {step.title}
+          </T>
+          <T x={180} y={step.y + 42} fill={MUTED}>
+            {step.sub}
+          </T>
+        </g>
+      ))}
+      {[68, 148, 228].map((y, index) => (
+        <SketchArrow key={index} seedKey={`vl/a/${index}`} x1={180} y1={y} x2={180} y2={y + 18} stroke={INK} strokeWidth={1.6} />
+      ))}
 
-/** The answer slip and the two cards, with the number being the slot in the pile. */
+      <SketchArrow seedKey="vl/ask" x1={302} y1={278} x2={356} y2={278} stroke={danger} strokeWidth={1.8} dashed />
+      <SketchEllipse seedKey="vl/qmark" cx={380} cy={278} w={44} h={42} stroke={danger} strokeWidth={2} />
+      <T x={380} y={278} size={24} weight={700} fill={danger}>
+        ?
+      </T>
+      <T x={380} y={242} fill={danger} weight={600}>
+        อ้างใบไหน?
+      </T>
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ CiteDesk */
+
+export type CiteStep = 'base' | 'numbered' | 'request' | 'check' | 'wrong';
+export type CiteMark = 'number' | 'id' | 'prompt' | 'regex';
+
+/**
+ * The two cards and the answer slip. `base` has no numbers; `numbered` adds the slot
+ * number and the card id; `request` adds the instruction; `check` adds the regex;
+ * `wrong` puts [1] on the 10-day sentence that card 7 does not support.
+ */
 export function CiteDesk({ step, highlight }: { step: CiteStep; highlight?: CiteMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const ok = roleColour('success');
-  const lifted = step === 'numbered' || step === 'prompt' || step === 'check' || step === 'wrong';
-  const prompt = step === 'prompt' || step === 'wrong';
+  const numbered = step !== 'base';
+  const prompt = step === 'request' || step === 'check' || step === 'wrong';
   const regex = step === 'check' || step === 'wrong';
   const wrong = step === 'wrong';
   const lit = (mark: CiteMark) => highlight === mark;
 
+  const cards = [
+    { n: '1', id: '7', age: 'ครบปี', days: '15 วัน', y: 44 },
+    { n: '2', id: '1', age: 'ใหม่', days: '10 วัน', y: 152 },
+  ];
+
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="การ์ด [1] id=7 กับ [2] id=1 และใบคำตอบที่เขียน [1] [2] ท้ายประโยค"
-      fontFamily="var(--rs-font)"
-    >
-      <T x={104} y={44} weight={600}>
+    <Svg label="การ์ด [1] id=7 บอก 15 วัน กับ [2] id=1 บอก 10 วัน และใบคำตอบที่เขียน [1] [2] ท้ายประโยค">
+      <T x={100} y={28} weight={600}>
         การ์ดที่แนบไป
       </T>
 
-      {[
-        { n: '1', id: '7', text: 'ครบปี 15 วัน', y: 64, mark: true },
-        { n: '2', id: '1', text: 'ใหม่ 10 วัน', y: 174, mark: false },
-      ].map((card) => {
-        const marked = lit('marker') && card.mark;
-        const position = lit('position') && card.mark;
-        const bad = wrong && card.mark;
-        const stroke = bad ? danger : marked || position ? accent : INK;
+      {cards.map((card) => {
+        const bad = wrong && card.n === '1';
+        const litNumber = lit('number') && numbered;
+        const litId = lit('id') && numbered;
+        const litCard = litNumber || litId;
+        const stroke = bad ? danger : litCard ? accent : INK;
         return (
           <g key={card.n}>
             <SketchRect
               seedKey={`cd/card/${card.n}`}
-              x={14}
+              x={12}
               y={card.y}
-              w={180}
-              h={88}
+              w={176}
+              h={92}
               rounded
               stroke={stroke}
-              strokeWidth={bad || marked || position ? 2.6 : 1.5}
-              fill={marked || position ? accent : bad ? danger : undefined}
-              fillOpacity={marked || position ? 0.14 : bad ? 0.1 : undefined}
+              strokeWidth={bad || litCard ? 2.6 : 1.5}
+              fill={litNumber ? accent : bad ? danger : undefined}
+              fillOpacity={litNumber ? 0.14 : bad ? 0.1 : undefined}
             />
-            <T x={30} y={card.y + 22} mono weight={700} fill={bad ? danger : INK}>
-              [{card.n}]
-            </T>
-            <T x={104} y={card.y + 22} weight={600} fill={bad ? danger : INK}>
-              {bad ? '15 วัน' : 'การ์ด'}
-            </T>
-            <T x={104} y={card.y + 53} size={16}>
-              {card.text}
-            </T>
-            {lifted ? (
-              <T x={164} y={card.y + 22} mono size={16} fill={MUTED}>
-                id={card.id}
-              </T>
+            {numbered ? (
+              <>
+                <T x={28} y={card.y + 24} mono weight={700} fill={bad ? danger : litNumber ? accent : INK}>
+                  [{card.n}]
+                </T>
+                <T x={146} y={card.y + 24} mono size={16} fill={litId ? accent : MUTED}>
+                  id={card.id}
+                </T>
+              </>
             ) : null}
-            {bad ? (
-              <SketchEllipse seedKey="cd/bad-ring" cx={30} cy={card.y + 22} w={38} h={34} stroke={danger} strokeWidth={2} />
-            ) : null}
+            <T x={100} y={card.y + 38} fill={bad ? danger : MUTED}>
+              {card.age}
+            </T>
+            <T x={100} y={card.y + 64} weight={600} fill={bad ? danger : INK}>
+              {card.days}
+            </T>
+            {bad ? <SketchEllipse seedKey="cd/bad-ring" cx={40} cy={card.y + 24} w={40} h={34} stroke={danger} strokeWidth={2} /> : null}
           </g>
         );
       })}
@@ -167,223 +158,216 @@ export function CiteDesk({ step, highlight }: { step: CiteStep; highlight?: Cite
         <>
           <SketchRect
             seedKey="cd/prompt"
-            x={222}
-            y={14}
-            w={224}
-            h={40}
+            x={212}
+            y={10}
+            w={236}
+            h={42}
             rounded
-            stroke={lit('prompt') || wrong ? accent : INK}
-            strokeWidth={lit('prompt') || wrong ? 2.4 : 1.3}
+            stroke={lit('prompt') ? accent : INK}
+            strokeWidth={lit('prompt') ? 2.4 : 1.3}
             fill={lit('prompt') ? accent : undefined}
             fillOpacity={lit('prompt') ? 0.14 : undefined}
           />
-          <T x={334} y={34} size={16}>
-            ขอ [1] [2] ท้ายประโยค
+          <T x={330} y={31} fill={lit('prompt') ? accent : INK}>
+            ขอ [1], [2] ท้ายประโยค
           </T>
         </>
       ) : null}
 
       <SketchRect
         seedKey="cd/answer"
-        x={222}
-        y={72}
-        w={224}
-        h={148}
+        x={212}
+        y={64}
+        w={236}
+        h={156}
         rounded
         stroke={wrong ? danger : INK}
         strokeWidth={wrong ? 2.4 : 1.4}
       />
-      <T x={334} y={92} weight={600}>
+      <T x={330} y={86} weight={600}>
         คำตอบ
       </T>
-      <T x={334} y={128} size={16} fill={wrong ? danger : lit('marker') ? accent : INK}>
-        {wrong ? 'ใหม่ 10 วัน [1]' : 'ใหม่ 10 วัน [2]'}
+      <T x={330} y={118} fill={wrong ? danger : INK}>
+        พนักงานใหม่ 10 วัน{numbered ? (wrong ? ' [1]' : ' [2]') : ''}
       </T>
-      <T x={334} y={164} size={16} fill={lit('marker') ? accent : INK}>
-        ครบปี 15 วัน [1]
+      <T x={330} y={148} fill={INK}>
+        ครบปี 15 วัน{numbered ? ' [1]' : ''}
       </T>
-      <T x={334} y={198} size={16} fill={MUTED}>
-        อ้างตามช่องในกอง
-      </T>
+      {numbered ? (
+        <T x={330} y={186} fill={MUTED}>
+          อ้างตามช่องในกอง
+        </T>
+      ) : null}
 
       {regex ? (
         <>
           <SketchRect
             seedKey="cd/regex"
-            x={222}
-            y={238}
-            w={224}
-            h={62}
+            x={212}
+            y={236}
+            w={236}
+            h={64}
             rounded
             stroke={lit('regex') || wrong ? accent : INK}
             strokeWidth={lit('regex') || wrong ? 2.4 : 1.3}
             fill={lit('regex') ? accent : undefined}
             fillOpacity={lit('regex') ? 0.14 : undefined}
           />
-          <T x={238} y={258} anchor="start" mono size={16}>
+          <T x={226} y={259} anchor="start" mono>
             /\[[12]\]/
           </T>
-          <T x={238} y={282} anchor="start" size={16} fill={wrong ? danger : ok} weight={600}>
+          <T x={226} y={284} anchor="start" size={16} fill={wrong ? danger : ok} weight={600}>
             → {wrong ? 'true (ยังผ่าน)' : 'true'}
           </T>
         </>
       ) : null}
 
-      {wrong ? (
-        <SketchArrow seedKey="cd/wrong-arrow" x1={222} y1={128} x2={198} y2={108} stroke={danger} strokeWidth={2.2} />
-      ) : null}
-    </svg>
+      {wrong ? <SketchArrow seedKey="cd/wrong-arrow" x1={212} y1={118} x2={190} y2={100} stroke={danger} strokeWidth={2.2} /> : null}
+    </Svg>
   );
 }
 
-export type JudgeStep = 'base' | 'schema' | 'score' | 'stale';
+/* ----------------------------------------------------------------- JudgeDesk */
 
-/** The taster compares each claim with the cards; a stale card makes a wrong claim pass. */
-export function JudgeDesk({ step, highlight }: { step: JudgeStep; highlight?: 'claims' | 'fields' | 'score' }) {
+export type JudgeStep = 'base' | 'verdict' | 'score' | 'stale';
+
+/**
+ * The taster reads the two cards and the answer, then fills the verdict tray.
+ * `base` shows the real answer 10/15 with both claims supported; `verdict` adds
+ * faithful true / score 1; `score` has a 20-day claim the real card does not support;
+ * `stale` gives a stale card that says 20 days, so the same claim passes.
+ */
+export function JudgeDesk({ step, highlight }: { step: JudgeStep; highlight?: 'claims' | 'score' }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const ok = roleColour('success');
   const stale = step === 'stale';
-  const schema = step === 'schema' || step === 'score' || stale;
-  const score = step === 'score' || stale;
-  const lit = (mark: 'claims' | 'fields' | 'score') => highlight === mark;
+  const tray = step !== 'base';
+  const lit = (mark: 'claims' | 'score') => highlight === mark;
+  const claims = [
+    { n: '2', text: '10 วัน', y: 136, ok: true },
+    { n: '1', text: step === 'score' || stale ? '20 วัน' : '15 วัน', y: 168, ok: stale || step === 'base' || step === 'verdict' },
+  ];
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="นักชิมอ่านสอง claim เทียบกับการ์ด [1] 15 วัน และ [2] 10 วัน แล้วให้ faithful กับ score"
-      fontFamily="var(--rs-font)"
+    <Svg
+      label={
+        stale
+          ? 'นักชิมอ่านการ์ด [1] 20 วัน (การ์ดผิด) กับ [2] 10 วัน และคำตอบ แล้วกรอกถาด faithful true, score 1'
+          : step === 'base'
+            ? 'นักชิมอ่านการ์ด [1] 15 วัน กับ [2] 10 วัน และคำตอบ 10 วัน [2], 15 วัน [1]'
+            : 'นักชิมอ่านการ์ด [1] 15 วัน กับ [2] 10 วัน และคำตอบ แล้วกรอกถาด faithful, score, reason'
+      }
     >
-      <SketchRect seedKey="jd/judge" x={160} y={10} w={150} h={34} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={235} y={27} weight={600}>
+      <SketchRect seedKey="jd/judge" x={140} y={8} w={180} h={40} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={230} y={28} weight={600}>
         นักชิม
       </T>
+      <SketchArrow seedKey="jd/read-cards" x1={170} y1={48} x2={78} y2={80} stroke={INK} strokeWidth={1.5} />
+      <SketchArrow seedKey="jd/read-answer" x1={230} y1={48} x2={230} y2={80} stroke={INK} strokeWidth={1.5} />
 
-      <T x={82} y={64} weight={600}>
+      <T x={78} y={40} weight={600}>
         กองที่แนบไป
       </T>
-      {[
-        { n: '1', text: '15 วัน', y: 82, h: 88, good: true },
-        { n: '2', text: '10 วัน', y: 176, h: 72, good: false },
-      ].map((card) => {
-        const bad = stale && card.n === '1';
-        return (
-          <g key={card.n}>
-            <SketchRect
-              seedKey={`jd/card/${card.n}`}
-              x={12}
-              y={card.y}
-              w={140}
-              h={card.h}
-              rounded
-              stroke={bad ? danger : INK}
-              strokeWidth={bad ? 2.4 : 1.4}
-              fill={bad ? danger : undefined}
-              fillOpacity={bad ? 0.1 : undefined}
-            />
-            <T x={30} y={card.y + 22} mono weight={700} fill={bad ? danger : INK}>
-              [{card.n}]
-            </T>
-            <T x={82} y={card.y + 50} size={16} fill={bad ? danger : INK}>
-              {bad ? '20 วัน' : card.text}
-            </T>
-            {bad ? (
-              <T x={82} y={card.y + 76} size={16} fill={danger}>
-                การ์ดเก่า/ผิด
-              </T>
-            ) : null}
-          </g>
-        );
-      })}
+      <SketchRect seedKey="jd/card/1" x={10} y={84} w={136} h={92} rounded stroke={stale ? danger : INK} strokeWidth={stale ? 2.4 : 1.4} fill={stale ? danger : undefined} fillOpacity={stale ? 0.1 : undefined} />
+      <T x={24} y={108} mono weight={700} fill={stale ? danger : INK}>
+        [1]
+      </T>
+      <T x={78} y={138} fill={stale ? danger : INK}>
+        {stale ? '20 วัน' : '15 วัน'}
+      </T>
+      {stale ? (
+        <T x={78} y={164} size={16} fill={danger}>
+          การ์ดผิด
+        </T>
+      ) : null}
+
+      <SketchRect seedKey="jd/card/2" x={10} y={184} w={136} h={72} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={24} y={208} mono weight={700}>
+        [2]
+      </T>
+      <T x={78} y={236}>
+        10 วัน
+      </T>
 
       <SketchRect
         seedKey="jd/answer"
-        x={164}
-        y={64}
-        w={154}
-        h={184}
+        x={152}
+        y={84}
+        w={134}
+        h={176}
         rounded
-        stroke={lit('claims') ? accent : stale ? danger : INK}
-        strokeWidth={lit('claims') ? 2.4 : stale ? 2 : 1.4}
+        stroke={lit('claims') ? accent : INK}
+        strokeWidth={lit('claims') ? 2.4 : 1.4}
       />
-      <T x={241} y={84} weight={600}>
+      <T x={219} y={104} weight={600}>
         คำตอบ
       </T>
-      <T x={241} y={120} size={16}>
-        10 วัน [2]
-      </T>
-      <T x={241} y={152} size={16} fill={stale ? INK : danger}>
-        {stale ? '20 วัน [1]' : '20 วัน [1]'}
-      </T>
-      <T x={241} y={186} size={16} fill={MUTED}>
+      {claims.map((claim) => (
+        <g key={claim.n}>
+          <T x={219} y={claim.y} fill={claim.ok ? INK : danger}>
+            {claim.text} [{claim.n}]
+          </T>
+          <T x={272} y={claim.y} size={18} weight={700} fill={claim.ok ? ok : danger}>
+            {claim.ok ? '✓' : '✗'}
+          </T>
+        </g>
+      ))}
+      <T x={219} y={206} fill={MUTED}>
         ทุกข้อมีในกอง?
       </T>
-      <T x={320} y={120} size={18} weight={700} fill={ok}>
-        ✓
-      </T>
-      <T x={320} y={152} size={18} weight={700} fill={stale ? ok : danger}>
-        {stale ? '✓' : '✗'}
-      </T>
 
-      {schema ? (
+      {tray ? (
         <>
-          <SketchRect
-            seedKey="jd/tray"
-            x={342}
-            y={64}
-            w={104}
-            h={150}
-            rounded
-            stroke={lit('fields') ? accent : INK}
-            strokeWidth={lit('fields') ? 2.6 : 1.4}
-            fill={lit('fields') ? accent : undefined}
-            fillOpacity={lit('fields') ? 0.12 : undefined}
-          />
-          <T x={394} y={46} size={16} weight={600}>
+          <T x={372} y={66} weight={600}>
             ถาดคำตัดสิน
           </T>
-          {['faithful', 'score', 'reason'].map((field, index) => (
-            <g key={field}>
-              <SketchRect seedKey={`jd/field/${field}`} x={350} y={76 + index * 44} w={88} h={32} rounded stroke={INK} strokeWidth={1.1} />
-              <T x={394} y={92 + index * 44} mono size={16}>
-                {field}
-              </T>
-            </g>
-          ))}
-        </>
-      ) : null}
-
-      {score ? (
-        <>
           <SketchRect
-            seedKey="jd/score"
-            x={164}
-            y={260}
-            w={154}
-            h={50}
+            seedKey="jd/tray"
+            x={296}
+            y={84}
+            w={152}
+            h={176}
             rounded
             stroke={lit('score') ? accent : INK}
-            strokeWidth={lit('score') ? 2.4 : 1.3}
+            strokeWidth={lit('score') ? 2.6 : 1.4}
+            fill={lit('score') ? accent : undefined}
+            fillOpacity={lit('score') ? 0.12 : undefined}
           />
-          <T x={241} y={278} size={16} fill={stale ? ok : danger} weight={600}>
-            faithful: {stale ? 'true' : 'false'}
+          <T x={372} y={104} size={16} fill={MUTED}>
+            faithful
           </T>
-          <T x={241} y={298} size={16} fill={stale ? ok : danger}>
-            score: {stale ? '1' : '0.3'}
+          <T x={372} y={128} mono weight={700} fill={stale || step === 'verdict' ? ok : danger}>
+            {stale || step === 'verdict' ? 'true' : 'false'}
+          </T>
+          <T x={372} y={152} size={16} fill={MUTED}>
+            score
+          </T>
+          <T x={372} y={176} mono weight={700} fill={stale || step === 'verdict' ? ok : danger}>
+            {stale || step === 'verdict' ? '1' : '0.3'}
+          </T>
+          <T x={372} y={200} size={16} fill={MUTED}>
+            reason
+          </T>
+          <T x={372} y={224} size={16} fill={stale || step === 'verdict' ? ok : danger}>
+            {stale || step === 'verdict' ? 'ครบทุกข้อ' : '20 วันไม่มีในกอง'}
           </T>
         </>
       ) : null}
-
-    </svg>
+    </Svg>
   );
 }
 
-export type PrecisionStep = 'base' | 'key' | 'retrieved' | 'divide' | 'wrong';
-export type PrecisionMark = 'sets' | 'card7' | 'ids';
+/* --------------------------------------------------------------- PrecisionDesk */
 
-/** The answer key and the pile: two of the three cards on the tray are on the key. */
+export type PrecisionStep = 'base' | 'wrong';
+export type PrecisionMark = 'sets' | 'key' | 'retrieved' | 'divide';
+
+/**
+ * The answer key {1, 7} beside the pile the search pulled. `base` is the real k = 2
+ * run ([7, 1], 2/2 = 1.00); `wrong` is k = 3 ([7, 1, 2], 2/3 = 0.67) with the wrong
+ * divisor 2 printed in red.
+ */
 export function PrecisionDesk({ step, highlight }: { step: PrecisionStep; highlight?: PrecisionMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
@@ -392,164 +376,116 @@ export function PrecisionDesk({ step, highlight }: { step: PrecisionStep; highli
   const lit = (mark: PrecisionMark) => highlight === mark;
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="ใบเฉลยมีการ์ด 1 กับ 7 และกองที่หยิบมา 3 ใบคือ 7 1 2 จึงได้ 2 ส่วน 3"
-      fontFamily="var(--rs-font)"
+    <Svg
+      label={
+        wrong
+          ? 'ใบเฉลยมี relevantIds การ์ด 1 กับ 7 และกองที่หยิบมี 7, 1, 2 จึงได้ 2 ใน 3 แต่ตัวหารผิดได้ 2 ใน 2'
+          : 'ใบเฉลยมี relevantIds การ์ด 1 กับ 7 และกองที่หยิบมี 7, 1 จึงได้ 2 ใน 2'
+      }
     >
-      <SketchRect
-        seedKey="pd/key"
-        x={12}
-        y={62}
-        w={132}
-        h={186}
-        rounded
-        stroke={lit('sets') || lit('card7') ? accent : INK}
-        strokeWidth={lit('sets') || lit('card7') ? 2.4 : 1.4}
-        fill={lit('sets') ? accent : undefined}
-        fillOpacity={lit('sets') ? 0.1 : undefined}
-      />
-      <T x={78} y={44} weight={600}>
+      <T x={74} y={42} weight={600}>
         ใบเฉลย
       </T>
-      <T x={78} y={84} size={16} fill={MUTED}>
+      <SketchRect
+        seedKey="pd/key"
+        x={8}
+        y={64}
+        w={132}
+        h={196}
+        rounded
+        stroke={lit('sets') || lit('key') ? accent : INK}
+        strokeWidth={lit('sets') || lit('key') ? 2.4 : 1.4}
+        fill={lit('sets') || lit('key') ? accent : undefined}
+        fillOpacity={lit('sets') ? 0.1 : undefined}
+      />
+      <T x={74} y={82} size={16} fill={MUTED}>
         relevantIds
       </T>
       {[
-        { id: '1', y: 118, mark: false },
-        { id: '7', y: 168, mark: true },
-      ].map((row) => {
-        const litRow = lit('card7') && row.mark;
-        return (
-          <g key={row.id}>
-            <SketchRect
-              seedKey={`pd/key/${row.id}`}
-              x={26}
-              y={row.y - 18}
-              w={104}
-              h={34}
-              rounded
-              stroke={litRow ? accent : INK}
-              strokeWidth={litRow ? 2.2 : 1.1}
-              fill={litRow ? accent : undefined}
-              fillOpacity={litRow ? 0.16 : undefined}
-            />
-            <T x={78} y={row.y} size={16}>
-              การ์ด {row.id}
-            </T>
-            <T x={116} y={row.y} size={16} fill={ok} weight={700}>
-              ✓
-            </T>
-          </g>
-        );
-      })}
-      <T x={78} y={226} size={16} fill={MUTED}>
-        2 ใบที่ตอบได้
-      </T>
-
-      <SketchRect
-        seedKey="pd/pile"
-        x={160}
-        y={62}
-        w={150}
-        h={186}
-        rounded
-        stroke={lit('sets') || lit('ids') ? accent : INK}
-        strokeWidth={lit('sets') || lit('ids') ? 2.4 : 1.4}
-        fill={lit('sets') ? accent : undefined}
-        fillOpacity={lit('sets') ? 0.1 : undefined}
-      />
-      <T x={235} y={44} weight={600}>
-        กองที่หยิบมา
-      </T>
-      <T x={235} y={84} size={16} fill={MUTED}>
-        retrievedIds
-      </T>
-      {[
-        { id: '7', y: 118, good: true },
-        { id: '1', y: 158, good: true },
-        { id: '2', y: 198, good: false },
+        { id: '1', text: '10 วัน', y: 118 },
+        { id: '7', text: '15 วัน', y: 174 },
       ].map((row) => (
-        <g key={`pile-${row.id}`}>
-          <T x={192} y={row.y} size={16} mono>
-            {row.id}
-          </T>
-          <T x={264} y={row.y} size={16} fill={row.good ? ok : danger} weight={700}>
-            {row.good ? '✓' : '✗'}
+        <g key={row.id}>
+          <SketchRect seedKey={`pd/key/${row.id}`} x={20} y={row.y - 22} w={108} h={44} rounded stroke={INK} strokeWidth={1.1} />
+          <T x={74} y={row.y}>
+            [{row.id}] {row.text}
           </T>
         </g>
       ))}
-      <T x={235} y={232} size={16} fill={MUTED}>
-        k = 3
+      <T x={74} y={224} size={16} fill={MUTED}>
+        2 ใบที่ตอบได้
+      </T>
+
+      <T x={224} y={42} weight={600}>
+        กองที่หยิบ
+      </T>
+      <SketchRect
+        seedKey="pd/pile"
+        x={152}
+        y={64}
+        w={144}
+        h={196}
+        rounded
+        stroke={lit('sets') || lit('retrieved') ? accent : INK}
+        strokeWidth={lit('sets') || lit('retrieved') ? 2.4 : 1.4}
+        fill={lit('sets') || lit('retrieved') ? accent : undefined}
+        fillOpacity={lit('sets') ? 0.1 : undefined}
+      />
+      <T x={224} y={82} size={16} fill={MUTED}>
+        retrievedIds
+      </T>
+      {[
+        { id: '7', text: '15 วัน', y: 118, ok: true },
+        { id: '1', text: '10 วัน', y: 158, ok: true },
+        ...(wrong ? [{ id: '2', text: 'ใบอื่น', y: 198, ok: false }] : []),
+      ].map((row) => (
+        <g key={row.id}>
+          <T x={200} y={row.y}>
+            [{row.id}] {row.text}
+          </T>
+          <T x={270} y={row.y} size={18} weight={700} fill={row.ok ? ok : danger}>
+            {row.ok ? '✓' : '✗'}
+          </T>
+        </g>
+      ))}
+      <T x={224} y={236} size={16} fill={MUTED}>
+        k = {wrong ? 3 : 2}
       </T>
 
       <SketchRect
         seedKey="pd/frac"
-        x={328}
-        y={98}
-        w={118}
-        h={104}
+        x={308}
+        y={70}
+        w={144}
+        h={112}
         rounded
-        stroke={step === 'divide' ? accent : wrong ? danger : INK}
-        strokeWidth={step === 'divide' ? 2.4 : wrong ? 2.4 : 1.4}
+        stroke={lit('divide') ? accent : INK}
+        strokeWidth={lit('divide') ? 2.4 : 1.4}
       />
-      <T x={387} y={120} size={16} weight={600}>
+      <T x={380} y={92} size={16} fill={MUTED}>
         ใบที่ตรง
       </T>
-      <T x={387} y={146} size={22} weight={700} fill={wrong ? danger : INK}>
-        {wrong ? '2 / 2' : '2 / 3'}
+      <T x={380} y={126} size={22} weight={700}>
+        {wrong ? '2 / 3' : '2 / 2'}
       </T>
-      <T x={387} y={176} size={18} weight={700} fill={wrong ? danger : ok}>
-        {wrong ? '= 1.00' : '= 0.67'}
+      <T x={380} y={158} size={18} weight={700} fill={ok}>
+        = {wrong ? '0.67' : '1.00'}
       </T>
-      <T x={387} y={222} size={16} fill={wrong ? danger : MUTED}>
-        {wrong ? 'ตัวหารผิด: 2' : '÷ ใบที่หยิบ'}
-      </T>
-      {wrong ? (
-        <T x={387} y={246} size={16} fill={danger}>
-          ควรหารด้วย 3
-        </T>
-      ) : null}
-    </svg>
-  );
-}
 
-/** Steps stacked top to bottom (a row of three is too small on a phone). */
-export function Stack({ steps, highlight, mono = false }: { steps: string[]; highlight?: number; mono?: boolean }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 24;
-  const H = 24 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 12 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={index}>
-            <SketchRect
-              seedKey={`st81/${index}`}
-              x={40}
-              y={y}
-              w={W - 80}
-              h={BOX}
-              rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.8 : 1.6}
-              fill={lit ? accent : undefined}
-            />
-            <T x={W / 2} y={y + BOX / 2} mono={mono} weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`st81/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
+      {wrong ? (
+        <>
+          <SketchRect seedKey="pd/wrong" x={308} y={194} w={144} h={78} rounded stroke={danger} strokeWidth={2} fill={danger} fillOpacity={0.08} />
+          <T x={380} y={214} size={16} fill={danger} weight={600}>
+            ตัวหารผิด
+          </T>
+          <T x={380} y={240} size={18} weight={700} fill={danger}>
+            2 / 2 = 1.00
+          </T>
+          <T x={380} y={262} size={16} fill={danger}>
+            ควรหารด้วย 3
+          </T>
+        </>
+      ) : null}
+    </Svg>
   );
 }

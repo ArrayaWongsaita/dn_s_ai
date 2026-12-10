@@ -6,16 +6,16 @@ export const meta: PartMeta = {
   "slug": "observability",
   "title": "observability: จดทุกการเรียกให้ย้อนดูได้",
   "language": "th",
-  "slideCount": 36
+  "slideCount": 33
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'log',
-      section: 'log: หนึ่งบรรทัดต่อหนึ่งการเรียก',
-      title: 'log: หนึ่งบรรทัดต่อหนึ่งการเรียก',
-      components: ['trace_id', 'timestamp + event', 'model + token', 'prompt_preview'],
+      section: 'log: หนึ่งรายการต่อหนึ่งการเรียก',
+      title: 'log: หนึ่งรายการต่อหนึ่งการเรียก',
+      components: ['trace_id', 'timestamp + event', 'model + latency_ms', 'tokens', 'prompt_preview'],
     },
     {
       id: 'measure',
@@ -25,9 +25,9 @@ export const topics: Topics = {
     },
     {
       id: 'metrics',
-      section: 'metrics: บวกทุกบรรทัดเป็นตัวเลขชุดเดียว',
-      title: 'metrics: บวกทุกบรรทัดเป็นตัวเลขชุดเดียว',
-      components: ['ตัวนับ 4 ตัว', 'ค่าเฉลี่ย'],
+      section: 'metrics: บวกทุกครั้งเป็นตัวเลขชุดเดียว',
+      title: 'metrics: บวกทุกครั้งเป็นตัวเลขชุดเดียว',
+      components: ['ตัวนับ 4 ตัว', 'avg_latency_ms'],
     },
   ],
 };

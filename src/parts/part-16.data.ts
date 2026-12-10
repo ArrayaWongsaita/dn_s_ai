@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "agent-multi-tool",
   "title": "หลาย tool ให้ agent เลือกเอง",
   "language": "th",
-  "slideCount": 32
+  "slideCount": 24
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'choice', section: 'สองบัตร: ใครเป็นคนเลือก', title: 'สองบัตร: ใครเป็นคนเลือก', components: ['รายการ tools', 'สามอย่างบนบัตร', 'โค้ดของบัตร', 'คำใบ้'] },
-    { id: 'trace', section: 'อ่านร่องรอย: result.messages', title: 'อ่านร่องรอย: result.messages', components: ['result.messages', 'message.text', 'guard'] },
+    { id: 'choice', section: 'สองบัตร: ใครเป็นคนเลือก', title: 'สองบัตร: ใครเป็นคนเลือก', components: ['สามอย่างบนบัตร', 'โค้ดของบัตร', 'tools array', 'คำใบ้ systemPrompt'] },
+    { id: 'trace', section: 'อ่านร่องรอย: result.messages', title: 'อ่านร่องรอย: result.messages', components: ['type กับ text', 'guard AIMessage.isInstance'] },
   ],
 };
 

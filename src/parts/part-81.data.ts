@@ -23,27 +23,27 @@ export const meta: PartMeta = {
   slug: 'rag-citations',
   title: 'RAG citations: อ้างอิงให้ตรวจได้',
   language: 'th',
-  slideCount: 38,
+  slideCount: 29,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'citation',
-      section: 'citation: เลข [1] [2] บอกว่าอ้างใบไหน',
-      title: 'citation: เลข [1] [2] บอกว่าอ้างใบไหน',
-      components: ['เลขใน context', 'คำสั่งให้อ้าง', 'regex ตรวจ'],
+      section: 'citation: อ้างการ์ดใบไหน',
+      title: 'citation: อ้างการ์ดใบไหน',
+      components: ['เลข [1] [2]', 'คำสั่งให้อ้าง', 'regex ตรวจ'],
     },
     {
       id: 'faithfulness',
-      section: 'faithfulness: คำตอบมีหลักฐานในกองไหม',
-      title: 'faithfulness: คำตอบมีหลักฐานในกองไหม',
+      section: 'faithfulness: มีหลักฐานในกองไหม',
+      title: 'faithfulness: มีหลักฐานในกองไหม',
       components: ['schema 3 ช่อง', 'context + answer', 'verdict'],
     },
     {
       id: 'precision',
-      section: 'context precision: การ์ดที่ค้นมาเกี่ยวกี่ใบ',
-      title: 'context precision: การ์ดที่ค้นมาเกี่ยวกี่ใบ',
+      section: 'context precision: กองที่ค้นมาเกี่ยวกี่ใบ',
+      title: 'context precision: กองที่ค้นมาเกี่ยวกี่ใบ',
       components: ['relevantIds', 'retrievedIds', 'ตัวหาร'],
     },
   ],

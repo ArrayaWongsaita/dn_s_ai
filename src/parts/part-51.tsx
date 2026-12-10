@@ -1,11 +1,10 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { BossDesk, BossFlow, ExpertBox } from '../visuals/part-51';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Steps, Summary, Topic } from '../components';
+import { BossDesk, ExpertBox, WrapCard } from '../visuals/part-51';
 import { listings, meta, outputs, topics } from './part-51.data';
 
 const EXPERT = 'ผู้เชี่ยวชาญ: งานเดียว';
 const WRAP = 'ห่อผู้เชี่ยวชาญเป็นบัตร';
 const BOSS = 'หัวหน้า: บัตรคือผู้เชี่ยวชาญ';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part51() {
@@ -18,96 +17,99 @@ export default function Part51() {
         title={<>หัวหน้าส่งงานให้ผู้เชี่ยวชาญ</>}
         body={
           <>
-            จบ Part นี้ คุณแยกงานให้ผู้เชี่ยวชาญหลายคน มีหัวหน้าเลือกเองว่าใครทำ และรู้ว่ามันได้อะไร เสียอะไร
+            ผู้เชี่ยวชาญคือ agent ที่ทำงานเดียว จบ Part นี้คุณแยกงานให้พวกเขา ห่อแต่ละคนไว้ในบัตร
+            แล้วให้หัวหน้าเลือกเองว่าใครทำ
           </>
         }
       />
       <Explain
         id="51-002"
         section="Opening"
-        title={<>Part 16: agent เดียวถือบัตรสองใบ</>}
-        body={<>ครัวอ่านชื่อกับคำอธิบายของทุกบัตรแล้วเลือกเอง ทุกงานยังอยู่ในคำสั่งก้อนเดียว</>}
+        title={<>Part 16: agent ตัวเดียวถือบัตรสองใบ</>}
+        body={<>อากาศกับคำนวณอยู่ใน agent คนเดียว ทุกคำสั่งอยู่ใน systemPrompt ก้อนเดียว — งานไม่กี่บัตรยังไหว</>}
         visual={<BossDesk step="solo" />}
       />
       <Explain
         id="51-003"
         section="Opening"
-        title={<>งานหลายด้าน: พนักงานเฉพาะทาง</>}
-        body={
-          <>
-            แต่ละคนถือบัตรของตัวเองและมีคำสั่งงานสั้น ๆ เห็นแค่ใบงานตัวเอง แล้วหัวหน้าเลือกเองว่าใครทำ
-          </>
-        }
+        title={<>งานหลายด้าน: หนึ่งคนต่อหนึ่งงาน</>}
+        body={<>ให้แต่ละงานมี agent ของตัวเองถือบัตรชุดเดียวและคำสั่งสั้น ๆ แล้วมีหัวหน้าเป็น agent อีกตัวที่ถือบัตรของพวกเขา</>}
         visual={<BossDesk step="split" />}
       />
 
       {/* ---------------- Topic 1: the expert ---------------- */}
-      <Topic id="51-004" section={EXPERT} topic="expert" title={<>{EXPERT}</>} body={<>agent ตัวเล็กที่ถือบัตรชุดเดียว</>} visual={<ExpertBox step="alone" />} />
+      <Topic
+        id="51-004"
+        section={EXPERT}
+        topic="expert"
+        title={<>{EXPERT}</>}
+        body={<>agent ตัวเล็กที่ถือบัตรชุดเดียว</>}
+        visual={<ExpertBox step="alone" />}
+      />
       <Explain
         id="51-005"
         section={EXPERT}
         phase="know"
-        title={<>ผู้เชี่ยวชาญ = agent ที่มีบัตรของตัวเอง</>}
-        body={<>ต่างจาก tool ตรงที่ข้างในเขาวนกับครัวได้หลายรอบ แล้วคืนคำตอบของงานนั้นงานเดียว</>}
+        title={<>ผู้เชี่ยวชาญคือ agent ที่ทำงานเดียว</>}
+        body={<>เขาวนกับครัวได้หลายรอบจนจบงาน แล้วคืนคำตอบของงานนั้นงานเดียว — ต่างจาก tool ที่รันฟังก์ชันครั้งเดียว</>}
         visual={<ExpertBox step="alone" mark="ask" />}
       />
-      <Example
+      <Code
         id="51-006"
         section={EXPERT}
         phase="know"
-        title={<>โค้ดของผู้เชี่ยวชาญอากาศ</>}
-        body={<>สร้างเหมือน agent ทุกตัว ต่างที่มีบัตรใบเดียวกับคำสั่งงานเดียว</>}
-        notice={PROBE}
+        title={<>สร้างผู้เชี่ยวชาญอากาศ</>}
+        body={<>เหมือน agent ทุกตัวตั้งแต่ Part 15 — ต่างที่มีบัตรใบเดียวและคำสั่งงานเดียว</>}
         snippet="expertOnly"
         lines={[[20, 24]]}
       />
-      <Explain
+      <Steps
         id="51-007"
         section={EXPERT}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของผู้เชี่ยวชาญ</>}
-        body={<>บัตร คำสั่งงาน และความจำที่ไม่มี — สามอย่างที่ต่างจาก tool ธรรมดา</>}
-        visual={<BossFlow steps={['1 tools', '2 systemPrompt', '3 ไม่มีลิ้นชัก']} />}
+        title={<>3 ชิ้นของผู้เชี่ยวชาญ</>}
+        items={[<>tools: บัตรที่เขาถือ</>, <>systemPrompt: งานเดียวของเขา</>, <>ไม่มีความจำของตัวเอง</>]}
       />
       <Explain
         id="51-008"
         section={EXPERT}
         phase="parts"
         title={<>ชิ้นที่ 1: tools คือบัตรที่เขาถือ</>}
-        body={<>บัตรที่เขาเรียกได้เอง เขาถืออยู่ใบเดียวจึงไม่ต้องเดาว่าหยิบอะไร</>}
+        body={<>บัตรที่เขาเรียกได้เอง เขามีใบเดียวจึงไม่ต้องเดาว่าหยิบใบไหน — ไม่มี tools เขาทำอะไรไม่ได้</>}
         visual={<ExpertBox step="tools" />}
       />
       <Explain
         id="51-009"
         section={EXPERT}
         phase="parts"
-        title={<>ชิ้นที่ 2: systemPrompt งานเดียว</>}
-        body={<>คำสั่งสั้น ๆ ว่าให้ทำงานอะไรและตอบแค่ไหน</>}
+        title={<>ชิ้นที่ 2: systemPrompt บอกงานเดียว</>}
+        body={<>คำสั่งสั้น ๆ ว่าเขาทำอะไรและตอบแค่ไหน เช่น “ตอบสั้น ๆ โดยใช้ get_weather”</>}
         visual={<ExpertBox step="note" />}
       />
       <Explain
         id="51-010"
         section={EXPERT}
         phase="parts"
-        title={<>ชิ้นที่ 3: ไม่มีความจำของตัวเอง</>}
-        body={<>ทุกครั้งเริ่มจาก HumanMessage ใบเดียว ลิ้นชักของ Part 19 อยู่ที่หัวหน้า ไม่ใช่ที่เขา</>}
+        title={<>ชิ้นที่ 3: ไม่มีลิ้นชักของตัวเอง</>}
+        body={<>ทุกครั้งที่ถูกเรียก เขาเริ่มจาก HumanMessage ใบเดียว ไม่มีลิ้นชักของตัวเอง — บทสนทนาข้างในหายไป เหลือแค่บรรทัดสุดท้าย</>}
         visual={<ExpertBox step="nodrawer" />}
       />
-      <Explain
+      <Output
         id="51-011"
         section={EXPERT}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาดกับผู้เชี่ยวชาญ</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        phase="example"
+        title={<>ผลจริง: หนึ่งคำถาม เขาวนเองจนจบ</>}
+        body={<>human → ai ขอ get_weather → tool คืน JSON → ai ตอบ 33°C — สี่ใบนี้อยู่ข้างในผู้เชี่ยวชาญ</>}
+        notice={PROBE}
+        snippet="expertOnly"
       />
       <Error
         id="51-012"
         section={EXPERT}
         phase="watchout"
-        title={<>ลืมใส่ tools ให้ผู้เชี่ยวชาญ</>}
-        symptom={<>เขาตอบว่า “ทำไม่ได้ครับ”</>}
-        cause={<>เขาไม่ถือบัตรเลย</>}
+        title={<>ลืม tools: เขาตอบว่าทำไม่ได้</>}
+        symptom={<>ผู้เชี่ยวชาญตอบ “ทำไม่ได้ครับ”</>}
+        cause={<>เขาไม่มีบัตรให้หยิบ</>}
         fix={<>ใส่ <C>tools</C> ตอนสร้าง</>}
         visual={<ExpertBox step="nomouth" />}
       />
@@ -115,45 +117,55 @@ export default function Part51() {
         id="51-013"
         section={EXPERT}
         phase="watchout"
-        title={<>ของจริง: คำว่า “ทำไม่ได้” ถูกส่งต่อทั้งดุ้น</>}
-        body={<>ผู้เชี่ยวชาญไม่มีมือ คำตอบของเขาจึงมีแต่การบอกว่าทำไม่ได้</>}
+        title={<>ของจริง: “ทำไม่ได้” ถูกส่งต่อทั้งดุ้น</>}
+        body={<>ไม่มี error — หัวหน้าอ่านคำตอบของผู้เชี่ยวชาญแล้วสรุปต่อให้ผู้ใช้</>}
         notice={PROBE}
         snippet="forgotTools"
       />
 
       {/* ---------------- Topic 2: wrap the agent as a card ---------------- */}
-      <Topic id="51-014" section={WRAP} topic="wrap" title={<>{WRAP}</>} body={<>ให้หัวหน้าเรียกได้</>} visual={<BossDesk step="wrap" />} />
+      <Topic
+        id="51-014"
+        section={WRAP}
+        topic="wrap"
+        title={<>{WRAP}</>}
+        body={<>ให้หัวหน้าเรียกได้</>}
+        visual={<WrapCard step="raw" />}
+      />
       <Explain
         id="51-015"
         section={WRAP}
         phase="know"
-        title={<>หน้าต่างช่องเดียว: คำถามเข้า คำตอบออก</>}
-        body={<>หัวหน้าเขียนได้บรรทัดเดียว ได้กลับมาบรรทัดเดียว ถ้าคืนแค่ข้อความสุดท้าย งานข้างในไม่กลับมาด้วย</>}
-        visual={<BossDesk step="wrap" mark="window" />}
+        title={<>agent ต้องถูกห่อเป็นบัตรก่อน</>}
+        body={
+          <>
+            tools รับได้แค่บัตร — <C>tool()</C> ใส่ agent ไว้ข้างใน แล้วให้บัตรมี name, description และ schema ช่อง question
+          </>
+        }
+        visual={<WrapCard step="closed" />}
       />
       <Code
         id="51-016"
         section={WRAP}
         phase="know"
         title={<>agentAsTool: ฟังก์ชันเดียวจบ</>}
-        body={<><C>tool()</C> ตัวเดียวกับ Part 12 ต่างที่ฟังก์ชันข้างในเป็น agent ทั้งตัว</>}
+        body={<><C>tool()</C> ตัวเดียวกับ Part 12 — ข้างในไม่ใช่สูตรคำนวณ แต่เป็น agent ทั้งตัว</>}
         snippet="agentAsTool"
-        lines={[[33, 45]]}
+        lines={[[38, 47]]}
       />
-      <Explain
+      <Steps
         id="51-017"
         section={WRAP}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ agentAsTool</>}
-        body={<>ฟังก์ชันข้างใน ชื่อกับคำอธิบาย และ schema</>}
-        visual={<BossFlow steps={['1 ฟังก์ชัน async', '2 name / description', '3 schema question']} />}
+        title={<>3 ชิ้นของ agentAsTool</>}
+        items={[<>ฟังก์ชัน async ที่เรียก agent</>, <>name กับ description</>, <>schema ช่อง question</>]}
       />
       <Code
         id="51-018"
         section={WRAP}
         phase="parts"
-        title={<>ชิ้นที่ 1: ข้างใน invoke แล้วคืนบรรทัดสุดท้าย</>}
-        body={<>เรียกผู้เชี่ยวชาญด้วยคำถามเดียว แล้วคืนแค่ข้อความสุดท้ายของเขา</>}
+        title={<>ชิ้นที่ 1: ข้างในคืนบรรทัดสุดท้าย</>}
+        body={<>เรียกผู้เชี่ยวชาญด้วยคำถามเดียว แล้วคืน <C>result.messages.at(-1)?.text</C> — บทสนทนาข้างในทิ้งทั้งหมด</>}
         snippet="innerReturn"
         lines={[[39, 45]]}
         highlight={[[43, 43]]}
@@ -163,165 +175,163 @@ export default function Part51() {
         section={WRAP}
         phase="parts"
         title={<>ชิ้นที่ 2: schema มีช่องเดียว question</>}
-        body={<>เขียนได้แค่คำถาม ไม่มีช่องอื่นให้กรอก</>}
-        visual={<BossDesk step="wrap" mark="slip" />}
+        body={<>หัวหน้าเติมได้แค่คำถาม ไม่มีช่องส่งประวัติหรือคำสั่งเพิ่ม — ผู้เชี่ยวชาญเริ่มใหม่ทุกครั้ง</>}
+        visual={<WrapCard step="slot" />}
       />
       <Explain
         id="51-020"
         section={WRAP}
         phase="parts"
-        title={<>ชิ้นที่ 3: name กับ description</>}
-        body={<>หัวหน้าอ่านสองอย่างนี้ก่อนเลือกส่งใคร เหมือน Part 16 แต่บัตรนี้คือคนทั้งคน</>}
-        visual={<BossDesk step="wrap" mark="card" />}
+        title={<>ชิ้นที่ 3: name กับ description คือป้ายบัตร</>}
+        body={<>หัวหน้าอ่านสองอย่างนี้ก่อนเลือกส่ง เหมือนบัตรใน Part 16 — แต่บัตรนี้คือคนทั้งคน</>}
+        visual={<WrapCard step="label" />}
       />
       <Code
         id="51-021"
         section={WRAP}
         phase="example"
         title={<>บัตรสองใบจากฟังก์ชันเดียว</>}
-        body={<>ผู้เชี่ยวชาญคนที่สอง (คำนวณ) ใช้ฟังก์ชันเดิม เปลี่ยนแค่ชื่อกับคำอธิบาย</>}
+        body={<>ฟังก์ชันเดิมใช้ได้ทั้งสองคน — เปลี่ยน agent กับ name/description ก็ได้บัตรของอีกคน</>}
         snippet="twoCards"
         lines={[[49, 58]]}
       />
-      <Explain
+      <Error
         id="51-022"
         section={WRAP}
         phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาดตอนห่อ</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>คืน state ทั้งก้อน: 3,066 ตัวอักษร</>}
+        symptom={<>ToolMessage ยาว 3,066 ตัวอักษร</>}
+        cause={<>คืน <C>result</C> แทนข้อความสุดท้าย</>}
+        fix={<>คืน <C>{'result.messages.at(-1)?.text'}</C></>}
+        visual={<WrapCard step="toobig" />}
       />
-      <Error
+      <Output
         id="51-023"
         section={WRAP}
         phase="watchout"
-        title={<>คืน state ทั้งก้อน</>}
-        symptom={<>tool คืนมา 3,066 ตัวอักษร หัวหน้าตอบเพี้ยน</>}
-        cause={<>คืน <C>result</C> แทนข้อความ</>}
-        fix={<>คืน <C>result.messages.at(-1)?.text</C></>}
-        visual={<BossDesk step="wrap" mark="toobig" />}
-      />
-      <Output
-        id="51-024"
-        section={WRAP}
-        phase="watchout"
         title={<>ของจริง: ใบส่งของที่หัวหน้าต้องอ่าน</>}
-        body={<>ขึ้นต้นด้วย <C>{'{"messages":[{"lc":1,…'}</C> — state ทั้งก้อน ไม่ใช่คำตอบ</>}
+        body={<>ผลจริงขึ้นต้นด้วย JSON ของ state ทั้งก้อน 3,066 ตัวอักษร — ไม่ใช่ข้อความคำตอบ</>}
         notice={PROBE}
         snippet="returnState"
       />
       <Error
-        id="51-025"
+        id="51-024"
         section={WRAP}
         phase="watchout"
         title={<>เอา agent ใส่ tools ตรง ๆ</>}
-        symptom={<>ไม่มี error แต่ไม่มีใครรับงาน — {PROBE}</>}
-        cause={<>agent ไม่ใช่บัตร: ไม่มีชื่อ ไม่มีคำอธิบาย</>}
+        symptom={<>ไม่มี error แต่หัวหน้าตอบเอง</>}
+        cause={<>agent ไม่มี name/description/schema</>}
         fix={<>ห่อด้วย <C>tool()</C> ก่อน</>}
         blocks={[outputs.agentInTools]}
       />
 
       {/* ---------------- Topic 3: the head ---------------- */}
-      <Topic id="51-026" section={BOSS} topic="boss" title={<>{BOSS}</>} body={<>เลือกเองว่าใครทำ</>} visual={<BossDesk step="boss" />} />
+      <Topic
+        id="51-025"
+        section={BOSS}
+        topic="boss"
+        title={<>{BOSS}</>}
+        body={<>เลือกเองว่าใครทำ</>}
+        visual={<BossDesk step="boss" />}
+      />
       <Explain
+        id="51-026"
+        section={BOSS}
+        phase="know"
+        title={<>หัวหน้าก็คือ agent ธรรมดา</>}
+        body={<>สร้างด้วย createAgent เหมือน Part 15 — ต่างที่ tools ของเขาคือบัตรผู้เชี่ยวชาญ ไม่มีโค้ด if/else เลือกคน</>}
+        visual={<BossDesk step="boss" mark="head" />}
+      />
+      <Code
         id="51-027"
         section={BOSS}
         phase="know"
-        title={<>หัวหน้าเป็น agent ธรรมดา</>}
-        body={<>สร้างเหมือน Part 15 ใช้ llm ตัวเดียวกับผู้เชี่ยวชาญ ต่างแค่ถือบัตรที่ห่อมาแล้วสองใบ</>}
-        visual={<BossDesk step="boss" mark="left" />}
-      />
-      <Code
-        id="51-028"
-        section={BOSS}
-        phase="know"
         title={<>supervisor: tools คือบัตรสองใบ</>}
-        body={<>ไม่มีการเรียกผู้เชี่ยวชาญในโค้ดนี้ — หัวหน้าเลือกเองตอนรัน ด้วยลูปเดิมของ Part 15</>}
+        body={<>llm ตัวเดิม และ tools ที่เป็นบัตรผู้เชี่ยวชาญ — ที่เหลือคือลูปของ Part 15</>}
         snippet="supervisor"
         lines={[[60, 69]]}
+        highlight={[[62, 62]]}
+      />
+      <Steps
+        id="51-028"
+        section={BOSS}
+        phase="parts"
+        title={<>4 เรื่องของวงจรหัวหน้า</>}
+        items={[<>วงจรซ้อนวงจร</>, <>ใบเบิกสองใบในรอบเดียว</>, <>สิ่งที่หัวหน้าเห็น</>, <>ราคาที่ต้องจ่าย</>]}
       />
       <Explain
         id="51-029"
         section={BOSS}
         phase="parts"
-        title={<>ต่อไป: 4 เรื่องของวงจรหัวหน้า</>}
-        body={<>วงจรซ้อน สองใบในรอบเดียว สิ่งที่หัวหน้าเห็น และราคา</>}
-        visual={<BossFlow steps={['1 วงจรซ้อน', '2 สองใบในรอบเดียว', '3 สิ่งที่เห็น', '4 ราคา']} />}
-      />
-      <Explain
-        id="51-030"
-        section={BOSS}
-        phase="parts"
-        title={<>วงจรซ้อนวงจร</>}
-        body={<>ใบเบิก 1 ใบ → ผู้เชี่ยวชาญวนจนจบ → คืนบรรทัดเดียว → หัวหน้าอ่านต่อ</>}
+        title={<>วงจรซ้อน: ใบเบิกหนึ่งใบมีลูปของตัวเอง</>}
+        body={<>หัวหน้าเขียนใบเบิก → ผู้เชี่ยวชาญวนกับครัวจนจบ → คืนบรรทัดเดียว → หัวหน้าอ่านต่อ</>}
         visual={<BossDesk step="trace" />}
       />
       <Output
-        id="51-031"
+        id="51-030"
         section={BOSS}
         phase="parts"
         title={<>ผลจริง: ใบเบิก 2 ใบในรอบเดียว</>}
-        body={<>ai ใบเดียวมี <C>tool_calls</C> สองใบ — ครัวเรียกสองครั้งในรอบเดียว แล้วได้ tool 2 ใบสั้น ๆ</>}
+        body={<>ai ใบเดียวขอสองใบเบิก ครัวเรียกสองครั้งในรอบเดียว แล้วได้ ToolMessage 2 ใบสั้น ๆ</>}
         notice={PROBE}
         snippet="bossBox"
+      />
+      <Explain
+        id="51-031"
+        section={BOSS}
+        phase="parts"
+        title={<>สิ่งที่หัวหน้าเห็นมีแค่นี้</>}
+        body={<>state ของหัวหน้ามี 5 ใบ ส่วนบทสนทนาข้างในผู้เชี่ยวชาญอีก 4 ใบเขาไม่เห็น และ getState ก็ไม่เห็น</>}
+        visual={<BossDesk step="hidden" />}
       />
       <Explain
         id="51-032"
         section={BOSS}
         phase="parts"
-        title={<>สิ่งที่หัวหน้าเห็น มีแค่นี้</>}
-        body={<>กล่องของหัวหน้า 5 ใบ ข้างในผู้เชี่ยวชาญมีอีก 4 ใบที่เขาไม่เห็น และ getState ก็ไม่เห็น</>}
-        visual={<BossDesk step="hidden" />}
-      />
-      <Explain
-        id="51-033"
-        section={BOSS}
-        phase="parts"
-        title={<>ราคาที่ต้องจ่าย</>}
-        body={<>ทุกใบเบิก = เที่ยวของหัวหน้า + ลูปของผู้เชี่ยวชาญเอง ถามซ้ำก็แพงเท่าเดิม</>}
+        title={<>ราคา: ทุกใบเบิกจ่ายสองชั้น</>}
+        body={<>หนึ่งใบเบิก = เที่ยวของหัวหน้า + ลูปของผู้เชี่ยวชาญ ถามซ้ำก็เริ่มใหม่และจ่ายเท่าเดิม</>}
         visual={<BossDesk step="cost" />}
       />
       <Example
-        id="51-034"
+        id="51-033"
         section={BOSS}
         phase="example"
         title={<>ทั้งโปรแกรม: ถามครั้งเดียว ได้สองเรื่อง</>}
-        body={<>1 invoke จบในตัว — สองคำตอบนี้หัวหน้าเขียนเอง</>}
-        notice={<>ตัดบางบรรทัดของผลจริง (…)</>}
+        body={<>คำถามเดียวขอสองเรื่อง สองคนทำงานคนละใบเบิก แล้วหัวหน้ารวมเป็นคำตอบเดียว (… = ตัดบรรทัด)</>}
         snippet="runLesson"
-        lines={[[71, 77]]}
+        lines={[[71, 77], [79, 79]]}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Explain
-        id="51-035"
+        id="51-034"
         section="Closing"
         title={<>ใช้ไม่ได้ตรงไหน</>}
-        body={<>พนักงานจริงคุยกับลูกค้าเองได้และจำงานเก่าได้ แต่ผู้เชี่ยวชาญต้องผ่านหัวหน้าและเริ่มใหม่ทุกครั้ง</>}
+        body={<>ผู้เชี่ยวชาญคุยกับผู้ใช้เองไม่ได้และจำงานเก่าไม่ได้ — ทุกอย่างผ่านหัวหน้า และเขาเริ่มใหม่ทุกใบเบิก</>}
         visual={<BossDesk step="break" />}
       />
       <Compare
-        id="51-036"
+        id="51-035"
         section="Closing"
         title={<>agent เดียว หรือหัวหน้าทีม</>}
         left={<><B>งานเดียว ไม่กี่บัตร</B>: agent เดียวพอ (Part 16)</>}
         right={<><B>หลายด้าน คำสั่งยาว</B>: หัวหน้า + ผู้เชี่ยวชาญ</>}
-        takeaway={<>แยกเมื่อคำสั่งปนกัน แต่จ่ายเพิ่มทุกครั้ง</>}
+        takeaway={<>แยกเมื่อคำสั่งปนกัน แต่จ่ายเพิ่มทุกใบเบิก</>}
       />
       <Summary
-        id="51-037"
+        id="51-036"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>สร้างผู้เชี่ยวชาญถือบัตรชุดเดียว</>,
+          <>ผู้เชี่ยวชาญถือบัตรชุดเดียว</>,
           <>ห่อเป็นบัตรด้วย <C>tool()</C></>,
-          <>หัวหน้าเลือกเองว่าใครทำ</>,
-          <>เห็นแค่บรรทัดสุดท้าย จ่ายเพิ่มทุกใบเบิก</>,
+          <>หัวหน้าเลือกจาก name/description</>,
+          <>เห็นแค่บรรทัดสุดท้าย จ่ายเพิ่ม</>,
           <>ต่อไป Part 52: ทนพัง</>,
         ]}
       />
       <Sources
-        id="51-038"
+        id="51-037"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

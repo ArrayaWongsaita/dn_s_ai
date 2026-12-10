@@ -1,12 +1,13 @@
-// Part 19's drawing: the waiter's memory drawer. One scene grows from a bin (no memory)
-// through the drawer (checkpointer), the counter (MemorySaver) and its table number (thread_id).
+// Part 19's drawings: two invokes that keep nothing (ForgetRounds), the agent's drawer that a
+// checkpointer saves into and loads from (MemoryDesk), the two ways a MemorySaver loses its slips
+// (SaverLost), and nothing else: the config shape is the shared Nested figure.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
 
-function Svg({ w, h, label, children }: { w: number; h: number; label: string; children: ReactNode }) {
+function Svg({ w = 480, h = 330, label, children }: { w?: number; h?: number; label: string; children: ReactNode }) {
   return (
     <svg className="rs-figure" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} fontFamily="var(--rs-font)">
       {children}
@@ -14,256 +15,311 @@ function Svg({ w, h, label, children }: { w: number; h: number; label: string; c
   );
 }
 
-function T(props: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number; mono?: boolean }) {
-  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
-  // 480 wide shrinks to about 360 px on a phone; 17 × 1.16 reads at about 14.8 px.
+function T(props: {
+  x: number;
+  y: number;
+  children: ReactNode;
+  size?: number;
+  fill?: string;
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: number;
+  mono?: boolean;
+}) {
+  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
+  // A 480-wide drawing shrinks to about 350 px on a phone: 16 × 1.16 reads at about 13.5 px there.
+  // Nothing below 15 stays above the 12 px the check page allows.
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size * 1.16} fill={fill} fontWeight={weight} fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}>
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline="central"
+      fontSize={size * 1.16}
+      fill={fill}
+      fontWeight={weight}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
+    >
       {children}
     </text>
   );
 }
 
-type Mark = 'copy' | 'checkpointer' | 'saver' | 'tag' | 'config';
-
-function Agent({ x = 20, y = 64, w = 116, h = 102, tag }: { x?: number; y?: number; w?: number; h?: number; tag?: string }) {
-  return (
-    <g>
-      <SketchRect seedKey="md/agent" x={x} y={y} w={w} h={h} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={x + w / 2} y={y + 28} size={18} weight={700}>agent</T>
-      <T x={x + w / 2} y={y + 56} size={16} fill={MUTED}>พนักงาน</T>
-      {tag ? <T x={x + w / 2} y={y + 82} size={16} mono fill={MUTED}>{tag}</T> : null}
-    </g>
-  );
-}
-
-function Drawer({ x = 300, y = 64, w = 160, h = 190, title = 'ลิ้นชัก', rows = 4, empty = false, danger = false, lit = false, tag }: { x?: number; y?: number; w?: number; h?: number; title?: string; rows?: number; empty?: boolean; danger?: boolean; lit?: boolean; tag?: string }) {
-  const accent = roleColour('accent');
-  const red = roleColour('danger');
+/** One slip of a conversation in a drawer: the role, or the words it carried. */
+function Slip({ x, y, w, label, ai = false, danger = false }: { x: number; y: number; w: number; label: string; ai?: boolean; danger?: boolean }) {
   const primary = roleColour('primary');
   const success = roleColour('success');
-  const colours = [primary, success, primary, success];
-  return (
-    <g>
-      {tag ? (
-        <>
-          <SketchRect seedKey="md/tag" x={x + 6} y={y - 56} w={w - 12} h={48} rounded stroke={lit ? accent : danger ? red : INK} strokeWidth={lit || danger ? 2.4 : 1.4} fill={lit ? accent : danger ? red : undefined} />
-          {tag.includes(': ') ? (
-            <>
-              <T x={x + w / 2} y={y - 43} size={14} mono weight={700}>{tag.split(': ')[0]}</T>
-              <T x={x + w / 2} y={y - 23} size={15} mono>{tag.split(': ')[1]}</T>
-            </>
-          ) : (
-            <T x={x + w / 2} y={y - 32} size={14} mono weight={700} fill={danger ? red : INK}>{tag}</T>
-          )}
-          <SketchLine seedKey="md/tag-line" x1={x + 28} y1={y - 8} x2={x + 28} y2={y} stroke={lit ? accent : danger ? red : MUTED} strokeWidth={1.4} />
-        </>
-      ) : null}
-      <SketchRect seedKey="md/drawer" x={x} y={y} w={w} h={h} rounded stroke={danger ? red : lit ? accent : INK} strokeWidth={danger || lit ? 2.8 : 2} />
-      <T x={x + w / 2} y={y + 22} size={17} weight={700} fill={danger ? red : lit ? accent : INK}>{title}</T>
-      {empty ? (
-        <T x={x + w / 2} y={y + h / 2 + 8} size={18} fill={danger ? red : MUTED}>ว่าง</T>
-      ) : (
-        Array.from({ length: rows }, (_, index) => {
-          const rowY = y + 44 + index * 34;
-          return (
-            <g key={index}>
-              <SketchRect seedKey={`md/slip/${index}`} x={x + 16} y={rowY} w={w - 32} h={26} rounded stroke={MUTED} strokeWidth={1.1} fill={colours[index % colours.length]} fillOpacity={0.1} />
-              <T x={x + 26} y={rowY + 13} size={14} mono anchor="start" fill={MUTED}>{index % 2 === 0 ? 'human' : 'ai'}</T>
-            </g>
-          );
-        })
-      )}
-    </g>
-  );
-}
-
-function Slip({ x = 158, y = 78, w = 118, h = 48, text = 'ฉันชื่อนนท์', danger = false, muted = false }: { x?: number; y?: number; w?: number; h?: number; text?: string; danger?: boolean; muted?: boolean }) {
   const red = roleColour('danger');
-  const primary = roleColour('primary');
   return (
     <g>
-      <SketchRect seedKey="md/slip-main" x={x} y={y} w={w} h={h} rounded stroke={danger ? red : INK} strokeWidth={danger ? 2.4 : 1.6} fill={danger ? red : primary} />
-      <T x={x + w / 2} y={y + h / 2} size={16} fill={danger ? red : INK}>{text}</T>
-      {muted ? <T x={x + w / 2} y={y + h + 16} size={14} fill={MUTED}>ใบสั่ง</T> : null}
-    </g>
-  );
-}
-
-export function MemoryDesk({ step, highlight }: { step: 'forget' | 'drawer' | 'checkpointer' | 'saver' | 'newsaver' | 'restart' | 'key' | 'config' | 'wrongconfig' | 'cabinet'; highlight?: Mark }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const success = roleColour('success');
-  const muted = MUTED;
-
-  if (step === 'forget') {
-    return (
-      <Svg w={480} h={330} label="agent รับใบสั่ง เสิร์ฟ แล้วทิ้งใบสั่งลงถัง; ครั้งใหม่จึงจำไม่ได้">
-        <Agent />
-        <T x={246} y={44} size={18} weight={700} fill={danger}>ไม่มีที่เก็บ</T>
-        <Slip x={156} y={78} w={124} h={46} text="ฉันชื่ออะไร" />
-        <SketchArrow seedKey="md/f1" x1={156} y1={101} x2={138} y2={101} stroke={INK} strokeWidth={1.8} />
-        <SketchArrow seedKey="md/f2" x1={216} y1={166} x2={216} y2={232} stroke={muted} strokeWidth={1.6} dashed />
-        <SketchRect seedKey="md/bin" x={172} y={232} w={112} h={64} rounded stroke={danger} strokeWidth={2.2} />
-        <SketchLine seedKey="md/bin-lid" x1={166} y1={232} x2={290} y2={232} stroke={danger} strokeWidth={2.2} />
-        <SketchRect seedKey="md/bin-slip" x={202} y={240} w={52} h={24} rounded stroke={muted} strokeWidth={1.2} dashed />
-        <T x={228} y={252} size={15} fill={muted}>นนท์</T>
-        <T x={228} y={284} size={14} fill={danger} weight={600}>ถังทิ้งใบสั่ง</T>
-        <T x={78} y={190} size={15} fill={danger} weight={600}>state ว่าง</T>
-        <T x={330} y={86} size={30} fill={danger} weight={700}>?</T>
-        <T x={330} y={122} size={15} fill={danger}>จำไม่ได้</T>
-        <T x={360} y={228} size={16} fill={muted}>state ของงานเก่า</T>
-        <T x={360} y={252} size={16} fill={muted}>ไม่ถูกเก็บไว้</T>
-      </Svg>
-    );
-  }
-
-  if (step === 'newsaver') {
-    return (
-      <Svg w={480} h={330} label="สองรอบสร้าง MemorySaver คนละก้อน ลิ้นชักที่สองจึงว่าง">
-        <SketchRect seedKey="md/n1" x={14} y={42} w={210} h={252} rounded stroke={INK} strokeWidth={1.4} dashed />
-        <SketchRect seedKey="md/n2" x={256} y={42} w={210} h={252} rounded stroke={danger} strokeWidth={2} dashed />
-        <T x={119} y={26} size={18} weight={700}>รอบ 1</T>
-        <T x={361} y={26} size={18} weight={700} fill={danger}>รอบ 2</T>
-        <Agent x={28} y={92} w={86} h={84} />
-        <Drawer x={128} y={86} w={92} h={168} title="ลิ้นชัก" rows={3} />
-        <T x={169} y={274} size={16} fill={success} weight={600}>มี 2 ใบ</T>
-        <Agent x={270} y={92} w={86} h={84} />
-        <Drawer x={370} y={86} w={92} h={168} title="ลิ้นชัก" rows={0} empty danger />
-        <T x={411} y={274} size={16} fill={danger} weight={600}>0 ใบ</T>
-        <T x={240} y={168} size={20} fill={muted}>≠</T>
-      </Svg>
-    );
-  }
-
-  if (step === 'restart') {
-    return (
-      <Svg w={480} h={330} label="ปิดโปรเซสแล้วเปิดใหม่ MemorySaver ใหม่จึงจำอะไรไม่ได้">
-        <SketchRect seedKey="md/r1" x={14} y={42} w={196} h={252} rounded stroke={INK} strokeWidth={1.4} />
-        <SketchRect seedKey="md/r2" x={270} y={42} w={196} h={252} rounded stroke={danger} strokeWidth={2} dashed />
-        <T x={112} y={26} size={18} weight={700}>โปรเซส 1</T>
-        <T x={368} y={26} size={18} weight={700} fill={danger}>โปรเซส 2</T>
-        <Agent x={28} y={98} w={78} h={78} />
-        <Drawer x={120} y={92} w={88} h={158} title="ลิ้นชัก" rows={3} />
-        <T x={158} y={270} size={15} fill={muted}>ปิดโปรแกรม</T>
-        <Agent x={284} y={98} w={78} h={78} />
-        <Drawer x={376} y={92} w={88} h={158} title="ลิ้นชัก" rows={0} empty danger />
-        <T x={414} y={270} size={16} fill={danger} weight={600}>ว่าง</T>
-        <SketchLine seedKey="md/close" x1={240} y1={58} x2={240} y2={292} stroke={danger} strokeWidth={2.2} dashed />
-      </Svg>
-    );
-  }
-
-  if (step === 'cabinet') {
-    return (
-      <Svg w={480} h={330} label="MemorySaver เก็บบนเคาน์เตอร์ RAM ส่วน Postgres เก็บในตู้ฐานข้อมูล">
-        <SketchLine seedKey="md/counter" x1={20} y1={286} x2={214} y2={286} stroke={INK} strokeWidth={1.8} />
-        <T x={117} y={30} size={18} weight={700}>MemorySaver</T>
-        <SketchRect seedKey="md/ram-drawer" x={52} y={92} w={130} h={160} rounded stroke={INK} strokeWidth={2} />
-        <T x={117} y={120} size={17} weight={700}>RAM</T>
-        <T x={117} y={150} size={16} fill={muted}>บนเคาน์เตอร์</T>
-        <T x={117} y={210} size={16} fill={danger}>ปิดร้าน = หาย</T>
-        <SketchRect seedKey="md/cabinet" x={302} y={54} w={150} h={232} rounded stroke={INK} strokeWidth={2} />
-        <T x={377} y={30} size={18} weight={700}>Postgres</T>
-        <T x={377} y={80} size={17} weight={700}>ฐานข้อมูล</T>
-        {[0, 1, 2].map((i) => (
-          <g key={i}>
-            <SketchRect seedKey={`md/cab/${i}`} x={318} y={104 + i * 58} w={118} h={44} rounded stroke={MUTED} strokeWidth={1.4} />
-            <T x={377} y={126 + i * 58} size={15} fill={muted}>ชั้นที่ {i + 1}</T>
-          </g>
-        ))}
-        <T x={377} y={310} size={16} fill={success} weight={600}>ปิดร้านแล้วยังอยู่</T>
-      </Svg>
-    );
-  }
-
-  // The common scene: an agent on the left, the memory drawer on the right.
-  const withTag = step === 'key' || step === 'config' || step === 'wrongconfig';
-  const tagText = step === 'wrongconfig' ? 'ไม่มีเลขโต๊ะ' : 'thread_id: memory-demo-1';
-  const drawerLit = highlight === 'saver' || highlight === 'checkpointer';
-  const tagLit = highlight === 'tag';
-
-  return (
-    <Svg w={480} h={330} label="agent และลิ้นชักเก็บ state ของบทสนทนา">
-      <Agent />
-      {step === 'config' ? (
-        <>
-          <SketchRect seedKey="md/config" x={148} y={70} w={128} h={72} rounded stroke={accent} strokeWidth={2.6} fill={accent} />
-          <T x={212} y={90} size={16} mono weight={700}>config</T>
-          <T x={212} y={112} size={14} mono>configurable</T>
-          <T x={212} y={132} size={14} mono>thread_id</T>
-          <SketchArrow seedKey="md/cfg-arrow" x1={276} y1={106} x2={298} y2={106} stroke={accent} strokeWidth={2.2} />
-        </>
-      ) : (
-        <Slip x={158} y={76} w={120} h={46} text="ฉันชื่อนนท์" />
-      )}
-      {step !== 'config' ? <SketchArrow seedKey="md/in" x1={158} y1={99} x2={138} y2={99} stroke={INK} strokeWidth={1.6} /> : null}
-
-      <Drawer
-        title={step === 'saver' ? 'MemorySaver' : 'ลิ้นชัก'}
-        rows={4}
-        empty={step === 'wrongconfig'}
-        danger={step === 'wrongconfig'}
-        lit={drawerLit}
-        tag={withTag ? tagText : undefined}
+      <SketchRect
+        seedKey={`p19/slip/${x}/${y}`}
+        x={x}
+        y={y}
+        w={w}
+        h={24}
+        rounded
+        stroke={danger ? red : MUTED}
+        strokeWidth={danger ? 1.8 : 1}
+        fill={danger ? red : ai ? success : primary}
+        fillOpacity={0.1}
       />
-      {step === 'saver' ? (
-        <>
-          <SketchLine seedKey="md/saver-counter" x1={286} y1={292} x2={470} y2={292} stroke={INK} strokeWidth={1.8} />
-          <T x={470} y={310} anchor="end" size={16} fill={danger} weight={600}>RAM · ปิดโปรแกรมแล้วหาย</T>
-        </>
-      ) : (
-        <>
-          {step !== 'config' ? (
-            <>
-              <SketchArrow seedKey="md/save" x1={138} y1={136} x2={296} y2={136} stroke={highlight === 'copy' || highlight === 'checkpointer' ? accent : INK} strokeWidth={2} />
-              <T x={217} y={154} size={15} fill={highlight === 'copy' || highlight === 'checkpointer' ? accent : muted}>เก็บ state</T>
-              <SketchArrow seedKey="md/load" x1={296} y1={178} x2={140} y2={178} stroke={highlight === 'copy' ? accent : muted} strokeWidth={1.6} dashed />
-              <T x={217} y={196} size={15} fill={highlight === 'copy' ? accent : muted}>โหลดกลับ</T>
-            </>
-          ) : null}
-        </>
-      )}
-      {step === 'checkpointer' ? (
-        <>
-          <SketchRect seedKey="md/cp-badge" x={20} y={176} w={116} h={32} rounded stroke={accent} strokeWidth={2.4} fill={accent} />
-          <T x={78} y={192} size={14} weight={700}>checkpointer</T>
-        </>
-      ) : null}
-      {step === 'wrongconfig' ? (
-        <>
-          <T x={380} y={292} size={17} fill={danger} weight={700}>missing thread_id</T>
-        </>
-      ) : null}
-      {step === 'key' ? (
-        <T x={380} y={292} size={15} fill={success} weight={600}>ค่าเดิม = บทสนทนาเดิม</T>
-      ) : null}
-      {step === 'drawer' || step === 'checkpointer' ? (
-        <T x={380} y={292} size={15} fill={muted}>เก็บทุกขั้น · โหลดตอนเริ่ม</T>
-      ) : null}
+      <T x={x + 12} y={y + 12} size={15} anchor="start" mono fill={danger ? red : MUTED}>
+        {label}
+      </T>
+    </g>
+  );
+}
+
+/**
+ * The opening's two rounds, drawn one above the other: round 1 leaves its state in the bin, round 2
+ * starts from an empty state. The vertical order is the order of the calls.
+ */
+export function ForgetRounds() {
+  const danger = roleColour('danger');
+  const primary = roleColour('primary');
+  const success = roleColour('success');
+
+  return (
+    <Svg label="สองรอบแยกกัน รอบแรกทิ้ง state รอบสองจึงเริ่มจากศูนย์">
+      {/* round 1 */}
+      <SketchRect seedKey="fr/band1" x={12} y={24} w={436} h={126} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={28} y={46} anchor="start" size={18} weight={700}>รอบ 1</T>
+      <SketchRect seedKey="fr/agent1" x={28} y={64} w={92} h={58} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={74} y={93} size={18} weight={700}>agent</T>
+      <SketchRect seedKey="fr/s1a" x={132} y={64} w={154} h={24} rounded stroke={MUTED} strokeWidth={1} fill={primary} fillOpacity={0.1} />
+      <T x={144} y={76} size={15} anchor="start">ฉันชื่อนนท์</T>
+      <SketchRect seedKey="fr/s1b" x={132} y={96} w={154} h={24} rounded stroke={MUTED} strokeWidth={1} fill={success} fillOpacity={0.1} />
+      <T x={144} y={108} size={15} anchor="start">ยินดีที่ได้รู้จัก</T>
+      <SketchArrow seedKey="fr/to-bin" x1={288} y1={76} x2={304} y2={76} stroke={danger} strokeWidth={1.6} dashed />
+      <SketchRect seedKey="fr/bin" x={304} y={58} w={124} h={78} rounded stroke={danger} strokeWidth={2} />
+      <SketchLine seedKey="fr/bin-lid" x1={298} y1={58} x2={434} y2={58} stroke={danger} strokeWidth={2} />
+      <T x={366} y={97} size={17} fill={danger} weight={600}>ทิ้ง state</T>
+
+      {/* the call that starts the second round */}
+      <SketchArrow seedKey="fr/next" x1={230} y1={150} x2={230} y2={180} stroke={MUTED} strokeWidth={1.6} />
+      <T x={246} y={165} anchor="start" size={15} fill={MUTED}>invoke ใหม่</T>
+
+      {/* round 2 */}
+      <SketchRect seedKey="fr/band2" x={12} y={184} w={436} h={126} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={28} y={206} anchor="start" size={18} weight={700}>รอบ 2</T>
+      <SketchRect seedKey="fr/agent2" x={28} y={224} w={92} h={58} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={74} y={253} size={18} weight={700}>agent</T>
+      <SketchRect seedKey="fr/s2a" x={132} y={224} w={154} h={24} rounded stroke={MUTED} strokeWidth={1} fill={primary} fillOpacity={0.1} />
+      <T x={144} y={236} size={15} anchor="start">ฉันชื่ออะไร</T>
+      <SketchRect seedKey="fr/s2b" x={132} y={256} w={154} h={24} rounded stroke={MUTED} strokeWidth={1} fill={success} fillOpacity={0.1} />
+      <T x={144} y={268} size={15} anchor="start">ไม่ทราบ</T>
+      <T x={366} y={248} size={17} fill={danger} weight={600}>เริ่มจากศูนย์</T>
     </Svg>
   );
 }
 
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 360;
-  const BOX = 46;
-  const GAP = 24;
-  const H = 20 + steps.length * BOX + (steps.length - 1) * GAP;
+export type MemoryStep = 'drawer' | 'save' | 'slot' | 'saver' | 'tag' | 'notag';
+
+/**
+ * The agent and its drawer, the same two boxes on every slide so the picture grows instead of jumping:
+ * `drawer` is the plain store, `save` lights the save/load arrows, `slot` adds the `checkpointer` badge,
+ * `saver` names the drawer `MemorySaver` on the process's RAM, `tag` hangs the `thread_id` label on it,
+ * and `notag` shows the drawer with no tag when the config was forgotten. `highlight` lights the one
+ * element a slide is about; the divider shows the same element unlit.
+ */
+export function MemoryDesk({ step, highlight }: { step: MemoryStep; highlight?: 'checkpointer' | 'tag' }) {
   const accent = roleColour('accent');
+  const danger = roleColour('danger');
+
+  const save = step === 'save';
+  const slot = step === 'slot' || step === 'saver' || step === 'tag' || step === 'notag';
+  const saver = step === 'saver';
+  const tag = step === 'tag';
+  const bad = step === 'notag';
+  const badgeOn = highlight === 'checkpointer';
+  const tagOn = highlight === 'tag';
+  const arrow = save ? accent : INK;
+  const arrowLabel = save ? accent : MUTED;
+
   return (
-    <Svg w={W} h={H} label={steps.join(' → ')}>
-      {steps.map((step, index) => {
-        const y = 10 + index * (BOX + GAP);
-        const lit = highlight === index;
+    <Svg label="agent ทางซ้ายและลิ้นชักเก็บ state ทางขวา มี thread_id เป็นป้ายบอกว่าลิ้นชักเป็นของบทสนทนาไหน">
+      {/* the agent */}
+      <SketchRect seedKey="md/agent" x={10} y={86} w={132} h={92} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={76} y={112} size={18} weight={700}>agent</T>
+      <T x={76} y={140} size={15} mono fill={MUTED}>createAgent</T>
+
+      {/* the connection: state goes in, state comes back */}
+      <SketchArrow seedKey="md/save" x1={142} y1={124} x2={292} y2={124} stroke={arrow} strokeWidth={save ? 2.6 : 1.8} />
+      <T x={217} y={106} size={15} fill={arrowLabel} weight={save ? 700 : undefined}>เก็บ state</T>
+      <SketchArrow seedKey="md/load" x1={292} y1={166} x2={142} y2={166} stroke={save ? accent : MUTED} strokeWidth={save ? 2.4 : 1.6} dashed />
+      <T x={217} y={184} size={15} fill={arrowLabel} weight={save ? 700 : undefined}>โหลดกลับ</T>
+
+      {/* the drawer, in the same place on every step */}
+      <SketchRect
+        seedKey="md/drawer"
+        x={292}
+        y={72}
+        w={176}
+        h={216}
+        rounded
+        stroke={bad ? danger : saver ? accent : INK}
+        strokeWidth={bad || saver ? 2.8 : 1.8}
+        fill={saver ? accent : undefined}
+        fillOpacity={saver ? 0.06 : undefined}
+      />
+      <T x={380} y={92} size={16} weight={700} mono={saver} fill={bad ? danger : saver ? accent : INK}>
+        {saver ? 'MemorySaver' : 'ลิ้นชัก'}
+      </T>
+      <T x={380} y={124} size={15} fill={bad ? danger : saver ? accent : MUTED}>
+        {saver ? 'RAM · ในโปรเซส' : 'ที่เก็บ state'}
+      </T>
+      {[0, 1, 2, 3].map((index) => {
+        const y = 146 + index * 32;
+        return <Slip key={index} x={304} y={y} w={152} label={index % 2 === 0 ? 'human' : 'ai'} ai={index % 2 === 1} />;
+      })}
+
+      {/* the checkpointer slot on createAgent, added on the parts slides */}
+      {slot ? (
+        <>
+          <SketchLine seedKey="md/badge-line" x1={76} y1={178} x2={76} y2={190} stroke={badgeOn ? accent : MUTED} strokeWidth={1.4} />
+          <SketchRect
+            seedKey="md/badge"
+            x={7}
+            y={190}
+            w={138}
+            h={30}
+            rounded
+            stroke={badgeOn ? accent : INK}
+            strokeWidth={badgeOn ? 2.6 : 1.4}
+            fill={badgeOn ? accent : undefined}
+            fillOpacity={badgeOn ? 0.1 : undefined}
+          />
+          <T x={76} y={205} size={15} mono weight={700} fill={badgeOn ? accent : INK}>checkpointer</T>
+        </>
+      ) : null}
+
+      {/* the thread_id tag, added on the second topic */}
+      {tag ? (
+        <>
+          <SketchRect
+            seedKey="md/tag"
+            x={300}
+            y={6}
+            w={160}
+            h={56}
+            rounded
+            stroke={tagOn ? accent : INK}
+            strokeWidth={tagOn ? 2.4 : 1.4}
+            fill={tagOn ? accent : undefined}
+            fillOpacity={tagOn ? 0.1 : undefined}
+          />
+          <T x={380} y={22} size={15} mono weight={700} fill={tagOn ? accent : INK}>thread_id</T>
+          <T x={380} y={46} size={15} mono fill={INK}>memory-demo-1</T>
+          <SketchLine seedKey="md/tag-line" x1={380} y1={62} x2={380} y2={72} stroke={tagOn ? accent : INK} strokeWidth={tagOn ? 2 : 1.4} />
+        </>
+      ) : null}
+      {bad ? (
+        <>
+          <SketchRect seedKey="md/no-tag" x={300} y={6} w={160} h={56} rounded stroke={danger} strokeWidth={2} dashed />
+          <T x={380} y={34} size={22} fill={danger} weight={700}>?</T>
+          <SketchLine seedKey="md/no-tag-line" x1={380} y1={62} x2={380} y2={72} stroke={danger} strokeWidth={1.6} dashed />
+        </>
+      ) : null}
+
+      <T x={380} y={306} size={15} fill={bad ? danger : saver ? danger : MUTED} weight={bad || saver ? 600 : undefined}>
+        {bad ? 'ไม่มี thread_id' : saver ? 'RAM · ปิดแล้วหาย' : 'เก็บ/โหลดทุกขั้น'}
+      </T>
+    </Svg>
+  );
+}
+
+/**
+ * The two ways the slips vanish: `new` creates another `MemorySaver` for the second round, and
+ * `restart` leaves the RAM behind when the process closes. Each state is drawn on its own, so the
+ * picture names the cause instead of repeating the good scene.
+ */
+export function SaverLost({ mode }: { mode: 'new' | 'restart' }) {
+  const danger = roleColour('danger');
+  const primary = roleColour('primary');
+  const success = roleColour('success');
+
+  if (mode === 'new') {
+    return (
+      <Svg label="สองรอบสร้าง MemorySaver คนละก้อน รอบแรกมี 2 ใบ รอบที่สองว่าง">
+        {[0, 1].map((round) => {
+          const x = round === 0 ? 12 : 252;
+          const full = round === 0;
+          return (
+            <g key={round}>
+              <SketchRect seedKey={`sl/new/frame/${round}`} x={x} y={40} w={216} h={246} rounded stroke={INK} strokeWidth={1.4} dashed />
+              <T x={x + 16} y={62} anchor="start" size={18} weight={700} fill={full ? INK : danger}>รอบ {round + 1}</T>
+              <SketchRect seedKey={`sl/new/agent/${round}`} x={x + 14} y={76} w={86} h={50} rounded stroke={INK} strokeWidth={1.4} />
+              <T x={x + 57} y={101} size={16} weight={700}>agent</T>
+              <SketchRect
+                seedKey={`sl/new/saver/${round}`}
+                x={x + 14}
+                y={138}
+                w={188}
+                h={112}
+                rounded
+                stroke={full ? INK : danger}
+                strokeWidth={full ? 1.6 : 2}
+                dashed={!full}
+              />
+              <T x={x + 108} y={158} size={15} mono weight={700} fill={full ? INK : danger}>MemorySaver</T>
+              {full ? (
+                <>
+                  <SketchRect seedKey="sl/new/slip1" x={x + 28} y={172} w={160} h={22} rounded stroke={MUTED} strokeWidth={1} fill={primary} fillOpacity={0.1} />
+                  <T x={x + 38} y={183} size={15} anchor="start" mono fill={MUTED}>human</T>
+                  <SketchRect seedKey="sl/new/slip2" x={x + 28} y={200} w={160} h={22} rounded stroke={MUTED} strokeWidth={1} fill={success} fillOpacity={0.1} />
+                  <T x={x + 38} y={211} size={15} anchor="start" mono fill={MUTED}>ai</T>
+                </>
+              ) : (
+                <T x={x + 108} y={196} size={16} fill={danger}>ว่าง</T>
+              )}
+              <T x={x + 108} y={270} size={16} fill={full ? success : danger} weight={600}>{full ? '2 ใบ' : '0 ใบ'}</T>
+            </g>
+          );
+        })}
+        <T x={240} y={158} size={26} fill={danger} weight={700}>≠</T>
+      </Svg>
+    );
+  }
+
+  return (
+    <Svg label="โปรเซส 1 เก็บ MemorySaver ไว้ใน RAM พอปิดโปรเซส โปรเซส 2 จึงเปิดลิ้นชักว่าง">
+      {[0, 1].map((process) => {
+        const x = process === 0 ? 14 : 264;
+        const full = process === 0;
         return (
-          <g key={index}>
-            <SketchRect seedKey={`md-st/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} size={17} weight={lit ? 600 : undefined}>{step}</T>
-            {index < steps.length - 1 ? <SketchArrow seedKey={`md-st/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} /> : null}
+          <g key={process}>
+            <SketchRect seedKey={`sl/re/frame/${process}`} x={x} y={44} w={202} h={240} rounded stroke={full ? INK : danger} strokeWidth={full ? 1.4 : 1.8} />
+            <T x={x + 16} y={68} anchor="start" size={17} weight={700} fill={full ? INK : danger}>โปรเซส {process + 1}</T>
+            <SketchRect
+              seedKey={`sl/re/drawer/${process}`}
+              x={x + 22}
+              y={88}
+              w={158}
+              h={132}
+              rounded
+              stroke={full ? INK : danger}
+              strokeWidth={full ? 1.6 : 2}
+              dashed={!full}
+            />
+            <T x={x + 101} y={108} size={15} mono weight={700} fill={full ? INK : danger}>MemorySaver</T>
+            {full ? (
+              <>
+                <SketchRect seedKey="sl/re/s1" x={x + 36} y={122} w={130} h={22} rounded stroke={MUTED} strokeWidth={1} fill={primary} fillOpacity={0.1} />
+                <T x={x + 46} y={133} size={15} anchor="start" mono fill={MUTED}>human</T>
+                <SketchRect seedKey="sl/re/s2" x={x + 36} y={150} w={130} h={22} rounded stroke={MUTED} strokeWidth={1} fill={success} fillOpacity={0.1} />
+                <T x={x + 46} y={161} size={15} anchor="start" mono fill={MUTED}>ai</T>
+                <SketchRect seedKey="sl/re/s3" x={x + 36} y={178} w={130} h={22} rounded stroke={MUTED} strokeWidth={1} fill={primary} fillOpacity={0.1} />
+                <T x={x + 46} y={189} size={15} anchor="start" mono fill={MUTED}>human</T>
+              </>
+            ) : (
+              <T x={x + 101} y={154} size={16} fill={danger}>ว่าง</T>
+            )}
+            <T x={x + 101} y={244} size={15} fill={full ? MUTED : danger} weight={full ? undefined : 600}>{full ? 'RAM' : 'RAM ใหม่'}</T>
           </g>
         );
       })}
+      <SketchLine seedKey="sl/re/close" x1={240} y1={60} x2={240} y2={268} stroke={danger} strokeWidth={2} dashed />
+      <T x={240} y={306} size={16} fill={danger} weight={600}>ปิดโปรเซส</T>
     </Svg>
   );
 }

@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "reranking",
   "title": "reranking: จัดอันดับการ์ดใหม่ก่อนตอบ",
   "language": "th",
-  "slideCount": 38
+  "slideCount": 31
 };
 
 export const topics: Topics = {
@@ -15,7 +15,7 @@ export const topics: Topics = {
       id: 'twoStages',
       section: 'rerank: อ่านการ์ดพร้อมคำถาม',
       title: 'rerank: อ่านการ์ดพร้อมคำถาม',
-      components: ['ตัวค้นรอบแรก', 'หน้าต่างผู้สมัคร k', 'reranker'],
+      components: ['หน้าต่างผู้สมัคร k', 'reranker'],
     },
     {
       id: 'call',
@@ -25,9 +25,9 @@ export const topics: Topics = {
     },
     {
       id: 'use',
-      section: 'ใช้ลำดับใหม่: ตัด top-k และราคาที่จ่าย',
-      title: 'ใช้ลำดับใหม่: ตัด top-k และราคาที่จ่าย',
-      components: ['ตัด top-2', '1 เที่ยว = 1 ครั้งเรียกโมเดล'],
+      section: 'ใช้ลำดับใหม่: ตัด 2 ใบแรก และราคาที่จ่าย',
+      title: 'ใช้ลำดับใหม่: ตัด 2 ใบแรก และราคาที่จ่าย',
+      components: ['ตัด 2 ใบแรก', '1 เที่ยว = 1 ครั้งเรียกโมเดล'],
     },
   ],
 };

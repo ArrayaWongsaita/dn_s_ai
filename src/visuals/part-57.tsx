@@ -1,6 +1,6 @@
-// Part 57's drawings: the index-card box that one document becomes a row in, the question card that
-// looks for its k nearest neighbours, and the ruler that reads the distance. One drawing per idea,
-// growing by `step`; every number is the one the lesson and the probes really printed.
+// Part 57's drawings: the vec0 table as the card box that one document becomes a row in, the question
+// card that looks for its k nearest neighbours, and the ruler that reads the distance. One drawing per
+// idea, growing by `step`; every number is one the lesson or a probe really printed.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchRect, roleColour } from '../components';
 
@@ -17,14 +17,14 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
       y={y}
       textAnchor={anchor}
       dominantBaseline="central"
-      fontSize={size}
+      fontSize={props.size ?? 16}
       fill={fill}
       fontWeight={weight}
       fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
@@ -34,72 +34,55 @@ function T(props: {
   );
 }
 
-/** Steps stacked top to bottom (a row of four is too small on a phone), each joined to the next by an arrow down. */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 380;
-  const BOX = 40;
-  const GAP = 22;
-  const H = 12 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
+function Svg({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 6 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={step}>
-            <SketchRect seedKey={`p57s/${index}`} x={40} y={y} w={W - 80} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} mono weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`p57s/a/${index}`} x1={W / 2} y1={y + BOX + 2} x2={W / 2} y2={y + BOX + GAP - 2} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
     </svg>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Topic 1: one vec_chunks row, then four rows written together        */
+/* ------------------------------------------------------------------ */
+
 export type VecStep = 'empty' | 'one' | 'embed' | 'rowid' | 'float' | 'filled' | 'wrong-type' | 'wrong-rowid';
 
-// The lesson's four documents, in row order, cut to what a cell of the card can hold.
-const CARDS = ['ฉันชอบ…', 'วันนี้ฝน…', 'แมวกำลัง…', 'ร้านอาหาร…'];
+// The lesson's four documents, in row order, cut to what one cell of the card box can hold.
+const ROWS = [
+  { rowid: '1', text: 'ฉันชอบ…' },
+  { rowid: '2', text: 'วันนี้ฝน…' },
+  { rowid: '3', text: 'แมวกำลัง…' },
+  { rowid: '4', text: 'ร้านอาหาร…' },
+];
 
 const NOTE: Record<VecStep, { text: string; tone: 'ink' | 'accent' | 'danger' | 'success' }> = {
   empty: { text: 'ยังไม่มีแถว', tone: 'ink' },
-  one: { text: 'หนึ่งแถว = เวกเตอร์ + ป้าย + ข้อความ', tone: 'ink' },
-  embed: { text: 'vectors[0] คู่กับ docs[0]', tone: 'accent' },
+  one: { text: '1 แถว = เวกเตอร์ + ป้าย + ข้อความ', tone: 'ink' },
+  embed: { text: 'embed(docs) ครั้งเดียว → 4 vector', tone: 'accent' },
   rowid: { text: 'rowid = BigInt(index + 1)', tone: 'accent' },
-  float: { text: '1024 ต้องห่อเป็น Float32Array', tone: 'accent' },
+  float: { text: '1024 ช่อง ต้องห่อเป็น Float32Array', tone: 'accent' },
   filled: { text: 'inserted: 4 ✓', tone: 'success' },
   'wrong-type': { text: 'number[] → RangeError', tone: 'danger' },
   'wrong-rowid': { text: 'Only integers are allows …', tone: 'danger' },
 };
 
-/** The vec0 table as the shop's card-index box: a row is a card with a vector, two labels and the sentence behind it. */
+/** The vec_chunks table as a box of index cards: a row is a card with a vector, two labels and the text itself. */
 export function VecTable({ step }: { step: VecStep }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
   const success = roleColour('success');
-  const tone = { ink: INK, accent, danger, success }[NOTE[step].tone];
-  const filled = step === 'filled';
-  const one = step === 'one' || step === 'embed' || step === 'rowid' || step === 'float' || step === 'wrong-type' || step === 'wrong-rowid';
-  const numbers = step === 'rowid' || step === 'float' || filled || step === 'wrong-rowid';
-  const embedLit = step === 'embed';
+  const note = NOTE[step];
+  const tone = { ink: INK, accent, danger, success }[note.tone];
+  const filled = step === 'filled' || step === 'wrong-type' || step === 'wrong-rowid';
+  const allVectors = step === 'embed' || step === 'rowid' || step === 'float' || filled;
+  const allRowids = step === 'rowid' || step === 'float' || filled;
   const floatLit = step === 'float';
-  const rowidLit = step === 'rowid';
-  const bad = step === 'wrong-type' ? 'embedding' : step === 'wrong-rowid' ? 'rowid' : null;
+  const badType = step === 'wrong-type';
+  const badRowid = step === 'wrong-rowid';
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="ตาราง vec_chunks ของ vec0 เป็นกล่องบัตร: บัตรหนึ่งใบมีเลข rowid ช่อง embedding 1024 ตัว ป้าย source/category และข้อความเต็มในช่อง +text"
-      fontFamily="var(--rs-font)"
-    >
+    <Svg label="ตาราง vec_chunks ของ vec0 เป็นกล่องบัตร: บัตรหนึ่งใบมีเลข rowid ช่อง embedding 1024 ตัว ป้าย source/category และข้อความเต็มในช่อง +text">
       <T x={14} y={14} anchor="start" mono fill={MUTED}>
         vec_chunks · vec0
       </T>
@@ -119,13 +102,17 @@ export function VecTable({ step }: { step: VecStep }) {
 
       <SketchRect seedKey="vt/box" x={8} y={30} w={444} h={232} rounded stroke={MUTED} strokeWidth={1.4} dashed />
 
-      {CARDS.map((sentence, index) => {
+      {ROWS.map((row, index) => {
+        const hasRow = step !== 'empty' && (index === 0 || allVectors);
+        const hasVector = step !== 'empty' && (index === 0 || allVectors);
+        const hasRowid = step !== 'empty' && (index === 0 || allRowids);
+        const hasLabels = (index === 0 && step !== 'empty') || filled;
+        const isBadType = badType && index === 0;
+        const isBadRowid = badRowid && index === 0;
+        const litVector = floatLit && index === 0;
         const y = 58 + index * 52;
-        const drawn = filled || (one && index === 0);
-        const rowid = index + 1;
-        const rowidBad = bad === 'rowid' && index === 0;
         return (
-          <g key={sentence}>
+          <g key={row.rowid}>
             <SketchRect
               seedKey={`vt/card/${index}`}
               x={14}
@@ -133,46 +120,52 @@ export function VecTable({ step }: { step: VecStep }) {
               w={432}
               h={42}
               rounded
-              stroke={rowidBad ? danger : drawn ? INK : MUTED}
-              strokeWidth={rowidBad ? 2.6 : drawn ? 1.8 : 1.4}
-              dashed={!drawn}
+              stroke={isBadType || isBadRowid ? danger : litVector ? accent : hasRow ? INK : MUTED}
+              strokeWidth={isBadType || isBadRowid ? 2.6 : litVector ? 2.2 : hasRow ? 1.8 : 1.4}
+              dashed={!hasRow}
             />
-            {drawn || numbers ? (
-              <T x={40} y={y + 21} mono fill={rowidBad ? danger : rowidLit && index === 0 ? accent : INK} weight={rowidBad || (rowidLit && index === 0) ? 700 : undefined}>
-                {rowidBad ? '1.0' : String(rowid)}
+            {hasRowid ? (
+              <T x={40} y={y + 21} mono fill={isBadRowid ? danger : INK} weight={isBadRowid ? 700 : undefined}>
+                {isBadRowid ? '1.0' : row.rowid}
               </T>
             ) : null}
-            {drawn ? (
-              <>
-                <T
-                  x={116}
-                  y={y + 21}
-                  mono
-                  fill={bad === 'embedding' ? danger : embedLit || floatLit ? accent : INK}
-                  weight={bad === 'embedding' || embedLit || floatLit ? 700 : undefined}
-                >
-                  {bad === 'embedding' ? 'number[]' : '1024'}
-                </T>
-                <T x={251} y={y + 21} mono fill={INK}>
-                  demo · general
-                </T>
-                <T x={436} y={y + 21} anchor="end" mono fill={INK}>
-                  {sentence}
-                </T>
-              </>
+            {hasVector ? (
+              <T
+                x={116}
+                y={y + 21}
+                mono
+                fill={isBadType ? danger : litVector ? accent : INK}
+                weight={isBadType || litVector ? 700 : undefined}
+              >
+                {isBadType ? 'number[]' : '1024'}
+              </T>
+            ) : null}
+            {hasLabels ? (
+              <T x={251} y={y + 21} mono>
+                demo · general
+              </T>
+            ) : null}
+            {hasLabels ? (
+              <T x={436} y={y + 21} anchor="end" mono>
+                {row.text}
+              </T>
             ) : null}
           </g>
         );
       })}
 
-      <T x={230} y={284} mono fill={tone} weight={NOTE[step].tone === 'ink' ? undefined : 700}>
-        {NOTE[step].text}
+      <T x={230} y={296} mono fill={tone} weight={note.tone === 'ink' ? undefined : 700}>
+        {note.text}
       </T>
-    </svg>
+    </Svg>
   );
 }
 
-export type KnnStep = 'ask' | 'trace' | 'query' | 'match' | 'result';
+/* ------------------------------------------------------------------ */
+/* Topic 2: the question card and the k rows it brings back            */
+/* ------------------------------------------------------------------ */
+
+export type KnnStep = 'ask' | 'compare' | 'nearest' | 'query' | 'match' | 'result';
 
 // Rows in the order the lesson's query returned them, with the distances it printed.
 const HITS = [
@@ -182,21 +175,18 @@ const HITS = [
   { text: 'แมวกำลังนอนหลับบนโซฟา', distance: '' },
 ];
 
-/** The question card goes into the box and k rows come back nearest first. */
+/** The question card becomes a vector and goes into the box; k rows come back nearest first. */
 export function KnnDesk({ step }: { step: KnnStep }) {
   const accent = roleColour('accent');
-  const asked = step === 'trace' || step === 'query' || step === 'match' || step === 'result';
-  const vector = step === 'query' || step === 'match' || step === 'result';
-  const matched = step === 'match' || step === 'result';
+  const vector = step !== 'ask';
+  const label = step === 'compare' ? 'เทียบทุกแถว' : vector ? 'MATCH ?' : '';
+  const compareAll = step === 'compare';
+  const allRows = step === 'nearest';
+  const picked = step === 'match' || step === 'result';
   const distances = step === 'result';
+
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="การ์ดคำถามถูก embed เป็นเวกเตอร์ 1024 ตัว แล้ว MATCH กับทุกบัตรในกล่อง คืน 3 ใบที่ใกล้สุดพร้อม distance"
-      fontFamily="var(--rs-font)"
-    >
+    <Svg label="การ์ดคำถามถูก embed เป็นเวกเตอร์ 1024 ตัว แล้ว MATCH กับทุกบัตรในกล่อง คืน 3 ใบที่ใกล้สุดพร้อม distance">
       <SketchRect seedKey="kd/q" x={14} y={8} w={246} h={60} rounded stroke={INK} strokeWidth={2} />
       <T x={137} y={28}>
         ชอบอาหารอะไร
@@ -205,10 +195,19 @@ export function KnnDesk({ step }: { step: KnnStep }) {
         {vector ? '1024 ตัวเลข' : 'คำถาม'}
       </T>
 
-      <SketchArrow seedKey="kd/in" x1={137} y1={70} x2={137} y2={94} stroke={asked ? INK : MUTED} strokeWidth={asked ? 2 : 1.4} dashed={!asked} />
-      {matched ? (
+      <SketchArrow
+        seedKey="kd/in"
+        x1={137}
+        y1={70}
+        x2={137}
+        y2={92}
+        stroke={vector ? accent : MUTED}
+        strokeWidth={vector ? 2 : 1.4}
+        dashed={!vector}
+      />
+      {label ? (
         <T x={150} y={82} anchor="start" mono fill={accent} weight={700}>
-          MATCH ?
+          {label}
         </T>
       ) : null}
 
@@ -216,16 +215,17 @@ export function KnnDesk({ step }: { step: KnnStep }) {
       <T x={24} y={116} anchor="start" mono weight={700}>
         vec_chunks
       </T>
-      {matched ? (
+      {picked ? (
         <T x={436} y={116} anchor="end" mono fill={accent} weight={700}>
           k = 3
         </T>
       ) : null}
 
       {HITS.map((hit, index) => {
-        const y = 134 + index * 40;
         const near = index < 3;
-        const dim = distances && !near;
+        const lit = allRows || (picked && near);
+        const dim = picked && !near;
+        const y = 134 + index * 40;
         return (
           <g key={hit.text}>
             <SketchRect
@@ -235,8 +235,9 @@ export function KnnDesk({ step }: { step: KnnStep }) {
               w={420}
               h={32}
               rounded
-              stroke={asked && near ? accent : dim ? MUTED : INK}
-              strokeWidth={asked && near ? 2.2 : 1.4}
+              stroke={compareAll || lit ? accent : dim ? MUTED : INK}
+              strokeWidth={compareAll ? 1.8 : lit ? 2.2 : 1.4}
+              fill={lit ? accent : undefined}
             />
             <T x={32} y={y + 16} anchor="start" fill={dim ? MUTED : INK}>
               {hit.text}
@@ -254,9 +255,13 @@ export function KnnDesk({ step }: { step: KnnStep }) {
           </g>
         );
       })}
-    </svg>
+    </Svg>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Topic 3: the ruler that reads distance                              */
+/* ------------------------------------------------------------------ */
 
 export type RulerStep = 'scale' | 'trace' | 'metric' | 'cut' | 'wrong-score' | 'no-threshold';
 
@@ -264,8 +269,8 @@ export type RulerStep = 'scale' | 'trace' | 'metric' | 'cut' | 'wrong-score' | '
 const MARKS = [
   { label: 'พิซซ่า', distance: 0.5683, text: '0.5683', w: 64 },
   { label: 'อิตาเลียน', distance: 0.6247, text: '0.6247', w: 88 },
-  { label: 'ฝน', distance: 0.6833, text: '0.6833', w: 64 },
-  { label: 'แมว', distance: 0.7331, text: '0.7331', w: 64 },
+  { label: 'ฝน', distance: 0.6833, text: '0.6833', w: 58 },
+  { label: 'แมว', distance: 0.7331, text: '0.7331', w: 58 },
 ];
 const FROM = 0.55;
 const TO = 0.76;
@@ -285,20 +290,18 @@ export function DistanceRuler({ step }: { step: RulerStep }) {
   const cut = step === 'cut';
   const wrong = step === 'wrong-score';
   const noThreshold = step === 'no-threshold';
+  const CUT_X = (at(0.6833) + at(0.7331)) / 2;
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 460 330"
-      role="img"
-      aria-label="ไม้บรรทัดวัดระยะ: บัตรสี่ใบวางตาม distance ที่พิมพ์ออกมา 0.5683 ถึง 0.7331 และเส้นตัดของ k"
-      fontFamily="var(--rs-font)"
-    >
+    <Svg label="ไม้บรรทัดวัดระยะ: บัตรสี่ใบวางตาม distance ที่พิมพ์ออกมา 0.5683 ถึง 0.7331 และเส้นตัดของ k">
       {step === 'metric' ? (
         <>
+          <T x={14} y={18} anchor="start" fill={MUTED}>
+            เลือกตอน CREATE
+          </T>
           <SketchRect seedKey="dr/metric" x={14} y={30} w={432} h={44} rounded stroke={accent} strokeWidth={1.8} />
           <T x={130} y={52} mono fill={accent} weight={700}>
-            L2 · ค่าเริ่ม ✓
+            L2 · ค่าเริ่มต้น ✓
           </T>
           <T x={330} y={52} mono fill={MUTED}>
             cosine
@@ -335,23 +338,17 @@ export function DistanceRuler({ step }: { step: RulerStep }) {
       })}
 
       <SketchArrow seedKey="dr/axis" x1={X0} y1={190} x2={X1} y2={190} stroke={INK} strokeWidth={2} />
-      <T x={X0} y={268} anchor="start" fill={MUTED}>
+      <T x={X0} y={246} anchor="start" fill={MUTED}>
         ← ใกล้
       </T>
-      <T x={X1} y={268} anchor="end" fill={MUTED}>
+      <T x={X1} y={246} anchor="end" fill={MUTED}>
         ไกล →
-      </T>
-      <T x={X0} y={242} anchor="start" mono fill={MUTED}>
-        0.55
-      </T>
-      <T x={X1} y={242} anchor="end" mono fill={MUTED}>
-        0.76
       </T>
 
       {cut ? (
         <>
-          <SketchArrow seedKey="dr/cut" x1={330} y1={90} x2={330} y2={226} stroke={accent} strokeWidth={2} dashed />
-          <T x={330} y={80} mono fill={accent} weight={700}>
+          <SketchArrow seedKey="dr/cut" x1={CUT_X} y1={90} x2={CUT_X} y2={226} stroke={accent} strokeWidth={2} dashed />
+          <T x={CUT_X} y={80} mono fill={accent} weight={700}>
             k = 3
           </T>
         </>
@@ -359,9 +356,9 @@ export function DistanceRuler({ step }: { step: RulerStep }) {
 
       {wrong ? (
         <>
-          <SketchRect seedKey="dr/wrong" x={110} y={30} w={336} h={44} rounded stroke={danger} strokeWidth={2} />
-          <T x={278} y={52} mono fill={danger} weight={700}>
-            1 − 0.5683 = 0.4317 ✗
+          <SketchRect seedKey="dr/wrong" x={100} y={30} w={346} h={44} rounded stroke={danger} strokeWidth={2} />
+          <T x={273} y={52} mono fill={danger} weight={700}>
+            Part 50: 1 − distance = 0.4317 ✗
           </T>
         </>
       ) : null}
@@ -369,11 +366,11 @@ export function DistanceRuler({ step }: { step: RulerStep }) {
       {noThreshold ? (
         <>
           <SketchArrow seedKey="dr/thr" x1={436} y1={90} x2={436} y2={226} stroke={danger} strokeWidth={2} dashed />
-          <T x={428} y={70} anchor="end" fill={danger} weight={700}>
-            ใกล้พอ? ✗
+          <T x={436} y={80} anchor="end" fill={danger} weight={700}>
+            เกณฑ์ที่ไม่มี ✗
           </T>
         </>
       ) : null}
-    </svg>
+    </Svg>
   );
 }

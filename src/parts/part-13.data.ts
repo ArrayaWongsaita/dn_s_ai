@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "langchain-streaming",
   "title": "สตรีมด้วย LangChain: ไม่ต้องแกะสายเอง",
   "language": "th",
-  "slideCount": 38
+  "slideCount": 33
 };
 
 export const topics: Topics = {

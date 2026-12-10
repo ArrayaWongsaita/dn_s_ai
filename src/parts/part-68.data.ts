@@ -15,14 +15,16 @@ export const topics: Topics = {
   topics: [
     {
       id: 'pii',
-      section: 'PII: ข้อมูลที่ต้องปิดก่อนถึงครัว',
-      title: 'PII: ข้อมูลที่ต้องปิดก่อนถึงครัว',
-      components: ['PII', 'สามทางที่รั่ว'],
+      section: 'PII: ข้อมูลที่ปิดก่อนถึงโมเดล',
+      title: 'PII: ข้อมูลที่ปิดก่อนถึงโมเดล',
+      tagline: 'ข้อมูลที่ชี้ตัวคนได้ และทางที่มันออกไป',
+      components: ['PII', 'สามทางที่รั่ว', 'ด่านก่อน request'],
     },
     {
       id: 'middleware',
-      section: 'piiMiddleware: ด่านหน้าครัว',
-      title: 'piiMiddleware: ด่านหน้าครัว',
+      section: 'piiMiddleware: ด่านหน้าโมเดล',
+      title: 'piiMiddleware: ด่านหน้าโมเดล',
+      tagline: 'ด่านที่ LangChain ให้มา',
       components: ['applyToInput', 'applyToOutput', 'applyToToolResults'],
     },
     {

@@ -13,28 +13,28 @@ export const meta: PartMeta = {
   slug: 'deep-agent-filesystem',
   title: 'Deep Agent จดโน้ตและวางแผน',
   language: 'th',
-  slideCount: 43,
+  slideCount: 34,
 };
 
 export const topics: Topics = {
   topics: [
     {
       id: 'files',
-      section: 'ไฟล์เสมือน: กระดานจดในมือ agent',
-      title: 'ไฟล์เสมือน: กระดานจดในมือ agent',
-      components: ['path', 'write_file', 'read_file', 'บัตร 4 ใบ', 'ช่อง files'],
+      section: 'ไฟล์เสมือน',
+      title: 'ไฟล์เสมือน',
+      components: ['path', 'write_file', 'read_file', 'บัตรในกระเป๋า', 'ช่อง files'],
     },
     {
       id: 'thread',
       section: 'ไฟล์อยู่กับโต๊ะ',
       title: 'ไฟล์อยู่กับโต๊ะ',
-      components: ['StateBackend', 'ลิ้นชัก', 'เลขโต๊ะ'],
+      components: ['checkpointer', 'thread_id'],
     },
     {
       id: 'plan',
-      section: 'แผนงาน: ใบเช็กลิสต์ของ agent',
-      title: 'แผนงาน: ใบเช็กลิสต์ของ agent',
-      components: ['todoListMiddleware', 'write_todos', 'ช่อง todos', 'คำตอบ'],
+      section: 'วางแผนงาน',
+      title: 'วางแผนงาน',
+      components: ['todoListMiddleware', 'write_todos', 'todos', 'คำตอบ'],
     },
   ],
 };

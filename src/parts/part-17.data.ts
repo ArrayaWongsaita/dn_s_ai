@@ -5,14 +5,14 @@ export const meta: PartMeta = {
   "slug": "agent-structured",
   "title": "ให้ agent ตอบเป็น object",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 32
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'contract', section: 'responseFormat: สัญญาของคำตอบสุดท้าย', title: 'responseFormat: สัญญาของคำตอบสุดท้าย', components: ['schema', '.describe', 'responseFormat'] },
-    { id: 'result', section: 'structuredResponse: ถาดอยู่ใน result', title: 'structuredResponse: ถาดอยู่ใน result', components: ['messages', 'structuredResponse'] },
-    { id: 'fill', section: 'ใบเบิกใบสุดท้าย: การกรอกถาด', title: 'ใบเบิกใบสุดท้าย: การกรอกถาด', components: ['tool strategy', 'provider strategy', 'เลือกเอง'] },
+    { id: 'contract', section: 'responseFormat: คำตอบต้องมีช่องอะไร', title: 'responseFormat: คำตอบต้องมีช่องอะไร', components: ['schema', '.describe', 'responseFormat'] },
+    { id: 'result', section: 'structuredResponse: อ่านถาดจาก result', title: 'structuredResponse: อ่านถาดจาก result', components: ['messages', 'structuredResponse'] },
+    { id: 'fill', section: 'ถาดถูกกรอกด้วยใบเบิกใบสุดท้าย', title: 'ถาดถูกกรอกด้วยใบเบิกใบสุดท้าย', components: ['toolStrategy', 'providerStrategy', 'profile'] },
   ],
 };
 const LESSON = "import { HumanMessage } from \"@langchain/core/messages\";\nimport { createAgent } from \"langchain\";\nimport z from \"zod\";\nimport { llm } from \"../../configs/langchain.config.js\";\nimport { calculateTool } from \"../../tools/calculator.langchain.js\";\n\n/**\n * Lesson 19: Structured output จาก agent\n *\n * Lesson 13 ใช้ withStructuredOutput() กับ model ตรง ๆ\n * lesson นี้ให้ agent ทำงาน (เรียก tool) แล้วคืนผลเป็น object ตาม schema\n *\n * responseFormat = สัญญาว่าคำตอบสุดท้ายต้องหน้าตาอย่างไร\n * result.structuredResponse = object ที่ validate แล้ว\n */\n\nconst answerSchema = z.object({\n  expression: z.string().describe(\"นิพจน์ที่คำนวณ\"),\n  result: z.number().describe(\"ผลลัพธ์\"),\n  explanation: z.string().describe(\"คำอธิบายสั้น ๆ\"),\n});\n\nconst agent = createAgent({\n  model: llm,\n  tools: [calculateTool],\n  systemPrompt:\n    \"คุณเป็นผู้ช่วยภาษาไทย ใช้ tool calculate เมื่อต้องคำนวณ แล้วสรุปผลเป็นภาษาไทย\",\n  responseFormat: answerSchema,\n});\n\nconst result = await agent.invoke({\n  messages: [new HumanMessage(\"ช่วยคำนวณ 123 * 45 แล้วอธิบายให้ฟังหน่อย\")],\n});\n\nconsole.log(\"structuredResponse:\", result.structuredResponse);\nconsole.log(\"final message:\", result.messages.at(-1)?.text);";

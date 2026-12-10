@@ -7,14 +7,14 @@ export const meta: PartMeta = {
   "slug": "expense-report",
   "title": "รายงานสรุปยอดรายจ่าย",
   "language": "th",
-  "slideCount": 32
+  "slideCount": 34
 };
 
 export const topics: Topics = {
   topics: [
     { id: 'input', section: 'ตรวจ input ก่อนถึงสมุด', title: 'ตรวจ input ก่อนถึงสมุด', components: ['schema', 'safeParse', 'issues', 'path'] },
     { id: 'summary', section: 'ใบสรุปยอดตามหมวด', title: 'ใบสรุปยอดตามหมวด', components: ['groupBy', '_sum', 'null', '÷100'] },
-    { id: 'report', section: 'พนักงานเล่าใบสรุปเป็นคำพูด', title: 'พนักงานเล่าใบสรุปเป็นคำพูด', components: ['ครัว', 'บัตร', 'agent', 'คำตอบ'] },
+    { id: 'report', section: 'พนักงานเล่าใบสรุปเป็นคำพูด', title: 'พนักงานเล่าใบสรุปเป็นคำพูด', components: ['createAgent', 'tools', 'JSON', 'state'] },
   ],
 };
 

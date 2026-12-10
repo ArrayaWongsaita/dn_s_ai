@@ -10,7 +10,7 @@ export const meta: PartMeta = {
   slug: 'expense-service-tools',
   title: 'ห่อ service รายจ่ายเป็น tool',
   language: 'th',
-  slideCount: 41,
+  slideCount: 38,
 };
 
 export const topics: Topics = {
@@ -41,7 +41,7 @@ export const topics: Topics = {
       section: 'ห่อเป็น tool ให้ครัวเรียก',
       title: 'ห่อเป็น tool ให้ครัวเรียก',
       tagline: 'บัตรที่โมเดลอ่านแล้วเขียนใบเบิก',
-      components: ['tool()', 'schema ต่อใบ', 'formatExpense', 'expenseTools'],
+      components: ['tool()', 'formatExpense', 'schema ต่อใบ', 'expenseTools'],
     },
   ],
 };

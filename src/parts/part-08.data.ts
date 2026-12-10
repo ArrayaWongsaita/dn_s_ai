@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "langchain-invoke",
   "title": "เรียกโมเดลด้วย LangChain",
   "language": "th",
-  "slideCount": 41
+  "slideCount": 35
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'chatopenai', section: 'ChatOpenAI: โมเดลที่ตั้งค่าไว้', title: 'ChatOpenAI: โมเดลที่ตั้งค่าไว้', components: ['model', 'apiKey', 'baseURL', 'temperature'] },
-    { id: 'invoke', section: 'messages + invoke: ส่งใบสั่งแล้วรอ', title: 'messages + invoke: ส่งใบสั่งแล้วรอ', components: ['HumanMessage', 'messages[]', 'invoke', 'await'] },
-    { id: 'aimessage', section: 'AIMessage: อ่านจานที่ได้', title: 'AIMessage: อ่านจานที่ได้', components: ['content', 'usage_metadata', 'tool_calls'] },
+    { id: 'setup', section: 'ChatOpenAI: ตั้งค่าโมเดลครั้งเดียว', title: 'ChatOpenAI: ตั้งค่าโมเดลครั้งเดียว', components: ['model', 'apiKey', 'baseURL', 'temperature'] },
+    { id: 'call', section: 'invoke: ส่งข้อความแล้วรอคำตอบ', title: 'invoke: ส่งข้อความแล้วรอคำตอบ', components: ['HumanMessage', 'messages', 'invoke', 'await'] },
+    { id: 'reply', section: 'AIMessage: อ่านคำตอบที่ได้', title: 'AIMessage: อ่านคำตอบที่ได้', components: ['content', 'usage_metadata', 'tool_calls'] },
   ],
 };
 

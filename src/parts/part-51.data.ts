@@ -12,7 +12,7 @@ export const meta: PartMeta = {
   slug: 'multi-agent',
   title: 'หัวหน้าส่งงานให้ผู้เชี่ยวชาญ',
   language: 'th',
-  slideCount: 38,
+  slideCount: 37,
 };
 
 export const topics: Topics = {
@@ -22,7 +22,7 @@ export const topics: Topics = {
       section: 'ผู้เชี่ยวชาญ: งานเดียว',
       title: 'ผู้เชี่ยวชาญ: งานเดียว',
       tagline: 'agent ตัวเล็กที่ถือบัตรชุดเดียว',
-      components: ['tools', 'systemPrompt', 'ไม่มีความจำ'],
+      components: ['tools', 'systemPrompt', 'ไม่มีความจำของตัวเอง'],
     },
     {
       id: 'wrap',

@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-stream-custom',
   title: 'สตรีมเองด้วย custom และ debug',
   language: 'th',
-  slideCount: 36,
+  slideCount: 31,
 };
 
 export const topics: Topics = {
@@ -15,13 +15,13 @@ export const topics: Topics = {
       id: 'custom',
       section: 'custom: สถานีส่งความคืบหน้าเอง',
       title: 'custom: สถานีส่งความคืบหน้าเอง',
-      components: ['config.writer(data)', 'streamMode "custom"', 'chunk'],
+      components: ['config', 'config.writer(data)', 'streamMode "custom"'],
     },
     {
       id: 'modes',
       section: 'หลายโหมดพร้อมกัน',
       title: 'หลายโหมดพร้อมกัน',
-      components: ['array ของโหมด', '[mode, chunk]', 'ลำดับ custom → updates'],
+      components: ['array ของโหมด', '[mode, chunk]', 'custom มาก่อน updates'],
     },
     {
       id: 'debug',

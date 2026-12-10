@@ -5,11 +5,11 @@ export const meta: PartMeta = {
   "slug": "hitl",
   "title": "ขออนุมัติก่อน agent ลงมือ",
   "language": "th",
-  "slideCount": 44
+  "slideCount": 40
 };
 export const topics: Topics = {
   topics: [
-    { id: "gate", section: "ประตูอนุมัติ: หยุดก่อนรัน tool", title: "ประตูอนุมัติ: หยุดก่อนรัน tool", components: ["interruptOn", "allowedDecisions", "description"] },
+    { id: "gate", section: "เคาน์เตอร์อนุมัติ: หยุดก่อนรัน tool", title: "เคาน์เตอร์อนุมัติ: หยุดก่อนรัน tool", components: ["interruptOn", "allowedDecisions", "description"] },
     { id: "pause", section: "หยุดและจำ: ใบเบิกที่ค้างอยู่", title: "หยุดและจำ: ใบเบิกที่ค้างอยู่", components: ["actionRequests", "reviewConfigs", "checkpointer + thread_id"] },
     { id: "resume", section: "ให้ทำต่อ: approve / edit", title: "ให้ทำต่อ: approve / edit", components: ["Command({ resume })", "approve", "edit"] },
     { id: "reject", section: "ไม่ให้รัน: reject / respond", title: "ไม่ให้รัน: reject / respond", components: ["reject", "respond", "respond ≠ reject"] },

@@ -1,10 +1,13 @@
-// Part 58's drawings: the card index with coloured labels (FilterDesk) and the three kinds of
-// non-vector column on one card (CardColumns).
+// Part 58's drawings: the answer cards with their labels and the condition that picks two of them
+// (FilterDesk), one card cut into the column kinds vec0 keeps (CardColumns), and the per-customer
+// drawers a partition key makes (PartitionDrawers). One drawing per idea, growing by `step`; every
+// number is one the lesson or a probe really printed.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
+const PALE = '#b9b4aa';
 
 function T(props: {
   x: number;
@@ -16,7 +19,7 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
@@ -33,309 +36,291 @@ function T(props: {
   );
 }
 
-type Card = { source: string; category: string; line1: string; line2: string; pass: boolean };
-
-const CARDS: Card[] = [
-  { source: 'hr', category: 'leave', line1: 'ลาพักร้อน', line2: '10 วัน/ปี', pass: true },
-  { source: 'hr', category: 'leave', line1: 'ลาป่วย', line2: 'แจ้งหัวหน้า', pass: true },
-  { source: 'finance', category: 'expense', line1: 'เบิกเดินทาง', line2: '30 วัน', pass: false },
-  { source: 'hr', category: 'benefit', line1: 'ประกัน', line2: 'สุขภาพ', pass: false },
-];
-
-const CARD_X = [8, 124, 240, 356];
-const CARD_W = 108;
-
-export type FilterStep = 'search' | 'sieve' | 'filter' | 'result' | 'ceiling';
-
-/** The answer cards on the counter, the label sieve, and the k slots below. */
-export function FilterDesk({ step, highlight }: { step: FilterStep; highlight?: 'label' }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const ok = roleColour('success');
-  const muted = '#b9b4aa';
-  const sieve = step === 'sieve' || step === 'filter' || step === 'result' || step === 'ceiling';
-  const results = step === 'search' ? ['0.3873 leave', '0.5443 leave', '0.5859 expense'] : step === 'ceiling' ? ['0.3873 leave', '0.5443 leave', ''] : ['0.3873 leave', '0.5443 leave'];
-  const ceiling = step === 'ceiling';
-
+function Svg({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 300"
-      role="img"
-      aria-label="การ์ด 4 ใบมีป้าย hr/finance และ leave/expense/benefit, ตะแกรง category = leave, ผลลัพธ์ k ใบ"
-      fontFamily="var(--rs-font)"
-    >
-      <SketchRect seedKey="f/q" x={8} y={8} w={238} h={step === 'filter' ? 62 : 54} rounded stroke={INK} />
-      <T x={20} y={step === 'filter' ? 22 : 32} anchor="start" weight={600}>
-        ถาม: ลาพักร้อนกี่วัน
-      </T>
-      {step === 'filter' ? (
-        <T x={20} y={50} anchor="start" mono size={18} fill={accent} weight={700}>
-          AND category = ?
-        </T>
-      ) : null}
-
-      {CARDS.map((card, index) => {
-        const x = CARD_X[index]!;
-        const lit = highlight === 'label' && card.pass;
-        const blocked = sieve && !card.pass;
-        const stroke = blocked ? danger : lit ? accent : INK;
-        return (
-          <g key={card.source + card.category}>
-            <SketchRect
-              seedKey={`f/card/${index}`}
-              x={x}
-              y={84}
-              w={CARD_W}
-              h={104}
-              rounded
-              stroke={stroke}
-              strokeWidth={lit || blocked ? 2.6 : 1.6}
-              dashed={blocked}
-            />
-            <T x={x + 10} y={100} anchor="start" size={15} fill={lit ? accent : INK} weight={700}>
-              {card.source}
-            </T>
-            <T x={x + 10} y={120} anchor="start" size={15} fill={lit ? accent : blocked ? danger : INK} weight={700}>
-              {card.category}
-            </T>
-            <T x={x + CARD_W / 2} y={147} size={17} fill={blocked ? danger : INK}>
-              {card.line1}
-            </T>
-            <T x={x + CARD_W / 2} y={172} size={17} fill={blocked ? danger : INK}>
-              {card.line2}
-            </T>
-          </g>
-        );
-      })}
-
-      {sieve ? (
-        <>
-          <SketchRect
-            seedKey="f/sieve"
-            x={30}
-            y={196}
-            w={300}
-            h={34}
-            rounded
-            dashed
-            stroke={step === 'filter' || highlight === 'label' ? accent : INK}
-            strokeWidth={step === 'filter' || highlight === 'label' ? 2.6 : 1.8}
-          />
-          <T x={180} y={213} mono weight={700} fill={step === 'filter' || highlight === 'label' ? accent : INK}>
-            category = leave
-          </T>
-          <SketchArrow seedKey="f/down/1" x1={62} y1={180} x2={62} y2={196} stroke={ok} strokeWidth={2.2} />
-          <SketchArrow seedKey="f/down/2" x1={178} y1={180} x2={178} y2={196} stroke={ok} strokeWidth={2.2} />
-          <SketchArrow seedKey="f/down/3" x1={294} y1={180} x2={294} y2={196} stroke={muted} strokeWidth={1.6} dashed />
-          <SketchArrow seedKey="f/down/4" x1={410} y1={180} x2={410} y2={196} stroke={muted} strokeWidth={1.6} dashed />
-          <SketchArrow seedKey="f/out" x1={180} y1={230} x2={180} y2={252} stroke={INK} strokeWidth={1.8} />
-        </>
-      ) : (
-        <SketchArrow seedKey="f/to-results" x1={240} y1={186} x2={240} y2={246} stroke={MUTED} strokeWidth={1.6} dashed />
-      )}
-
-      {results.map((label, index) => {
-        const x = 8 + index * 156;
-        const expense = label.includes('expense');
-        const empty = ceiling && index === 2;
-        return (
-          <g key={index}>
-            <SketchRect
-              seedKey={`f/res/${index}`}
-              x={x}
-              y={240}
-              w={148}
-              h={54}
-              rounded
-              dashed={empty}
-              stroke={empty ? MUTED : expense ? danger : ok}
-              strokeWidth={expense || empty ? 1.6 : 2}
-            />
-            {empty ? (
-              <T x={x + 74} y={270} fill={MUTED}>
-                ว่าง
-              </T>
-            ) : (
-              <>
-                <T x={x + 74} y={258} mono size={18} fill={expense ? danger : INK}>
-                  {label.split(' ')[0]}
-                </T>
-                <T x={x + 74} y={284} size={18} fill={expense ? danger : INK}>
-                  {label.split(' ')[1]}
-                </T>
-              </>
-            )}
-          </g>
-        );
-      })}
-      {ceiling ? (
-        <T x={470} y={228} anchor="end" size={18} fill={MUTED} weight={600}>
-          k = 3
-        </T>
-      ) : null}
-      {step === 'search' ? (
-        <T x={472} y={226} anchor="end" size={18} fill={danger} weight={600}>
-          ไม่กรอง: finance ปน
-        </T>
-      ) : null}
+    <svg className="rs-figure" viewBox="0 0 460 330" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
     </svg>
   );
 }
 
-export type ColumnMark = 'metadata' | 'aux' | 'partition' | 'missing';
+/* ------------------------------------------------------------------ */
+/* Topic 1: four cards, their labels, and the condition that picks two */
+/* ------------------------------------------------------------------ */
 
-/** One card seen in section: the coloured label, the attached text, and the per-customer drawer. */
-export function CardColumns({ highlight, danger = false, note, badge }: { highlight?: ColumnMark; danger?: boolean; note?: string; badge?: string }) {
+export type FilterStep = 'ask' | 'labels' | 'cond' | 'result' | 'ceiling';
+
+/** The lesson's four documents, in the order they were written. */
+const CARDS = [
+  { source: 'hr', category: 'leave', title: 'ลาพักร้อน', pass: true },
+  { source: 'hr', category: 'leave', title: 'ลาป่วย', pass: true },
+  { source: 'finance', category: 'expense', title: 'เบิกเดินทาง', pass: false },
+  { source: 'hr', category: 'benefit', title: 'ประกัน', pass: false },
+];
+
+/** The three slots under the condition: what the search really returned. */
+const ASKED = [
+  { line1: 'hr', line2: 'ลาพักร้อน', tone: 'pass' },
+  { line1: 'hr', line2: 'ลาป่วย', tone: 'pass' },
+  { line1: 'finance', line2: 'เบิกเดินทาง', tone: 'wrong' },
+];
+const FOUND = [
+  { line1: '0.3873', line2: 'hr · ลาพักร้อน' },
+  { line1: '0.5443', line2: 'hr · ลาป่วย' },
+];
+
+const CARD_X = [14, 125, 236, 347];
+const SLOT_X = [14, 162, 310];
+const SLOT_W = 136;
+
+export function FilterDesk({ step }: { step: FilterStep }) {
   const accent = roleColour('accent');
-  const red = roleColour('danger');
-  const metaOn = highlight === 'metadata';
-  const auxOn = highlight === 'aux';
-  const partOn = highlight === 'partition';
-  const missing = highlight === 'missing';
-  const metaStroke = missing ? red : metaOn ? (danger ? red : accent) : INK;
-  const auxStroke = auxOn ? (danger ? red : accent) : INK;
-  const partStroke = partOn ? (danger ? red : accent) : INK;
+  const danger = roleColour('danger');
+  const success = roleColour('success');
+  const withChips = step !== 'ask';
+  const allChips = step === 'labels';
+  const condition = step === 'cond' || step === 'result' || step === 'ceiling';
+  const filtered = step === 'result' || step === 'ceiling';
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 300"
-      role="img"
-      aria-label="การ์ดหนึ่งใบมีป้าย metadata, ข้อความแนบ +text และช่องแยกต่อลูกค้า"
-      fontFamily="var(--rs-font)"
-    >
-      <SketchRect seedKey="c/card" x={10} y={50} w={270} h={230} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={24} y={64} anchor="start" weight={700} fill={metaOn ? metaStroke : INK}>
-        metadata
+    <Svg label="การ์ด 4 ใบมีป้าย hr/finance กับ leave/expense/benefit, เงื่อนไข category = leave คัดสองใบ, และผลลัพธ์ k ใบด้านล่าง">
+      <T x={14} y={16} anchor="start">
+        ถาม: ลาพักร้อนกี่วัน
       </T>
 
-      <SketchRect
-        seedKey="c/chip/source"
-        x={22}
-        y={78}
-        w={108}
-        h={52}
-        rounded
-        stroke={metaStroke}
-        strokeWidth={metaOn || missing ? 2.8 : 1.6}
-        dashed={missing}
-        fill={metaOn ? metaStroke : undefined}
-      />
-      <T x={32} y={92} anchor="start" size={15}>
-        source
-      </T>
-      <T x={32} y={114} anchor="start" size={16} weight={600}>
-        hr
-      </T>
-      <SketchRect
-        seedKey="c/chip/cat"
-        x={138}
-        y={78}
-        w={108}
-        h={52}
-        rounded
-        stroke={metaStroke}
-        strokeWidth={metaOn || missing ? 2.8 : 1.6}
-        dashed={missing}
-        fill={metaOn ? metaStroke : undefined}
-      />
-      <T x={148} y={92} anchor="start" size={15}>
-        category
-      </T>
-      <T x={148} y={114} anchor="start" size={16} weight={600} fill={missing ? red : INK}>
-        {missing ? '?' : 'leave'}
-      </T>
+      {CARDS.map((card, index) => {
+        const x = CARD_X[index]!;
+        const lit = withChips && (card.pass || allChips);
+        const labelColour = step === 'ask' ? PALE : lit ? accent : PALE;
+        return (
+          <g key={card.title}>
+            <SketchRect seedKey={`fd/card/${index}`} x={x} y={36} w={98} h={110} rounded stroke={INK} strokeWidth={1.6} />
+            <T x={x + 49} y={62} fill={step === 'ask' ? PALE : INK}>
+              {card.source}
+            </T>
+            <T x={x + 49} y={96}>
+              {card.title}
+            </T>
+            {withChips ? (
+              <SketchRect
+                seedKey={`fd/chip/${index}`}
+                x={x + 5}
+                y={110}
+                w={88}
+                h={28}
+                rounded
+                stroke={labelColour}
+                strokeWidth={lit ? 2.2 : 1.4}
+                dashed={!lit}
+              />
+            ) : null}
+            <T x={x + 49} y={124} fill={labelColour} weight={lit ? 700 : undefined} mono={withChips}>
+              {card.category}
+            </T>
+          </g>
+        );
+      })}
 
-      <T x={24} y={148} anchor="start" weight={600}>
-        ลาพักร้อน
-      </T>
-      <T x={24} y={174} anchor="start">
-        10 วันต่อปี
-      </T>
-      <T x={24} y={198} anchor="start" fill={MUTED}>
-        vector 1024
-      </T>
-
-      <SketchRect
-        seedKey="c/aux"
-        x={22}
-        y={212}
-        w={246}
-        h={52}
-        rounded
-        stroke={auxStroke}
-        strokeWidth={auxOn ? 2.8 : 1.6}
-        fill={auxOn ? auxStroke : undefined}
-        dashed={!auxOn}
-      />
-      <T x={32} y={230} anchor="start" weight={700}>
-        +text · ข้อความแนบ
-      </T>
-      <T x={32} y={252} anchor="start">
-        อ่านใน SELECT
-      </T>
-
-      {note ? (
-        <T x={300} y={42} anchor="start" size={18} fill={MUTED} weight={600}>
-          {note}
-        </T>
+      {condition ? (
+        <>
+          <SketchRect seedKey="fd/bar" x={14} y={170} w={432} h={36} rounded stroke={accent} strokeWidth={2} />
+          <T x={230} y={188} mono fill={accent} weight={700}>
+            category = leave
+          </T>
+          {CARDS.map((card, index) =>
+            card.pass ? (
+              <SketchArrow
+                key={`fd/in/${index}`}
+                seedKey={`fd/in/${index}`}
+                x1={CARD_X[index]! + 49}
+                y1={146}
+                x2={CARD_X[index]! + 49}
+                y2={170}
+                stroke={success}
+                strokeWidth={2.2}
+              />
+            ) : null,
+          )}
+        </>
       ) : null}
-      <T x={300} y={62} anchor="start" weight={700} fill={partOn ? partStroke : INK}>
-        partition key
-      </T>
-      <SketchRect
-        seedKey="c/part/1"
-        x={300}
-        y={76}
-        w={170}
-        h={88}
-        rounded
-        stroke={partStroke}
-        strokeWidth={partOn ? 2.8 : 1.6}
-        fill={partOn ? partStroke : undefined}
-      />
-      <T x={312} y={98} anchor="start" weight={700}>
-        ช่อง user 1
-      </T>
-      <T x={312} y={124} anchor="start">
-        2 การ์ด
-      </T>
-      <SketchRect seedKey="c/part/1a" x={312} y={138} w={146} h={16} rounded stroke={INK} strokeWidth={1.2} />
-      <SketchRect
-        seedKey="c/part/2"
-        x={300}
-        y={176}
-        w={170}
-        h={88}
-        rounded
-        stroke={partStroke}
-        strokeWidth={partOn ? 2.8 : 1.6}
-        fill={partOn ? partStroke : undefined}
-      />
-      <T x={312} y={198} anchor="start" weight={700}>
-        ช่อง user 2
-      </T>
-      <T x={312} y={224} anchor="start">
-        3 การ์ด
-      </T>
-      <SketchRect seedKey="c/part/2a" x={312} y={238} w={146} h={16} rounded stroke={INK} strokeWidth={1.2} />
 
-      {metaOn ? (
-        <T x={268} y={62} anchor="end" size={18} weight={700} fill={danger ? red : accent}>
-          {danger ? 'LIKE ✗' : 'WHERE ✓'}
-        </T>
+      {filtered
+        ? FOUND.map((slot, index) => (
+            <g key={slot.line1}>
+              <SketchArrow
+                seedKey={`fd/out/${index}`}
+                x1={SLOT_X[index]! + SLOT_W / 2}
+                y1={206}
+                x2={SLOT_X[index]! + SLOT_W / 2}
+                y2={230}
+                stroke={success}
+                strokeWidth={2.2}
+              />
+              <SketchRect seedKey={`fd/slot/${index}`} x={SLOT_X[index]!} y={232} w={SLOT_W} h={72} rounded stroke={success} strokeWidth={2} />
+              <T x={SLOT_X[index]! + SLOT_W / 2} y={254} mono>
+                {slot.line1}
+              </T>
+              <T x={SLOT_X[index]! + SLOT_W / 2} y={284}>
+                {slot.line2}
+              </T>
+            </g>
+          ))
+        : ASKED.map((slot, index) => {
+            const wrong = slot.tone === 'wrong';
+            const stroke = wrong ? danger : success;
+            return (
+              <g key={slot.line2}>
+                <SketchRect
+                  seedKey={`fd/slot/${index}`}
+                  x={SLOT_X[index]!}
+                  y={232}
+                  w={SLOT_W}
+                  h={72}
+                  rounded
+                  stroke={stroke}
+                  strokeWidth={wrong ? 2 : 1.6}
+                />
+                <T x={SLOT_X[index]! + SLOT_W / 2} y={254}>
+                  {slot.line1}
+                </T>
+                <T x={SLOT_X[index]! + SLOT_W / 2} y={284} fill={wrong ? danger : INK}>
+                  {slot.line2}
+                </T>
+              </g>
+            );
+          })}
+
+      {step === 'ceiling' ? (
+        <>
+          <T x={SLOT_X[2]! + SLOT_W / 2} y={220} fill={MUTED} weight={600}>
+            k = 3
+          </T>
+          <SketchRect seedKey="fd/slot/2" x={SLOT_X[2]!} y={232} w={SLOT_W} h={72} rounded dashed stroke={PALE} strokeWidth={1.4} />
+          <T x={SLOT_X[2]! + SLOT_W / 2} y={268} fill={MUTED}>
+            ว่าง
+          </T>
+        </>
       ) : null}
-      {partOn ? (
-        <T x={384} y={284} size={18} weight={700} fill={danger ? red : accent}>
-          {danger ? 'เปิดทุกช่อง' : 'user_id = ?'}
-        </T>
-      ) : null}
-      {badge ? (
-        <T x={24} y={292} anchor="start" size={18} weight={700} fill={accent}>
-          {badge}
-        </T>
-      ) : null}
-    </svg>
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Topic 2: one card, and the kinds of column it can hold               */
+/* ------------------------------------------------------------------ */
+
+export type ColumnStep = 'all' | 'metadata' | 'aux';
+
+const ROWS = [
+  { y: 82, name: 'metadata', value: 'source · category', role: 'กรองได้' },
+  { y: 144, name: 'embedding', value: '1024 ตัวเลข', role: '' },
+  { y: 206, name: '+text', value: 'ลาพักร้อน 10 วันต่อปี', role: 'อ่านได้' },
+  { y: 268, name: 'partition key', value: 'user_id = 1', role: 'แยกช่อง' },
+];
+
+/** One card of the box, opened to show the four kinds of column vec0 keeps in one row. */
+export function CardColumns({ step, tone = 'accent', badge }: { step: ColumnStep; tone?: 'accent' | 'danger'; badge?: string }) {
+  const colour = roleColour(tone);
+  const litRow = step === 'metadata' ? 0 : step === 'aux' ? 2 : -1;
+
+  return (
+    <Svg label="การ์ดหนึ่งใบมีคอลัมน์ metadata (source, category) สำหรับกรอง, embedding 1024 ตัวเลข, +text ที่อ่านได้, และ partition key ที่แยกช่อง">
+      <SketchRect seedKey="cc/card" x={8} y={26} w={444} h={276} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={24} y={44} anchor="start" fill={MUTED}>
+        การ์ด 1 ใบ
+      </T>
+      {ROWS.slice(0, 3).map((row) => (
+        <SketchLine key={`cc/rule/${row.name}`} seedKey={`cc/rule/${row.name}`} x1={20} y1={row.y + 31} x2={440} y2={row.y + 31} stroke={PALE} strokeWidth={1.2} dashed />
+      ))}
+      {ROWS.map((row, index) => {
+        const lit = index === litRow;
+        return (
+          <g key={row.name}>
+            {lit ? <SketchRect seedKey={`cc/band/${row.name}`} x={14} y={row.y - 24} w={432} h={46} rounded fill={colour} stroke={colour} strokeWidth={2} /> : null}
+            <T x={24} y={row.y} anchor="start" weight={700} mono={row.name === '+text'}>
+              {row.name}
+            </T>
+            <T x={150} y={row.y} anchor="start" fill={row.role ? INK : MUTED} mono>
+              {row.value}
+            </T>
+            {row.role ? (
+              <T x={436} y={row.y} anchor="end" fill={lit ? colour : MUTED} weight={lit ? 700 : undefined}>
+                {lit && badge ? badge : row.role}
+              </T>
+            ) : null}
+          </g>
+        );
+      })}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The drawers a partition key makes                                    */
+/* ------------------------------------------------------------------ */
+
+export type DrawerStep = 'pick' | 'leak';
+
+const DRAWER = [
+  { x: 16, label: 'user 1', cards: ['ลาพักร้อน', 'ลาป่วย'], count: '2 ใบ' },
+  { x: 240, label: 'user 2', cards: ['เบิกเดินทาง', 'ใบเสร็จ', 'ประกัน'], count: '3 ใบ' },
+];
+
+/** Two drawers, one per user_id: the query opens one, or — without it — both. */
+export function PartitionDrawers({ step }: { step: DrawerStep }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const leak = step === 'leak';
+  const tone = leak ? danger : accent;
+
+  return (
+    <Svg label="สองช่องแยกตาม user_id: query ที่ใส่ user_id = 1 เปิดช่องเดียว แต่ query ที่ไม่ใส่กรองจะค้นทั้งสองช่อง">
+      <SketchRect seedKey="pd/query" x={8} y={8} w={444} h={38} rounded stroke={tone} strokeWidth={2} fill={tone} />
+      <T x={20} y={27} anchor="start" mono fill={leak ? danger : accent} weight={700}>
+        {leak ? 'MATCH ? AND k = 5' : 'WHERE … AND user_id = 1'}
+      </T>
+      {DRAWER.map((drawer, index) => {
+        const searched = leak || index === 0;
+        return (
+          <SketchArrow
+            key={`pd/arrow/${index}`}
+            seedKey={`pd/arrow/${index}`}
+            x1={drawer.x + 102}
+            y1={46}
+            x2={drawer.x + 102}
+            y2={76}
+            stroke={searched ? tone : PALE}
+            strokeWidth={searched ? 2.2 : 1.4}
+            dashed={!searched}
+          />
+        );
+      })}
+      {DRAWER.map((drawer, index) => {
+        const searched = leak || index === 0;
+        const stroke = searched ? tone : PALE;
+        return (
+          <g key={drawer.label}>
+            <T x={drawer.x + 102} y={92} fill={searched ? INK : PALE} weight={700}>
+              {drawer.label}
+            </T>
+            <SketchRect seedKey={`pd/drawer/${index}`} x={drawer.x} y={104} w={204} h={152} rounded stroke={stroke} strokeWidth={searched ? 2.2 : 1.4} dashed={!searched} />
+            {drawer.cards.map((card, slot) => {
+              const y = 116 + slot * 46;
+              return (
+                <g key={card}>
+                  <SketchRect seedKey={`pd/card/${index}/${slot}`} x={drawer.x + 12} y={y} w={180} h={38} rounded stroke={searched ? INK : PALE} strokeWidth={1.6} />
+                  <T x={drawer.x + 102} y={y + 19} fill={searched ? INK : PALE}>
+                    {card}
+                  </T>
+                </g>
+              );
+            })}
+            <T x={drawer.x + 102} y={288} fill={MUTED}>
+              {drawer.count}
+            </T>
+          </g>
+        );
+      })}
+    </Svg>
   );
 }

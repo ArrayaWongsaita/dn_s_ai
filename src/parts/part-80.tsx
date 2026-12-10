@@ -1,12 +1,11 @@
-import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { McpDesk, Stack } from '../visuals/part-80';
+import { A, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Objectives, Output, Sources, Summary, Topic } from '../components';
+import { Beats, Card, ServerOut, Shops } from '../visuals/part-80';
 import { listings, meta, outputs, topics } from './part-80.data';
 
-const MCP = 'MCP: ร้านข้างเคียงที่ประกาศรายการบัตร';
+const MCP = 'MCP: บัตรที่ประกาศจากโปรเซสอื่น';
 const CLIENT = 'client: เปิด อ่าน เรียก ปิด';
-const WRAP = 'ห่อให้ agent ใช้';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const OWN = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
+const WRAP = 'wrap: ห่อบัตรให้ agent ใช้';
+const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part80() {
   return (
@@ -16,117 +15,115 @@ export default function Part80() {
         id="80-001"
         section="Opening"
         title={<>MCP: tool จากเซิร์ฟเวอร์อื่น</>}
-        body={<>จบ Part นี้ คุณต่อ agent เข้ากับ MCP server, อ่านรายการบัตร, ห่อให้ agent ใช้ และปิด connection ได้</>}
+        body={<>จบ Part นี้ คุณต่อ agent เข้ากับ MCP server ที่อยู่อีกโปรเซส อ่านรายการ tool ของมัน และห่อให้ agent เรียกได้</>}
       />
       <Explain
         id="80-002"
         section="Opening"
-        title={<>ที่ผ่านมา: บัตร tool อยู่ในโปรเซสเรา</>}
-        body={<>Part 12/15/16: <C>tool()</C> + <C>createAgent</C> — ทุกใบอยู่ในโปรเซสเรา ฟังก์ชันรันที่นี่ ไม่ได้อยู่ที่อื่น</>}
-        visual={<McpDesk step="deck" />}
+        title={<>ที่ผ่านมา บัตร tool อยู่ในโปรเซสเรา</>}
+        body={<>Part 12/15/16: <C>tool()</C> ผูกชื่อเข้ากับฟังก์ชันที่รันในโปรแกรมเดียวกับ agent — ถ้า tool ตัวนั้นอยู่ที่โปรแกรมอื่นล่ะ</>}
+        visual={<Shops step="deck" />}
+      />
+      <Objectives
+        id="80-003"
+        section="Opening"
+        title={<>จบ Part นี้คุณทำได้</>}
+        items={[<>MCP แก้ปัญหาอะไร</>, <>ต่อ server ด้วย stdio</>, <>อ่านรายการบัตรและเรียก</>, <>ห่อให้ agent เรียก</>, <>ปิดให้โปรเซสจบ</>]}
       />
 
       {/* ---------------- Topic 1: MCP ---------------- */}
       <Topic
-        id="80-003"
-        section={MCP}
-        topic="mcp"
-        title={<>MCP: ร้านข้างเคียงที่ประกาศรายการบัตร</>}
-        body={<>บัตร tool อยู่ที่อื่น และประกาศตัวเองด้วยมาตรฐานเดียว</>}
-        visual={<McpDesk step="two" />}
-      />
-      <Explain
         id="80-004"
         section={MCP}
-        phase="know"
-        title={<>MCP ไม่ใช่ไลบรารี</>}
-        body={<>protocol = สัญญากลาง: server ประกาศบัตร (ชื่อ/คำอธิบาย/inputSchema); client อ่านแล้วเรียก; server เดียวใช้ได้หลายแอป</>}
-        visual={<McpDesk step="two" highlight="list" />}
+        topic="mcp"
+        title={<>MCP: บัตรที่ประกาศจากโปรเซสอื่น</>}
+        body={<>โปรแกรมอื่นมี tool ของมัน และบอกเราว่ามีอะไรบ้าง</>}
+        visual={<Shops step="server" />}
       />
-      <Code
+      <Explain
         id="80-005"
         section={MCP}
         phase="know"
-        title={<>ฝั่ง server: ประกาศบัตร</>}
-        body={<><C>McpServer</C> + <C>registerTool</C>: ชื่อ, คำอธิบาย, inputSchema (zod) และฟังก์ชันที่รันจริง — ตัวอย่างคือ <C>add</C></>}
-        snippet="mathServer"
-        lines={[[17, 26]]}
+        title={<>tool หลายตัวอยู่คนละโปรแกรมกับเรา</>}
+        body={<>เช่น tool ของ GitHub หรือของฐานข้อมูล ถ้าไม่มีมาตรฐาน แต่ละคู่โปรแกรมต้องเขียนโค้ดคุยกันเอง MCP จึงเกิดมา</>}
       />
       <Explain
         id="80-006"
         section={MCP}
-        phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ MCP</>}
-        body={<>server, client และท่อที่สองฝั่งคุยกัน</>}
-        visual={<Stack steps={['1 server', '2 client', '3 transport (stdio)']} />}
+        phase="know"
+        title={<>MCP คือสัญญากลาง ไม่ใช่ไลบรารี</>}
+        body={<>server ประกาศบัตรของมัน (ชื่อ · คำอธิบาย · inputSchema) client อ่านบัตรแล้วเรียก — server เดียวใช้ได้หลายแอป</>}
+        visual={<Card whose="server" />}
       />
-      <Explain
+      <Code
         id="80-007"
         section={MCP}
-        phase="parts"
-        title={<>ชิ้นที่ 1: server ถือบัตร</>}
-        body={<>โปรแกรมแยกอีกตัว เปิด <C>McpServer</C> แล้ว <C>registerTool</C> — tool รันในโปรเซสของ server</>}
-        visual={<McpDesk step="two" highlight="server" />}
+        phase="know"
+        title={<>ฝั่ง server: ประกาศบัตรด้วย registerTool</>}
+        body={<><C>McpServer</C> คือตัว server; <C>registerTool</C> รับชื่อ คำอธิบาย inputSchema และฟังก์ชันที่รันจริง</>}
+        snippet="mathServer"
+        lines={[[17, 26]]}
       />
       <Explain
         id="80-008"
         section={MCP}
         phase="parts"
-        title={<>ชิ้นที่ 2: client ในโปรเซสเรา</>}
-        body={<><C>new Client({'{ name, version }'})</C> เป็นปากทางของเรา: <C>connect</C>, <C>listTools</C>, <C>callTool</C> — หนึ่ง client ต่อหนึ่ง server</>}
-        visual={<McpDesk step="two" highlight="client" />}
+        title={<>ชิ้นที่ 1: MCP server ถือบัตร</>}
+        body={<>โปรแกรมแยกอีกตัว เปิด <C>McpServer</C> แล้วประกาศบัตร — ฟังก์ชันของมันรันในโปรเซสของ server</>}
+        visual={<Shops step="server" highlight="server" />}
       />
       <Explain
         id="80-009"
         section={MCP}
         phase="parts"
-        title={<>ชิ้นที่ 3: stdio คือลูกโพรเซส</>}
-        body={<><C>StdioClientTransport</C> เปิด server เป็นลูกโพรเซส; คุยด้วย JSON-RPC (JSON ทีละบรรทัด) ทาง stdin/stdout</>}
-        visual={<McpDesk step="stdio" highlight="pipe" />}
+        title={<>ชิ้นที่ 2: client อยู่ในโปรเซสเรา</>}
+        body={<><C>new Client({'{ name, version }'})</C> เป็นปากทางของเรา: connect · listTools · callTool — หนึ่ง client ต่อหนึ่ง server</>}
+        visual={<Shops step="server" highlight="client" />}
       />
-      <Code
+      <Explain
         id="80-010"
         section={MCP}
-        phase="example"
-        title={<>ต่อแล้วอ่านรายการบัตรจริง</>}
-        body={<>connect → listTools → พิมพ์ชื่อกับคำอธิบายของทุกบัตร</>}
-        snippet="listClient"
-        lines={[[4, 12]]}
+        phase="parts"
+        title={<>ชิ้นที่ 3: transport เปิด server เป็นลูกโปรเซส</>}
+        body={<><C>StdioClientTransport</C> สั่งรัน server เป็นลูกโปรเซส แล้วคุยกันด้วย JSON-RPC ทาง stdin/stdout</>}
+        visual={<Shops step="pipe" highlight="pipe" />}
       />
-      <Output
+      <Code
         id="80-011"
         section={MCP}
         phase="example"
-        title={<>ผลจริง: add กับ multiply</>}
-        body={<>listTools พิมพ์สองบรรทัดตามที่ server ประกาศ</>}
-        notice={OWN}
+        title={<>ต่อแล้วอ่านรายการบัตร</>}
+        body={<>transport ชี้ไปที่ math-server — ที่เหลือคือ connect, listTools แล้วพิมพ์ผล</>}
         snippet="listClient"
+        lines={[[4, 12]]}
+        highlight={[[10, 10]]}
       />
-      <Explain
+      <Output
         id="80-012"
         section={MCP}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่พลาดฝั่ง server</>}
-        body={<>1 เรื่อง: ทำท่อ protocol สกปรก — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        phase="example"
+        title={<>ผลจริง: สองบัตรที่ server ประกาศ</>}
+        body={<>client อ่านได้สองใบตามที่ server เขียนไว้ ไม่ต้องรู้ว่าข้างในทำอะไร</>}
+        notice={PROBE}
+        snippet="listClient"
       />
       <Error
         id="80-013"
         section={MCP}
         phase="watchout"
-        title={<>console.log ใน server = ขยะในท่อ</>}
-        symptom={<>transport ฟ้อง <C>... is not valid JSON</C></>}
-        cause={<>stdout คือช่อง JSON-RPC</>}
-        fix={<>log ทาง <C>console.error</C></>}
-        visual={<McpDesk step="stdio" fault="stdout" />}
+        title={<>console.log ใน server ทำให้ท่อเสีย</>}
+        symptom={<>transport ฟ้อง <C>is not valid JSON</C></>}
+        cause={<>stdout คือช่อง JSON-RPC ไม่ใช่ที่พิมพ์ log</>}
+        fix={<>log ด้วย <C>console.error</C> ซึ่งออกทาง stderr</>}
+        visual={<ServerOut />}
       />
       <Output
         id="80-014"
         section={MCP}
         phase="watchout"
-        title={<>ของจริง: transport ฟ้องว่าอ่านไม่ได้</>}
-        body={<>บรรทัด console.log ถูกอ่านเป็น JSON ไม่ได้ — จึงถูกทิ้ง; คำขอยังผ่าน</>}
-        notice={OWN}
+        title={<>ผลจริง: transport ทิ้งบรรทัดที่อ่านไม่ได้</>}
+        body={<>คำขอยังผ่านและได้ 500 — ถ้า log ยาวกว่านี้ protocol อาจพังทั้งเส้น</>}
+        notice={PROBE}
         snippet="stdoutNoise"
       />
 
@@ -136,241 +133,228 @@ export default function Part80() {
         section={CLIENT}
         topic="client"
         title={<>client: เปิด อ่าน เรียก ปิด</>}
-        body={<>สี่จังหวะของทุกการใช้งาน</>}
-        visual={<McpDesk step="beats" />}
+        body={<>หนึ่งการใช้งานมีสี่จังหวะ เรียงกันเสมอ</>}
+        visual={<Beats />}
       />
       <Explain
         id="80-016"
         section={CLIENT}
         phase="know"
-        title={<>client มีสี่จังหวะ</>}
-        body={<><C>connect</C> เปิดลูกโพรเซส → <C>listTools</C> อ่านรายการบัตร → <C>callTool</C> ส่งใบเบิก → <C>close</C> ปิดลูก</>}
-        visual={<McpDesk step="beats" highlight="all" />}
+        title={<>สี่จังหวะของ client</>}
+        body={<><C>connect</C> เปิดลูกโพรเซส · <C>listTools</C> อ่านบัตร · <C>callTool</C> ส่งใบเบิก · <C>close</C> ปิดลูกโพรเซส</>}
+        visual={<Beats on="all" />}
       />
       <Explain
         id="80-017"
         section={CLIENT}
         phase="parts"
-        title={<>ต่อไป: 4 จังหวะของ client</>}
-        body={<>เปิด, อ่าน, เรียก, ปิด — ทีละจังหวะ</>}
-        visual={<Stack steps={['1 เปิดช่อง', '2 อ่านบัตร', '3 ส่งใบเบิก', '4 ปิดช่อง']} />}
+        title={<>listTools: อ่านบัตรทั้งกอง</>}
+        body={<>ได้ array ของบัตรสามช่อง: name · description · inputSchema — schema คือรายการ argument ที่บัตรรับ</>}
+        visual={<Beats on={1} />}
       />
-      <Explain
+      <Output
         id="80-018"
         section={CLIENT}
         phase="parts"
-        title={<>จังหวะ 1: connect ก่อนทุกอย่าง</>}
-        body={<><C>await client.connect(transport)</C> เปิดลูกโพรเซสและจับมือกัน; ยังไม่ connect = <C>Not connected</C></>}
-        visual={<McpDesk step="stdio" highlight="valve" />}
+        title={<>บัตรของ add</>}
+        body={<>inputSchema คือ JSON Schema: properties = ชื่อ argument, required = ตัวที่ต้องส่ง</>}
+        notice={<>ผลจริง · ตัดบางช่องและบัตร multiply</>}
+        snippet="listToolsJson"
       />
-      <Output
+      <Explain
         id="80-019"
         section={CLIENT}
         phase="parts"
-        title={<>listTools คืนอะไร</>}
-        body={<>array ของบัตร: <C>name</C>, <C>description</C>, <C>inputSchema</C>; <C>add</C> รับ <C>a</C>, <C>b</C></>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
-        snippet="listToolsJson"
+        title={<>callTool: ส่งใบเบิก แล้วรับ content</>}
+        body={<>ส่ง <C>{'{ name, arguments }'}</C> ได้ <C>{'{ content: [...] }'}</C> — ข้อความอยู่ใน <C>content[0].text</C> ไม่ใช่ string</>}
+        visual={<Beats on={2} />}
       />
       <Explain
         id="80-020"
         section={CLIENT}
         phase="parts"
-        title={<>จังหวะ 3: callTool ส่งใบเบิก</>}
-        body={<>ส่ง <C>{'{ name, arguments }'}</C>; ได้ <C>{'{ content: [...] }'}</C> — ข้อความอยู่ใน <C>content[0].text</C> ไม่ใช่ string</>}
-        visual={<McpDesk step="call" highlight="result" />}
+        title={<>close: ปิดลูกโพรเซสให้จบ</>}
+        body={<><C>await client.close()</C> ปิด stdin แล้วรอลูกโพรเซสจบ — ไม่ปิดแล้วโปรเซสเราจะค้าง</>}
+        visual={<Beats on={3} />}
       />
-      <Explain
+      <Example
         id="80-021"
         section={CLIENT}
-        phase="parts"
-        title={<>จังหวะ 4: close คืนลูกโพรเซส</>}
-        body={<><C>await client.close()</C> ปิด stdin แล้วรอลูกโพรเซสจบ; ไม่ปิด = โปรเซสเราไม่จบ</>}
-        visual={<McpDesk step="close" highlight="hatch" />}
-      />
-      <Code
-        id="80-022"
-        section={CLIENT}
         phase="example"
-        title={<>วงจรเต็ม: เรียก add ตรง ๆ</>}
-        body={<>transport สร้างแบบเดียวกับตัวอย่างแรกของหัวข้อนี้; นี่คือ callTool กับ close</>}
+        title={<>วงจรเต็ม: เรียก add แล้วปิด</>}
+        body={<>transport เดียวกับตัวอย่างก่อน; ส่งใบเบิกด้วยชื่อ add แล้วพิมพ์ผลทั้งก้อน</>}
         snippet="callClient"
         lines={[[8, 15]]}
+        highlight={[[10, 10]]}
+      />
+      <Error
+        id="80-022"
+        section={CLIENT}
+        phase="watchout"
+        title={<>ลืม connect: Not connected</>}
+        symptom={<>ทุกคำสั่งพังด้วย <C>Not connected</C></>}
+        cause={<>ยังไม่ได้ต่อ client เข้ากับ transport</>}
+        fix={<><C>await client.connect(transport)</C> ก่อน</>}
+        visual={<Beats off={0} />}
       />
       <Output
         id="80-023"
         section={CLIENT}
-        phase="example"
-        title={<>ผลจริง: callTool คืน content</>}
-        body={<>callTool คืน <C>content</C> เป็น array ของ block; ถ้าทำไม่ได้มี <C>isError: true</C></>}
-        notice={OWN}
-        snippet="callClient"
+        phase="watchout"
+        title={<>ผลจริง: callTool ก่อน connect</>}
+        body={<>ไม่มีอะไรถูกส่งไปที่ server — client ยังไม่รู้จักลูกโพรเซสของมัน</>}
+        notice={PROBE}
+        snippet="noConnect"
       />
-      <Explain
+      <Error
         id="80-024"
         section={CLIENT}
         phase="watchout"
-        title={<>ต่อไป: สองจังหวะที่ลืม</>}
-        body={<>ลืม connect กับลืม close — อาการต่างกัน</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ลืม close: โปรเซสไม่จบ</>}
+        symptom={<>งานเสร็จแต่ terminal ไม่คืน prompt</>}
+        cause={<>ลูกโพรเซสยังเปิดอยู่ เพราะ stdin ไม่ถูกปิด</>}
+        fix={<><C>await client.close()</C> ใน finally</>}
+        visual={<Beats off={3} />}
       />
-      <Error
+      <Output
         id="80-025"
         section={CLIENT}
         phase="watchout"
-        title={<>ลืม connect: Not connected</>}
-        symptom={<>ได้ <C>Error: Not connected</C></>}
-        cause={<>ยังไม่ได้ connect</>}
-        fix={<><C>await connect(transport)</C> ก่อน</>}
-        visual={<McpDesk step="stdio" fault="closed" />}
-      />
-      <Error
-        id="80-026"
-        section={CLIENT}
-        phase="watchout"
-        title={<>ลืม close: เหมือนลืม end() ของ Part 21</>}
-        symptom={<>งานจบแล้วแต่ค้าง</>}
-        cause={<>ลูกโพรเซสยังเปิดอยู่</>}
-        fix={<><C>await client.close()</C> ใน finally</>}
-        visual={<McpDesk step="close" fault="hang" />}
-      />
-      <Output
-        id="80-027"
-        section={CLIENT}
-        phase="watchout"
-        title={<>ของจริง: ค้างหลัง 10 วินาที</>}
-        body={<>งานพิมพ์ครบแล้ว แต่ยังต้อง kill เอง</>}
-        notice={OWN}
+        title={<>ผลจริง: ค้างหลัง 10 วินาที</>}
+        body={<>พิมพ์ผลครบแล้ว แต่ต้องกด Ctrl+C เอง — เหมือนลืม <C>end()</C> ของ Part 21</>}
+        notice={PROBE}
         snippet="noClose"
       />
 
       {/* ---------------- Topic 3: wrap ---------------- */}
       <Topic
-        id="80-028"
+        id="80-026"
         section={WRAP}
         topic="wrap"
-        title={<>ห่อให้ agent ใช้</>}
-        body={<>คัดลอกรายการบัตรเป็นบัตรของเรา — โมเดลเห็นแค่บัตร</>}
-        visual={<McpDesk step="wrap" />}
+        title={<>wrap: ห่อบัตรให้ agent ใช้</>}
+        body={<>คัดลอกบัตรของ server มาเป็นบัตรของเรา แล้วให้ฟังก์ชันไปส่งใบเบิก</>}
+        visual={<Shops step="copy" />}
       />
       <Explain
-        id="80-029"
+        id="80-027"
         section={WRAP}
         phase="know"
-        title={<>agent ไม่เห็นรายการบัตรของ server</>}
-        body={<><C>createAgent</C> เห็นแค่ tools array ที่เราส่ง; <C>listTools</C> ไม่ได้ใส่อะไรให้โมเดล — ต้องห่อเป็น <C>tool()</C></>}
-        visual={<McpDesk step="wrap" highlight="deck" />}
+        title={<>agent เห็นแค่กองบัตรที่เราส่งไป</>}
+        body={<><C>createAgent</C> ไม่รู้จัก client — <C>listTools</C> ไม่ได้เพิ่มอะไรลงกองบัตร เราจึงห่อเองด้วย <C>tool()</C></>}
+        visual={<Shops step="copy" highlight="deck" />}
       />
       <Code
-        id="80-030"
+        id="80-028"
         section={WRAP}
-        phase="know"
-        title={<>ใบที่ห่อ: tool() หนึ่งใบ</>}
-        body={<>ฟังก์ชันข้างในเรียก <C>client.callTool</C>; อาร์กิวเมนต์ที่สองมี name/description/schema</>}
+        phase="parts"
+        title={<>ฟังก์ชัน: เรียก callTool ด้วยชื่อของ server</>}
+        body={<>ข้างในขอ <C>add</C> ตามชื่อที่ server ประกาศ แล้วคืน <C>JSON.stringify(result.content)</C></>}
         snippet="lesson"
         lines={[[40, 48]]}
+        highlight={[[43, 43]]}
+      />
+      <Code
+        id="80-029"
+        section={WRAP}
+        phase="parts"
+        title={<>อาร์กิวเมนต์ที่สอง: บัตรที่โมเดลเห็น</>}
+        body={<>name · description · schema — สามช่องนี้คือสิ่งที่ครัวอ่านก่อนเขียนใบเบิก</>}
+        snippet="lesson"
+        lines={[[49, 54]]}
+      />
+      <Explain
+        id="80-030"
+        section={WRAP}
+        phase="parts"
+        title={<>name: ชื่อที่โมเดลเขียนบนใบเบิก</>}
+        body={<><C>mcp_add</C> ต้องไม่ซ้ำกับบัตรใบอื่นในกอง — server ไม่เคยเห็นชื่อนี้</>}
+        visual={<Card whose="ours" focus="name" />}
       />
       <Explain
         id="80-031"
         section={WRAP}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของบัตรใบนี้</>}
-        body={<>ชื่อ, คำอธิบาย, schema และตัวฟังก์ชัน</>}
-        visual={<Stack steps={['1 name', '2 description', '3 schema', '4 function']} />}
+        title={<>description: ครัวใช้เลือกบัตร</>}
+        body={<>บอกว่าทำอะไรและเมื่อไรควรใช้ — คำอธิบายของ server ไม่ได้ถูกคัดลอกมาด้วย</>}
+        visual={<Card whose="ours" focus="description" />}
       />
       <Explain
         id="80-032"
         section={WRAP}
         phase="parts"
-        title={<>ชิ้นที่ 1: name ที่โมเดลเห็น</>}
-        body={<><C>mcp_add</C> — โมเดลเขียนชื่อนี้ในใบเบิก; ต้องไม่ซ้ำกับบัตรใบอื่นในกอง</>}
-        visual={<McpDesk step="wrap" highlight="name" />}
+        title={<>schema: ต้องตรงกับ inputSchema</>}
+        body={<><C>z.object({'{ a: z.number(), b: z.number() }'})</C> — ไม่ตรงเมื่อไร server จะปฏิเสธ argument</>}
+        visual={<Card whose="ours" focus="inputSchema" />}
       />
       <Explain
         id="80-033"
         section={WRAP}
         phase="parts"
-        title={<>ชิ้นที่ 2: description ที่โมเดลใช้เลือก</>}
-        body={<>บอกว่าทำอะไรและเมื่อไรใช้ — คำอธิบายของ server ไม่ถูกคัดลอกมาให้</>}
-        visual={<McpDesk step="wrap" highlight="description" />}
+        title={<>function: คืนข้อความที่ครัวอ่านต่อได้</>}
+        body={<><C>result.content</C> เป็น array ของ block — ที่นี่แปลงทั้งก้อนเป็น string แล้วคืนเลย</>}
       />
-      <Explain
+      <Code
         id="80-034"
         section={WRAP}
-        phase="parts"
-        title={<>ชิ้นที่ 3: schema ที่โมเดลต้องกรอก</>}
-        body={<><C>z.object({'{ a, b }'})</C> — ควรตรงกับ <C>inputSchema</C> ของ server; ไม่ตรง = server ปฏิเสธ</>}
-        visual={<McpDesk step="wrap" highlight="schema" />}
-      />
-      <Explain
-        id="80-035"
-        section={WRAP}
-        phase="parts"
-        title={<>ชิ้นที่ 4: ฟังก์ชันที่ข้ามไปรัน</>}
-        body={<><C>await client.callTool({'{ name: "add", arguments: { a, b } }'})</C> แล้วคืน <C>JSON.stringify(result.content)</C></>}
-        visual={<McpDesk step="call" highlight="hatch" />}
+        phase="example"
+        title={<>เสียบบัตรใบนั้นเข้ากองของ agent</>}
+        body={<>กองบัตรมีใบเดียว; systemPrompt บอกครัวว่าอย่างไรควรใช้ <C>mcp_add</C></>}
+        snippet="lesson"
+        lines={[[56, 60]]}
+        highlight={[[58, 58]]}
       />
       <Example
-        id="80-036"
+        id="80-035"
         section={WRAP}
         phase="example"
-        title={<>agent เรียก mcp_add จริง</>}
-        body={<>คำถาม 128 + 372 → โมเดลเขียนใบเบิก → wrapper เรียก server</>}
+        title={<>ผลจริง: agent เรียกผ่าน MCP</>}
+        body={<>คำถาม 128 + 372 → ครัวเขียนใบเบิก → ฟังก์ชันส่งต่อให้ server → คำตอบกลับมา</>}
         snippet="lesson"
-        lines={[[56, 66]]}
+        lines={[[62, 66]]}
       />
-      <Explain
+      <Error
+        id="80-036"
+        section={WRAP}
+        phase="watchout"
+        title={<>ส่งชื่อ mcp_add ไปที่ server</>}
+        symptom={<><C>isError: true</C> และ <C>Tool mcp_add not found</C></>}
+        cause={<>server รู้จักบัตรชื่อ <C>add</C> เท่านั้น</>}
+        fix={<>บัตรของเราชื่อ <C>mcp_add</C>, <C>callTool</C> ใช้ <C>add</C></>}
+      />
+      <Output
         id="80-037"
         section={WRAP}
         phase="watchout"
-        title={<>ต่อไป: ชื่อสองชื่อ</>}
-        body={<>ชื่อบนบัตรกับชื่อในรายการบัตรไม่เหมือนกัน — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="80-038"
-        section={WRAP}
-        phase="watchout"
-        title={<>เอา mcp_add ไปเรียก server: ไม่พบ tool</>}
-        symptom={<>ได้ <C>isError</C> 'Tool mcp_add not found'</>}
-        cause={<>server รู้จัก <C>add</C></>}
-        fix={<>บัตร <C>mcp_add</C>, callTool <C>add</C></>}
-        visual={<McpDesk step="wrap" fault="names" />}
-      />
-      <Output
-        id="80-039"
-        section={WRAP}
-        phase="watchout"
-        title={<>ของจริง: tool พัง แต่คำตอบดูปกติ</>}
-        body={<>agent ได้ error แล้วคำนวณเอง — ถ้าไม่ดู tool result จะไม่รู้</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดตรงกลาง (…)</>}
+        title={<>ผลจริง: tool พัง แต่คำตอบดูปกติ</>}
+        body={<>ครัวได้ error แล้วคำนวณเอง — ถ้าไม่เปิดดู tool result จะไม่รู้เลย</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) · ตัดตรงกลาง (…)</>}
         snippet="wrongName"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="80-040"
+        id="80-038"
         section="Closing"
         title={<>บัตรธรรมดา กับบัตร MCP</>}
-        left={<><B>tool()</B> ในไฟล์เรา — รันในโปรเซสเรา</>}
-        right={<><B>MCP</B> — รันที่ server อีกโปรเซส</>}
+        left={<><B>tool()</B> ในไฟล์เรา — ฟังก์ชันรันในโปรเซสเรา</>}
+        right={<><B>MCP</B> — ฟังก์ชันรันที่ server อีกโปรเซส</>}
         takeaway={<>โมเดลเห็นเป็นบัตรเหมือนกัน</>}
       />
       <Summary
-        id="80-041"
+        id="80-039"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>ต่อ client ผ่าน stdio</>,
+          <>ต่อ client ด้วย stdio</>,
           <>อ่าน <C>listTools</C></>,
           <><C>callTool</C> แล้วอ่าน <C>content</C></>,
           <>ห่อ <C>tool()</C> ให้ agent</>,
           <>ปิดด้วย <C>close()</C></>,
-          <>ต่อไป Part 81: RAG citations</>,
+          <>Part 81: RAG citations</>,
         ]}
       />
       <Sources
-        id="80-042"
+        id="80-040"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

@@ -1,4 +1,4 @@
-// Part 5's drawings: the conversation as the kitchen's slips (Round) and the loop that asks again (Loop).
+// Part 5's drawings: the conversation as slips (Round), the run itself (Runner), and the loop that asks again (Loop).
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
@@ -23,11 +23,11 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
 }
 
 // ---------------------------------------------------------------------------------------------
-// Round: the four slips of a tool conversation. Rows never move, so the learner sees one picture
-// grow: the requisition, the fetch, the delivery note, the answer.
+// Round: the four messages of a tool conversation. Rows never move, so the learner sees one
+// picture grow: the question, the requisition, the delivery note, the answer.
 
-export type RoundStep = 'ask' | 'flow' | 'run' | 'reply' | 'forget' | 'null';
-export type RoundMark = 'call' | 'result' | 'run' | 'role' | 'id' | 'content';
+export type RoundStep = 'ask' | 'flow' | 'reply' | 'null';
+export type RoundMark = 'role' | 'id' | 'content' | 'assistant';
 
 const TAG = { x: 8, w: 116, h: 64 };
 const BOX = { x: 130, w: 338 };
@@ -45,9 +45,7 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
       <T x={TAG.x + TAG.w / 2} y={ROW[row] + TAG.h / 2} mono fill={colour} weight={700}>
         {label}
       </T>
-      {lit ? (
-        <SketchRect seedKey={`r/ring/${row}`} x={TAG.x - 5} y={ROW[row] - 5} w={TAG.w + 10} h={TAG.h + 10} rounded stroke={accent} strokeWidth={2.4} />
-      ) : null}
+      {lit ? <SketchRect seedKey={`r/ring/${row}`} x={TAG.x - 5} y={ROW[row] - 5} w={TAG.w + 10} h={TAG.h + 10} rounded stroke={accent} strokeWidth={2.4} /> : null}
     </g>
   );
 
@@ -61,7 +59,7 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
   );
 
   const toolRow =
-    step === 'reply' || step === 'forget' ? (
+    step === 'reply' ? (
       <g key="tool">
         {tag(2, 'tool', accent, highlight === 'role')}
         <SketchRect seedKey="r/tool" x={BOX.x} y={ROW[2]} w={BOX.w} h={TAG.h} rounded stroke={INK} strokeWidth={1.6} />
@@ -72,39 +70,6 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
           {wrong ? 'content: { … }' : 'content: "{…}"'}
         </T>
       </g>
-    ) : step === 'run' ? (
-      <g key="run">
-        {tag(2, 'tool', MUTED)}
-        <SketchRect
-          seedKey="r/call"
-          x={BOX.x}
-          y={ROW[2]}
-          w={190}
-          h={TAG.h}
-          rounded
-          stroke={highlight === 'call' || highlight === 'run' ? accent : INK}
-          strokeWidth={highlight === 'call' || highlight === 'run' ? 2.8 : 1.6}
-          fill={highlight === 'call' ? accent : undefined}
-        />
-        <T x={BOX.x + 95} y={ROW[2] + TAG.h / 2} mono weight={highlight === 'call' ? 600 : undefined}>
-          get_weather(args)
-        </T>
-        <SketchArrow seedKey="r/to-result" x1={BOX.x + 194} y1={ROW[2] + TAG.h / 2} x2={BOX.x + 212} y2={ROW[2] + TAG.h / 2} stroke={INK} strokeWidth={1.8} />
-        <SketchRect
-          seedKey="r/result"
-          x={BOX.x + 216}
-          y={ROW[2]}
-          w={BOX.w - 216}
-          h={TAG.h}
-          rounded
-          stroke={highlight === 'result' || highlight === 'run' ? accent : INK}
-          strokeWidth={highlight === 'result' || highlight === 'run' ? 2.8 : 1.6}
-          fill={highlight === 'result' ? accent : undefined}
-        />
-        <T x={BOX.x + 216 + (BOX.w - 216) / 2} y={ROW[2] + TAG.h / 2} weight={highlight === 'result' ? 600 : undefined}>
-          ผล: 33°C
-        </T>
-      </g>
     ) : (
       <g key="toolEmpty">
         {tag(2, 'tool', MUTED)}
@@ -113,7 +78,7 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
     );
 
   const answerRow =
-    step === 'reply' || step === 'forget' ? (
+    step === 'reply' ? (
       <g key="answer">
         {tag(3, 'assistant', ok)}
         <SketchRect seedKey="r/box/3" x={BOX.x} y={ROW[3]} w={BOX.w} h={TAG.h} rounded stroke={ok} strokeWidth={1.6} fill={ok} />
@@ -129,15 +94,7 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
     );
 
   const requisition =
-    step === 'forget' ? (
-      <g key="gone">
-        {tag(1, 'assistant', danger)}
-        <SketchRect seedKey="r/gone" x={BOX.x} y={ROW[1]} w={BOX.w} h={TAG.h} rounded stroke={danger} strokeWidth={2.4} fill={danger} dashed />
-        <T x={BOX.x + BOX.w / 2} y={ROW[1] + TAG.h / 2} fill={danger} weight={600}>
-          ใบเบิกหายไป — ใบส่งของไม่มีต้นทาง
-        </T>
-      </g>
-    ) : step === 'null' ? (
+    step === 'null' ? (
       <g key="nullRequest">
         {tag(1, 'assistant', ok)}
         <SketchRect seedKey="r/box/1" x={BOX.x} y={ROW[1]} w={BOX.w} h={TAG.h} rounded stroke={INK} strokeWidth={1.6} />
@@ -150,7 +107,7 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
       </g>
     ) : (
       <g key="ask">
-        {tag(1, 'assistant', ok)}
+        {tag(1, 'assistant', ok, highlight === 'assistant')}
         <SketchRect seedKey="r/box/1" x={BOX.x} y={ROW[1]} w={BOX.w} h={TAG.h} rounded stroke={INK} strokeWidth={1.6} />
         <T x={BOX.x + BOX.w / 2} y={ROW[1] + TAG.h / 2} mono>
           tool_calls: get_weather(args)
@@ -168,6 +125,67 @@ export function Round({ step, highlight, wrong = false }: { step: RoundStep; hig
       {requisition}
       {toolRow}
       {answerRow}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Runner: what our code does with the requisition. The first row is the model's string; every
+// row below it is ours. The left bracket says which side each row belongs to.
+
+export type RunnerMark = 'args' | 'parse' | 'check' | 'call' | 'result';
+
+const RUN = [
+  { key: 'args', text: 'arguments: "{…}"', mono: true },
+  { key: 'parse', text: 'JSON.parse → object', mono: false },
+  { key: 'check', text: 'zod ตรวจ: location, unit', mono: false },
+  { key: 'call', text: 'getWeather(args)', mono: true },
+  { key: 'result', text: 'ผลลัพธ์: 33°C มีเมฆบางส่วน', mono: false },
+] as const;
+const RUN_TOP = 14;
+const RUN_H = 40;
+const RUN_GAP = 18;
+const RUN_BOX = { x: 122, w: 316 };
+const runY = (index: number) => RUN_TOP + index * (RUN_H + RUN_GAP);
+
+export function Runner({ highlight }: { highlight?: RunnerMark }) {
+  const accent = roleColour('accent');
+  const last = runY(RUN.length - 1) + RUN_H;
+  return (
+    <Svg w={460} h={300} label="จากใบเบิก: arguments → JSON.parse → zod ตรวจ → getWeather → ผลลัพธ์">
+      <T x={58} y={runY(0) + RUN_H / 2} size={16} fill={MUTED}>
+        ใบเบิก
+      </T>
+      <SketchLine seedKey="rn/brace" x1={110} y1={runY(1)} x2={110} y2={last} stroke={MUTED} strokeWidth={1.4} />
+      <SketchLine seedKey="rn/tick1" x1={110} y1={runY(1)} x2={102} y2={runY(1)} stroke={MUTED} strokeWidth={1.4} />
+      <SketchLine seedKey="rn/tick2" x1={110} y1={last} x2={102} y2={last} stroke={MUTED} strokeWidth={1.4} />
+      <T x={58} y={(runY(1) + last) / 2} size={16} fill={MUTED}>
+        โค้ดเรา
+      </T>
+      {RUN.map((row, index) => {
+        const lit = highlight === row.key;
+        return (
+          <g key={row.key}>
+            <SketchRect
+              seedKey={`rn/${row.key}`}
+              x={RUN_BOX.x}
+              y={runY(index)}
+              w={RUN_BOX.w}
+              h={RUN_H}
+              rounded
+              stroke={lit ? accent : INK}
+              strokeWidth={lit ? 2.8 : 1.6}
+              fill={lit ? accent : undefined}
+            />
+            <T x={RUN_BOX.x + RUN_BOX.w / 2} y={runY(index) + RUN_H / 2} mono={row.mono} weight={lit ? 600 : undefined}>
+              {row.text}
+            </T>
+            {index < RUN.length - 1 ? (
+              <SketchArrow seedKey={`rn/a/${index}`} x1={RUN_BOX.x + RUN_BOX.w / 2} y1={runY(index) + RUN_H + 2} x2={RUN_BOX.x + RUN_BOX.w / 2} y2={runY(index) + RUN_H + RUN_GAP - 2} stroke={INK} strokeWidth={1.8} />
+            ) : null}
+          </g>
+        );
+      })}
     </Svg>
   );
 }
@@ -201,22 +219,22 @@ export function Loop({ step = 'cycle', highlight }: { step?: LoopStep; highlight
       </T>
       <SketchRect
         seedKey="l/exit"
-        x={300}
+        x={328}
         y={120}
-        w={160}
+        w={140}
         h={58}
         rounded
         stroke={highlight === 'exit' ? accent : INK}
         strokeWidth={highlight === 'exit' ? 2.8 : 1.6}
         fill={highlight === 'exit' ? accent : undefined}
       />
-      <T x={380} y={138}>
-        ไม่มี
-      </T>
-      <T x={380} y={166} weight={highlight === 'exit' ? 600 : undefined}>
+      <T x={398} y={149} weight={highlight === 'exit' ? 600 : undefined}>
         คำตอบสุดท้าย
       </T>
-      <SketchArrow seedKey="l/a3" x1={286} y1={149} x2={296} y2={149} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="l/a3" x1={286} y1={149} x2={324} y2={149} stroke={INK} strokeWidth={1.8} />
+      <T x={305} y={137}>
+        ไม่มี
+      </T>
       {/* the way back: out of "รัน", up past the badges, into "ส่ง" */}
       <SketchLine seedKey="l/b1" x1={96} y1={239} x2={46} y2={239} stroke={INK} strokeWidth={1.8} />
       <SketchLine seedKey="l/b2" x1={46} y1={239} x2={46} y2={186} stroke={INK} strokeWidth={1.8} />

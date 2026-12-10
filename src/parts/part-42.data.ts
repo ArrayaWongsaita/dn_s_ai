@@ -13,30 +13,30 @@ export const meta: PartMeta = {
   slug: 'langgraph-subgraph',
   title: 'กราฟซ้อนกราฟ: เอากราฟไปเป็นสถานี',
   language: 'th',
-  slideCount: 39,
+  slideCount: 36,
 };
 
 export const topics: Topics = {
   topics: [
     {
-      id: 'sub',
-      section: 'กราฟย่อย: เอากราฟไปเป็นสถานี',
-      title: 'กราฟย่อย: เอากราฟไปเป็นสถานี',
-      tagline: 'กราฟเล็กที่ใช้ซ้ำได้ กลายเป็นสถานีเดียวของกราฟใหญ่',
-      components: ['compile', 'addNode', 'ช่องร่วมกัน'],
+      id: 'child',
+      section: 'กราฟลูก: เอากราฟไปเป็นสถานี',
+      title: 'กราฟลูก: เอากราฟไปเป็นสถานี',
+      tagline: 'กราฟที่ compile แล้ว กลายเป็นสถานีเดียวของกราฟแม่',
+      components: ['compile', 'addNode', 'ช่องที่มีชื่อตรงกัน'],
     },
     {
       id: 'private',
-      section: 'state ส่วนตัว: แมปเข้า-ออกเอง',
-      title: 'state ส่วนตัว: แมปเข้า-ออกเอง',
-      tagline: 'schema คนละชุด: ส่งเข้า-ส่งออกเองในโหนด',
+      section: 'state คนละชุด: แมปเข้า-ออกเอง',
+      title: 'state คนละชุด: แมปเข้า-ออกเอง',
+      tagline: 'schema คนละชุด: ส่งเข้า-ส่งออกในสถานีของแม่',
       components: ['แมปเข้า', 'await invoke', 'แมปออก'],
     },
     {
       id: 'modes',
-      section: 'checkpointer ของกราฟย่อย',
-      title: 'checkpointer ของกราฟย่อย',
-      tagline: 'จำข้ามการเรียกไหม — false / ไม่ระบุ / true',
+      section: 'checkpointer ของกราฟลูก',
+      title: 'checkpointer ของกราฟลูก',
+      tagline: 'จำข้ามการเรียกไหม: false / ไม่ระบุ / true',
       components: ['false', 'ไม่ระบุ', 'true'],
     },
   ],

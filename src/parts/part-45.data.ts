@@ -13,7 +13,7 @@ export const meta: PartMeta = {
   slug: 'langgraph-interrupt-schema',
   title: 'interrupt + schema: ตรวจคำตอบที่ส่งกลับ',
   language: 'th',
-  slideCount: 19,
+  slideCount: 18,
 };
 
 export const topics: Topics = {

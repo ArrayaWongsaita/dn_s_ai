@@ -1,10 +1,9 @@
-import { A, Anatomy, B, C, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic, Code } from '../components';
-import { MergeGate, MessageGate, Stack } from '../visuals/part-36';
+import { A, Anatomy, B, C, Code, Compare, Cover, Deck, Error, Example, Explain, Output, Sources, Summary, Topic } from '../components';
+import { Msgs, Slot } from '../visuals/part-36';
 import { listings, meta, outputs, topics } from './part-36.data';
 
 const REDUCER = 'reducer: กฎการรวมค่า';
 const MESSAGES = 'MessagesValue: reducer ของ messages';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
 
 export default function Part36() {
   return (
@@ -14,46 +13,45 @@ export default function Part36() {
         id="36-001"
         section="Opening"
         title={<>รวมค่าด้วย reducer</>}
-        body={<>จบ Part นี้ คุณทำให้ช่องหนึ่งของ state สะสมค่าจากหลายสถานีได้ และบอกได้ว่า <C>MessagesValue</C> เก็บ messages อย่างไร</>}
+        body={<>จบ Part นี้ คุณทำให้ช่องของ state สะสมค่าจากหลายสถานีได้ และบอกได้ว่า <C>MessagesValue</C> เก็บ messages อย่างไร</>}
       />
       <Explain
         id="36-002"
         section="Opening"
-        title={<>Part 35: เขียนทับค่าเดิม</>}
-        body={<>แต่ละช่องเก็บค่าเดียว; สถานีที่เขียนทีหลังทับของก่อน — เรียกพฤติกรรมนี้ว่า <B>last&#8209;write&#8209;wins</B></>}
-        visual={<MergeGate step="overwrite" />}
+        title={<>ค่าใหม่ทับค่าเดิม</>}
+        body={<>ทุกช่องของ state เก็บได้ค่าเดียว สถานีที่เขียนทีหลังจึงทับของก่อน — เรียกพฤติกรรมนี้ว่า <B>last-write-wins</B></>}
+        visual={<Slot step="overwrite" />}
       />
       <Explain
         id="36-003"
         section="Opening"
-        title={<>วันนี้: อยากได้ทั้งสองค่า</>}
-        body={<>เราไม่ต้องเลือกค่าเดียว; ให้ <C>tags</C> เก็บ <C>['first', 'second']</C> และให้ <C>messages</C> เก็บทุกใบ</>}
-        visual={<MergeGate step="wanted" />}
+        title={<>อยากได้ทั้งสองค่า</>}
+        body={<>วันนี้ไม่ต้องเลือกค่าเดียว: <C>tags</C> ควรจบเป็น <C>['first', 'second']</C> และ <C>messages</C> ควรมีครบทุกใบ</>}
       />
 
-      {/* ---------------- Topic 1: reducer ---------------- */}
+      {/* ---------------- Topic 1: the reducer ---------------- */}
       <Topic
         id="36-004"
         section={REDUCER}
         topic="reducer"
         title={<>reducer: กฎการรวมค่า</>}
-        body={<>บอก state ว่าค่าใหม่จะรวมกับค่าเก่าอย่างไร</>}
-        visual={<MergeGate step="rule" />}
+        body={<>บอกช่องหนึ่งว่าค่าใหม่จะรวมกับค่าเก่าอย่างไร</>}
+        visual={<Slot step="rule" />}
       />
       <Explain
         id="36-005"
         section={REDUCER}
         phase="know"
-        title={<>reducer คือกฎที่ติดไว้ที่ช่อง</>}
-        body={<>ทุกครั้งที่สถานีเขียนช่องนี้ LangGraph เรียก reducer ด้วย <C>left</C> (ค่าเก่า) และ <C>right</C> (ค่าใหม่) แล้วเก็บผลที่คืน</>}
-        visual={<MergeGate step="rule" highlight="gate" />}
+        title={<>reducer คือกฎที่ติดอยู่ที่ช่อง</>}
+        body={<>ทุกครั้งที่สถานีเขียนช่อง <C>tags</C> LangGraph เรียก reducer ด้วย <C>left</C> (ค่าเก่า) และ <C>right</C> (ค่าใหม่) แล้วเก็บค่าที่ reducer คืน</>}
+        visual={<Slot step="rule" highlight="gate" />}
       />
       <Code
         id="36-006"
         section={REDUCER}
         phase="know"
         title={<>ประกาศ reducer ใน StateSchema</>}
-        body={<><C>tags</C> เก็บเป็น array ของ string แต่ละสถานีส่ง string เดียว; <C>messages</C> ใช้ reducer สำเร็จรูปของหัวข้อหน้า</>}
+        body={<><C>tags</C> ประกาศเป็น <C>ReducedValue</C> พร้อมกฎของมัน; ส่วน <C>messages</C> ใช้ reducer สำเร็จรูป (หัวข้อถัดไป)</>}
         snippet="lesson"
         lines={[[21, 27]]}
       />
@@ -61,214 +59,193 @@ export default function Part36() {
         id="36-007"
         section={REDUCER}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของ ReducedValue</>}
-        body={<>value schema, inputSchema, reducer, default — ดูทีละชิ้นจากบรรทัดเดียวกัน</>}
-        visual={<Stack steps={['1 value schema', '2 inputSchema', '3 reducer', '4 default']} />}
+        title={<>ชิ้นที่ 1: value schema</>}
+        body={<>อาร์กิวเมนต์แรกบอกว่าช่องเก็บอะไร: <C>z.array(z.string())</C> คือ array ของ string — reducer ต้องคืนค่าชนิดนี้</>}
+        visual={<Slot step="value" />}
       />
       <Explain
         id="36-008"
         section={REDUCER}
         phase="parts"
-        title={<>ชิ้นที่ 1: value schema คือของที่เก็บ</>}
-        body={<>ช่อง <C>tags</C> เก็บ array ของ string; <C>default(() =&gt; [])</C> คือค่าเริ่มต้นก่อนมีใครเขียน</>}
-        visual={<MergeGate step="value" highlight="slot" />}
+        title={<>ชิ้นที่ 2: inputSchema</>}
+        body={<>สถานีส่ง &apos;first&apos; มาค่าเดียว ไม่ใช่ array; <C>inputSchema: z.string()</C> จึงเป็นคนละชนิดกับของที่เก็บ</>}
+        visual={<Slot step="input" />}
       />
-      <Explain
+      <Anatomy
         id="36-009"
         section={REDUCER}
         phase="parts"
-        title={<>ชิ้นที่ 2: inputSchema คือของที่สถานีส่งมา</>}
-        body={<>สถานีส่ง string หนึ่งใบ ไม่ใช่ array; <C>inputSchema</C> จึงเป็น <C>z.string()</C> คนละชนิดกับของที่เก็บ</>}
-        visual={<MergeGate step="input" highlight="update" />}
-      />
-      <Anatomy
-        id="36-010"
-        section={REDUCER}
-        phase="parts"
-        title={<>ชิ้นที่ 3: reducer รวมค่า</>}
-        body={<>ตัดบรรทัด reducer เป็นสามส่วน</>}
+        title={<>ชิ้นที่ 3: reducer รวมสองค่า</>}
+        body={<>ทุกครั้งที่ช่องถูกเขียน สองค่านี้วิ่งเข้าบรรทัดนี้</>}
         pieces={[
           { text: 'reducer', n: 1 },
-          { text: ': (left, right) => ', n: 2 },
+          { text: ': ' },
+          { text: '(left, right)', n: 2 },
+          { text: ' => ' },
           { text: 'left.concat(right)', n: 3 },
           { text: ',' },
         ]}
-        items={[<>ชื่อช่องที่ดูแล</>, <>left = ค่าเก่า, right = ค่าใหม่</>, <>concat ต่อท้ายแล้วคืน array</>]}
+        items={[<>ตัวเลือกของ <C>ReducedValue</C></>, <><C>left</C> = ค่าเก่า, <C>right</C> = ค่าใหม่</>, <>ต่อท้ายแล้วคืน array</>]}
       />
       <Explain
-        id="36-011"
+        id="36-010"
         section={REDUCER}
         phase="parts"
         title={<>ชิ้นที่ 4: default คือค่าเริ่มต้น</>}
-        body={<>ก่อนสถานีแรกเขียน <C>tags</C> ยังเป็น <C>[]</C>; <C>default</C> รับฟังก์ชันที่คืน array เริ่มต้น</>}
-        visual={<MergeGate step="default" highlight="default" />}
+        body={<>ก่อนสถานีแรกเขียน ช่อง <C>tags</C> ยังเป็น <C>[]</C>; <C>default(() =&gt; [])</C> ต่อท้าย value schema และคืน array ใหม่ทุกครั้งที่เริ่ม</>}
+        visual={<Slot step="default" />}
+      />
+      <Code
+        id="36-011"
+        section={REDUCER}
+        phase="example"
+        title={<>สองสถานีเขียน tags คนละครั้ง</>}
+        body={<><C>first</C> คืน <C>{'{ tags: "first" }'}</C> และ <C>second</C> คืน <C>{'{ tags: "second" }'}</C> — ทั้งคู่ส่ง string เดียว ไม่ใช่ array</>}
+        snippet="lesson"
+        lines={[[30, 36]]}
+        highlight={[[31, 31], [35, 35]]}
       />
       <Example
         id="36-012"
         section={REDUCER}
         phase="example"
-        title={<>รันจริง: tags ได้สองใบ</>}
-        body={<>หลัง <C>invoke</C> สองสถานีเขียน <C>tags</C> คนละครั้ง; reducer ต่อทั้งสองใบตามลำดับ first → second</>}
+        title={<>รันจริง: tags ได้สองค่า</>}
+        body={<>reducer ต่อทั้งสองค่าตามลำดับ first → second; <C>invoke</C> คืน <C>tags</C> เป็น <C>['first', 'second']</C></>}
         snippet="tags"
-        lines={[[23, 26], [47, 48]]}
+        lines={[[23, 26], [47, 47]]}
         highlight={[[25, 25]]}
-        notice={<>ผลจริงจาก lesson 40; ตัดบรรทัด <C>messages</C> ออก (…)</>}
       />
-      <Explain
+      <Error
         id="36-013"
         section={REDUCER}
         phase="watchout"
-        title={<>ต่อไป: จุดที่ทำให้ reducer ไม่ทำงาน</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>คืน array ทั้งที่ inputSchema เป็น string</>}
+        symptom={<>Validation failed for field &quot;tags&quot;</>}
+        cause={<>สถานีคืน <C>[&apos;first&apos;]</C> แต่ <C>inputSchema</C> รับได้แค่ string</>}
+        fix={<>คืน string ใบเดียว</>}
+        visual={<Slot step="wrong" />}
       />
-      <Error
+      <Output
         id="36-014"
         section={REDUCER}
         phase="watchout"
-        title={<>คืน array แต่ inputSchema บอก string</>}
-        symptom={<>Validation failed for field "tags"</>}
-        cause={<>สถานีคืน array แต่ <C>inputSchema</C> เป็น <C>z.string()</C></>}
-        fix={<>คืน string ใบเดียว</>}
-        visual={<MergeGate step="wrongInput" />}
-      />
-      <Output
-        id="36-015"
-        section={REDUCER}
-        phase="watchout"
         title={<>ของจริง: Validation failed</>}
-        body={<>LangGraph ตรวจค่าที่สถานีส่งก่อนเรียก reducer จึงพังตั้งแต่ write แรก</>}
+        body={<>LangGraph ตรวจค่าที่สถานีส่งก่อนถึง reducer — เขียนค่าผิดชนิดครั้งเดียวก็พังทันที</>}
         snippet="errInput"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัด stack ด้วย …</>}
+        notice={<>โค้ดทดลอง (ไม่อยู่ใน repo) · ตัด stack ด้วย …</>}
       />
 
       {/* ---------------- Topic 2: MessagesValue ---------------- */}
       <Topic
-        id="36-016"
+        id="36-015"
         section={MESSAGES}
         topic="messages"
         title={<>MessagesValue</>}
-        body={<>reducer สำเร็จรูปของ messages</>}
-        visual={<MessageGate step="messages" />}
+        body={<>reducer ของ messages ที่เก็บทุกใบให้แล้ว</>}
       />
       <Explain
+        id="36-016"
+        section={MESSAGES}
+        phase="know"
+        title={<>ทำไม messages ต้องเก็บทุกใบ</>}
+        body={<>agent (Part 15) ส่ง messages ทั้งกองให้โมเดลทุกครั้ง; ถ้าช่องเก็บได้ใบเดียว มันจะเห็นแค่คำถามล่าสุด</>}
+        visual={<Msgs step="slot" />}
+      />
+      <Code
         id="36-017"
         section={MESSAGES}
         phase="know"
-        title={<>messages คือรายการที่ต้องเก็บทุกใบ</>}
-        body={<>MessagesValue คือ <C>ReducedValue</C> ที่เตรียมไว้; array ธรรมดาเหลือใบเดียว — agent (Part 15/19) จึงเก็บใบสั่งครบ</>}
-        visual={<MessageGate step="compare" />}
+        title={<>ประกาศ MessagesValue หนึ่งบรรทัด</>}
+        body={<><C>messages: MessagesValue</C> ให้ reducer มาพร้อมของมัน — ไม่ต้องเขียน <C>inputSchema</C> หรือ reducer เอง</>}
+        snippet="lesson"
+        lines={[[21, 22], [27, 27]]}
+        highlight={[[22, 22]]}
       />
-      <Code
+      <Explain
         id="36-018"
         section={MESSAGES}
-        phase="know"
-        title={<>ประกาศ MessagesValue</>}
-        body={<>หนึ่งบรรทัดแทน reducer ที่ต้องเขียนเอง; สถานีคืนแค่ message ใหม่ที่อยากเพิ่ม</>}
-        snippet="lesson"
-        lines={[[22, 22], [29, 37]]}
-        highlight={[[22, 22]]}
+        phase="parts"
+        title={<>อย่างที่ 1: ใบใหม่ต่อท้าย</>}
+        body={<>สถานีคืน ai หนึ่งใบ; <C>MessagesValue</C> เก็บใบเดิมไว้แล้วต่อใบใหม่เข้าไป</>}
+        visual={<Msgs step="append" highlight="new" />}
       />
       <Explain
         id="36-019"
         section={MESSAGES}
         phase="parts"
-        title={<>ต่อไป: 3 อย่างที่ MessagesValue ทำให้</>}
-        body={<>append, update by id, shorthand — ดูจากช่อง messages เดียวกัน</>}
-        visual={<Flow steps={['append', 'update by id', 'shorthand']} />}
+        title={<>อย่างที่ 2: id เดิมแทนที่ใบเดิม</>}
+        body={<>ใบใหม่ที่ <C>id</C> ตรงกับใบที่มีอยู่จะแทนที่ใบนั้นในช่องเดิม — จำนวนใบไม่เพิ่ม</>}
+        visual={<Msgs step="byId" highlight="id" />}
       />
-      <Explain
+      <Code
         id="36-020"
         section={MESSAGES}
         phase="parts"
-        title={<>อย่างที่ 1: ใบใหม่ต่อท้าย</>}
-        body={<>สถานีคืน ai หนึ่งใบ; MessagesValue เก็บ user เดิมแล้วต่อ ai — สุดท้ายมี 3 ใบ</>}
-        visual={<MessageGate step="append" highlight="new" />}
+        title={<>อย่างที่ 3: เขียน object ธรรมดาได้</>}
+        body={<><C>{'{ role: "ai", content: "…" }'}</C> ถูกแปลงเป็น <C>AIMessage</C> ก่อนเก็บ</>}
+        snippet="lesson"
+        lines={[[30, 33]]}
+        highlight={[[32, 32]]}
       />
-      <Explain
+      <Output
         id="36-021"
         section={MESSAGES}
-        phase="parts"
-        title={<>อย่างที่ 2: ใบเลขเดิมแทนที่</>}
-        body={<>ถ้า <C>id</C> ตรงกับใบที่มีอยู่ ใบใหม่แทนที่ใบเดิมในช่องเดิม ไม่ได้เพิ่มอีกใบ</>}
-        visual={<MessageGate step="byId" highlight="id" />}
+        phase="example"
+        title={<>รันจริง: messages 3 ใบ</>}
+        body={<>1 ใบจาก <C>invoke</C> + ai จาก first + ai จาก second</>}
+        snippet="messages"
       />
       <Output
         id="36-022"
         section={MESSAGES}
-        phase="parts"
+        phase="example"
         title={<>ผลจริง: id เดิมแทนที่</>}
-        body={<>ส่ง ai id <C>m1</C> เข้าไปทับ ai id <C>m1</C> เดิม; จำนวนยังเป็น 1 แต่เนื้อหาเปลี่ยน</>}
+        body={<>ใบที่ <C>id</C> <C>m1</C> เดิมถูกเขียนทับ; ยังมี 1 ใบ แต่เนื้อหาเปลี่ยน</>}
         snippet="byId"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        notice={<>โค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
-      <Explain
+      <Error
         id="36-023"
         section={MESSAGES}
-        phase="parts"
-        title={<>อย่างที่ 3: เขียนแบบย่อได้</>}
-        body={<><C>{'{ role: "ai", content: "…" }'}</C> ถูกแปลงเป็น <C>AIMessage</C> ให้ก่อนเก็บ</>}
-        visual={<MessageGate step="shorthand" highlight="wire" />}
+        phase="watchout"
+        title={<>ใช้ z.array ธรรมดากับ messages</>}
+        symptom={<>messages เหลือ 1 ใบ</>}
+        cause={<><C>z.array</C> ไม่มี reducer; สถานีที่สองจึงทับทั้งกอง</>}
+        fix={<>เปลี่ยนช่องนี้เป็น <C>MessagesValue</C></>}
+        visual={<Msgs step="plain" />}
       />
       <Output
         id="36-024"
         section={MESSAGES}
-        phase="example"
-        title={<>รันจริง: messages 3 ใบ</>}
-        body={<>graph สองสถานีจากสไลด์ก่อน; 3 = user ที่ส่งเข้า + ai จาก first + ai จาก second</>}
-        snippet="messages"
-      />
-      <Explain
-        id="36-025"
-        section={MESSAGES}
-        phase="watchout"
-        title={<>ต่อไป: ถ้าไม่ใช้ MessagesValue</>}
-        body={<>อาการเดียว: ประวัติหาย เหลือใบสุดท้าย</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="36-026"
-        section={MESSAGES}
-        phase="watchout"
-        title={<>ใช้ array ธรรมดากับ messages</>}
-        symptom={<>messages เหลือ 1 ใบ</>}
-        cause={<><C>z.array(...)</C> ไม่มี reducer; สถานีที่สองทับทั้งกอง</>}
-        fix={<>เปลี่ยนเป็น <C>MessagesValue</C></>}
-        visual={<MessageGate step="plain" />}
-      />
-      <Output
-        id="36-027"
-        section={MESSAGES}
         phase="watchout"
         title={<>ของจริง: เหลือใบเดียว</>}
-        body={<>มีแค่ ai จาก second — user กับ ai จาก first หาย</>}
+        body={<>เหลือแค่ ai จาก second — user กับ ai จาก first หายไป</>}
         snippet="plainMessages"
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        notice={<>โค้ดทดลอง (ไม่อยู่ใน repo)</>}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="36-028"
+        id="36-025"
         section="Closing"
-        title={<>แฟ้มจริง กับแฟ้มในโค้ด</>}
+        title={<>แฟ้มจริง กับ state</>}
         left={<><B>แฟ้มจริง</B>: คนเลือกเองว่าจะทับหรือต่อ</>}
-        right={<><B>แฟ้มในโค้ด</B>: กฎติดที่ช่องตั้งแต่ประกาศ schema</>}
-        takeaway={<>ร้านจริงคนเลือกเอง; โค้ดติดกฎตายตัว</>}
+        right={<><B>state</B>: กฎติดอยู่ที่ช่องตั้งแต่ประกาศ schema</>}
+        takeaway={<>คนเลือกทีหลังได้; state เลือกไว้ล่วงหน้า</>}
       />
       <Summary
-        id="36-029"
+        id="36-026"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>ประกาศ <C>ReducedValue</C></>,
+          <>ประกาศ <C>ReducedValue</C> พร้อม reducer</>,
           <>แยก value schema กับ <C>inputSchema</C></>,
-          <>เขียน <C>reducer</C> + <C>default</C></>,
-          <>ใช้ <C>MessagesValue</C></>,
-          <>ต่อไป Part 37: conditional edges</>,
+          <>ใช้ <C>MessagesValue</C> แทน reducer ที่เขียนเอง</>,
+          <>ต่อไป Part 37: ทางแยกในกราฟ</>,
         ]}
       />
       <Sources
-        id="36-030"
+        id="36-027"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

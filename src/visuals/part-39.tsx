@@ -1,5 +1,7 @@
-// Part 39's drawing: one order folder, a dispatch gate that hands out one slip per item,
-// the same station called once per slip, and one results channel that has to merge them.
+// Part 39's drawing: the order folder (state), the dispatch gate (conditional edge) that can hand out
+// one Send slip per topic, the same worker station called once per slip, and the one results channel
+// that every slip writes to. The step grows the picture (one station → three slips → three stations →
+// merged results); the mark lights the thing the slide is about.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchRect, roleColour } from '../components';
 
@@ -16,7 +18,7 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 18, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
@@ -33,41 +35,31 @@ function T(props: {
   );
 }
 
-export type SendDeskStep = 'rounds' | 'folder' | 'dispatch' | 'station' | 'merge' | 'done';
-export type SendDeskMark =
-  | 'folder'
-  | 'gate'
-  | 'ticket'
-  | 'note'
-  | 'slot'
-  | 'list'
-  | 'order'
-  | 'slot-danger'
-  | 'both'
-  | 'ticket-blank';
+export type SendDeskStep = 'rounds' | 'folder' | 'slips' | 'stations' | 'merge' | 'blank' | 'slot-danger';
+export type SendDeskMark = 'folder' | 'gate' | 'ticket' | 'note' | 'slot' | 'list' | 'order' | 'both';
 
-const FX = 40;
-const FY = 10;
-const FW = 380;
-const FH = 56;
+const FX = 30;
+const FY = 12;
+const FW = 400;
+const FH = 58;
 
-const GX = 112;
-const GY = 84;
-const GW = 236;
-const GH = 52;
+const GX = 120;
+const GY = 86;
+const GW = 220;
+const GH = 58;
 
-const SY = 158;
+const SY = 172;
 const SH = 62;
 const STATIONS = [
-  { x: 24, cx: 86, topic: 'แมว' },
-  { x: 168, cx: 230, topic: 'สุนัข' },
-  { x: 312, cx: 374, topic: 'นก' },
+  { cx: 83, topic: 'แมว' },
+  { cx: 230, topic: 'สุนัข' },
+  { cx: 377, topic: 'นก' },
 ];
 
-const RY = 240;
-const RH = 92;
+const RY = 252;
+const RH = 88;
 
-const TOPICS = 'topics: [แมว, สุนัข, นก]';
+const TOPICS = 'topics: ["แมว", "สุนัข", "นก"]';
 const THREE = "'ประมวลผล แมว' … 'ประมวลผล นก'";
 
 export function SendDesk({ step, highlight }: { step: SendDeskStep; highlight?: SendDeskMark }) {
@@ -75,34 +67,39 @@ export function SendDesk({ step, highlight }: { step: SendDeskStep; highlight?: 
   const danger = roleColour('danger');
   const success = roleColour('success');
 
-  const withGate = step === 'rounds' || step === 'dispatch' || step === 'station' || step === 'merge' || step === 'done';
-  const threeSlips = step === 'dispatch' || step === 'station' || step === 'merge' || step === 'done';
-  const slipsLit = highlight === 'ticket' || highlight === 'ticket-blank';
-  const blank = highlight === 'ticket-blank';
+  const oneStation = step === 'rounds' || step === 'folder';
+  const threeStations = !oneStation;
+  const loop = step === 'rounds';
+  const waiting = step === 'slips' || step === 'stations';
+  const blank = step === 'blank';
+  const noReducer = step === 'slot-danger';
+
   const folderLit = highlight === 'folder';
   const gateLit = highlight === 'gate' || highlight === 'both';
+  const ticketLit = highlight === 'ticket' || gateLit;
+  const noteLit = highlight === 'note';
   const resultsLit = highlight === 'slot' || highlight === 'both';
   const listLit = highlight === 'list';
   const orderLit = highlight === 'order';
-  const bad = highlight === 'slot-danger';
 
-  const station = (cx: number, topic: string, lit: boolean, empty: boolean) => (
+  const station = (cx: number, stateLine: string, lit: boolean, empty: boolean, mono = true, stateLit = false) => (
     <g key={cx}>
       <SketchRect
         seedKey={`sd/st/${cx}`}
-        x={cx - 62}
+        x={cx - 63}
         y={SY}
-        w={124}
+        w={126}
         h={SH}
         rounded
         stroke={empty ? danger : lit ? accent : INK}
         strokeWidth={empty ? 2.6 : lit ? 2.4 : 1.8}
+        fill={lit ? accent : undefined}
       />
-      <T x={cx} y={180} size={17} weight={700} fill={empty ? danger : INK}>
+      <T x={cx} y={SY + 18} size={17} weight={700} fill={empty ? danger : INK}>
         worker
       </T>
-      <T x={cx} y={206} size={16} mono fill={empty ? danger : lit ? accent : MUTED}>
-        {topic}
+      <T x={cx} y={SY + 46} size={16} mono={mono} fill={empty ? danger : lit || stateLit ? accent : MUTED}>
+        {stateLine}
       </T>
     </g>
   );
@@ -110,12 +107,12 @@ export function SendDesk({ step, highlight }: { step: SendDeskStep; highlight?: 
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 460 338"
+      viewBox="0 0 460 352"
       role="img"
-      aria-label="แฟ้มออเดอร์ที่แจกใบงานให้สถานี worker ทีละชิ้น แล้วรวมผลลงช่อง results"
+      aria-label="แฟ้มออเดอร์ที่ป้ายทางแยกแตกเป็น Send ใบละชิ้น ให้สถานี worker ทำงานทีละใบ แล้วรวมผลลงช่อง results"
       fontFamily="var(--rs-font)"
     >
-      {/* folder */}
+      {/* the order folder */}
       <SketchRect
         seedKey="sd/folder"
         x={FX}
@@ -125,78 +122,99 @@ export function SendDesk({ step, highlight }: { step: SendDeskStep; highlight?: 
         rounded
         stroke={folderLit ? accent : INK}
         strokeWidth={folderLit ? 2.8 : 1.8}
+        fill={folderLit ? accent : undefined}
       />
-      <T x={FX + 14} y={28} anchor="start" size={17} weight={700} fill={folderLit ? accent : INK}>
+      <T x={FX + 14} y={FY + 18} anchor="start" size={17} weight={700} fill={folderLit ? accent : INK}>
         แฟ้มออเดอร์
       </T>
-      <T x={FX + 14} y={53} anchor="start" size={16} mono fill={MUTED}>
+      <T x={FX + 14} y={FY + 46} anchor="start" size={16} mono fill={folderLit ? accent : MUTED}>
         {TOPICS}
       </T>
 
-      {/* dispatch gate: the conditional edge */}
-      {withGate ? (
-        <>
-          <SketchRect
-            seedKey="sd/gate"
-            x={GX}
-            y={GY}
-            w={GW}
-            h={GH}
-            rounded
-            stroke={gateLit ? accent : INK}
-            strokeWidth={gateLit ? 2.6 : 1.8}
-          />
-          <T x={230} y={104} size={17} weight={700} fill={gateLit ? accent : INK}>
-            ป้ายแจกงาน
-          </T>
-          <T x={230} y={128} size={16} mono fill={slipsLit || gateLit ? accent : MUTED}>
-            {step === 'rounds' ? 'ทีละรอบ' : 'Send ×3'}
-          </T>
-          <SketchArrow seedKey="sd/f-to-g" x1={230} y1={FY + FH} x2={230} y2={GY - 2} stroke={MUTED} strokeWidth={1.6} head={6} />
-        </>
-      ) : (
-        <>
-          <SketchArrow seedKey="sd/f-to-s" x1={230} y1={FY + FH} x2={230} y2={SY - 2} stroke={MUTED} strokeWidth={1.6} head={6} />
-          <T x={242} y={116} anchor="start" size={16} fill={MUTED}>
-            แฟ้มทั้งใบ
-          </T>
-        </>
-      )}
+      {/* the dispatch gate: the conditional edge */}
+      <SketchRect
+        seedKey="sd/gate"
+        x={GX}
+        y={GY}
+        w={GW}
+        h={GH}
+        rounded
+        stroke={gateLit ? accent : INK}
+        strokeWidth={gateLit ? 2.6 : 1.8}
+        fill={gateLit ? accent : undefined}
+      />
+      <T x={230} y={GY + 18} size={17} weight={700} fill={gateLit ? accent : INK}>
+        ป้ายทางแยก
+      </T>
+      <T x={230} y={GY + 46} size={16} mono fill={ticketLit ? accent : MUTED}>
+        {oneStation ? 'คืนชื่อสถานี' : 'Send ×3'}
+      </T>
+      <SketchArrow seedKey="sd/f-g" x1={230} y1={FY + FH} x2={230} y2={GY - 2} stroke={MUTED} strokeWidth={1.6} head={6} />
 
-      {/* the same station, once per slip */}
-      {threeSlips ? (
-        <>
-          {STATIONS.map((s) => (
+      {/* one station for the old way, or the same station once per slip */}
+      {threeStations
+        ? STATIONS.map((s) => (
             <g key={s.cx}>
-              {station(s.cx, blank ? 'undefined' : `topic: ${s.topic}`, highlight === 'note', blank)}
+              {station(s.cx, blank ? 'undefined' : `topic: ${s.topic}`, noteLit, blank, true, highlight === 'ticket' && s.cx === 230)}
               <SketchArrow
-                seedKey={`sd/g-to-${s.cx}`}
+                seedKey={`sd/g-s/${s.cx}`}
                 x1={230}
                 y1={GY + GH}
                 x2={s.cx}
                 y2={SY - 2}
-                stroke={slipsLit || gateLit ? accent : MUTED}
-                strokeWidth={slipsLit || gateLit ? 2.2 : 1.5}
+                stroke={gateLit || (highlight === 'ticket' && s.cx === 230) ? accent : MUTED}
+                strokeWidth={gateLit || (highlight === 'ticket' && s.cx === 230) ? 2.2 : 1.5}
                 head={7}
               />
+              <SketchArrow
+                seedKey={`sd/s-r/${s.cx}`}
+                x1={s.cx}
+                y1={SY + SH}
+                x2={s.cx}
+                y2={RY - 2}
+                stroke={noReducer ? danger : resultsLit ? accent : MUTED}
+                strokeWidth={noReducer ? 2.2 : resultsLit ? 2 : 1.5}
+                head={6}
+              />
             </g>
-          ))}
-        </>
-      ) : (
-        station(230, step === 'folder' ? 'ทั้ง 3 ชิ้น' : 'ทั้งแฟ้ม', false, false)
-      )}
+          ))
+        : (
+            <>
+              {station(230, 'ทั้ง 3 ชิ้น', false, false, false)}
+              <SketchArrow
+                seedKey="sd/g-s/one"
+                x1={230}
+                y1={GY + GH}
+                x2={230}
+                y2={SY - 2}
+                stroke={MUTED}
+                strokeWidth={1.5}
+                head={7}
+              />
+              <SketchArrow
+                seedKey="sd/s-r/one"
+                x1={230}
+                y1={SY + SH}
+                x2={230}
+                y2={RY - 2}
+                stroke={MUTED}
+                strokeWidth={1.5}
+                head={6}
+              />
+            </>
+          )}
 
-      {/* the way back to the same station on the next round (Part 38) */}
-      {step === 'rounds' ? (
+      {/* Part 38's loop: the gate points back at the same station */}
+      {loop ? (
         <>
-          <SketchArrow seedKey="sd/loop" x1={296} y1={184} x2={346} y2={138} stroke={MUTED} strokeWidth={1.6} head={7} />
-          <T x={402} y={162} size={16} fill={MUTED}>
+          <SketchArrow seedKey="sd/loop" x1={296} y1={200} x2={336} y2={148} stroke={MUTED} strokeWidth={1.6} head={7} />
+          <T x={368} y={176} size={16} fill={MUTED}>
             วนกลับ
           </T>
         </>
       ) : null}
 
-      {/* one results channel */}
+      {/* the one results channel */}
       <SketchRect
         seedKey="sd/results"
         x={FX}
@@ -205,110 +223,75 @@ export function SendDesk({ step, highlight }: { step: SendDeskStep; highlight?: 
         h={RH}
         rounded
         roughness={0.5}
-        dashed={step === 'dispatch' || step === 'station'}
-        stroke={bad ? danger : resultsLit || listLit || orderLit ? accent : INK}
-        strokeWidth={bad ? 2.8 : resultsLit || listLit || orderLit ? 2.4 : 1.8}
+        dashed={waiting}
+        stroke={noReducer || blank ? danger : resultsLit || listLit || orderLit ? accent : INK}
+        strokeWidth={noReducer ? 2.8 : blank ? 2.4 : resultsLit || listLit || orderLit ? 2.4 : 1.8}
+        fill={resultsLit && !noReducer && !blank ? accent : undefined}
       />
-      <T x={FX + 14} y={262} anchor="start" size={16} weight={700} fill={bad ? danger : resultsLit ? accent : INK}>
+      <T x={FX + 14} y={RY + 20} anchor="start" size={17} weight={700} fill={noReducer ? danger : resultsLit ? accent : INK}>
         ช่อง results
       </T>
 
-      {step === 'folder' || step === 'rounds' ? (
-        <>
-          <T x={FX + 14} y={284} anchor="start" size={16} mono fill={MUTED}>
-            'ประมวลผล นก'
-          </T>
-          <T x={FX + 14} y={306} anchor="start" size={16} fill={MUTED}>
-            ทุกรอบเขียนทับ
-          </T>
-        </>
-      ) : null}
-
-      {step === 'dispatch' || step === 'station' ? (
-        <T x={FX + 14} y={288} anchor="start" size={16} fill={blank ? danger : MUTED}>
-          {blank ? "'ประมวลผล undefined' × 3" : 'ยังไม่มีผล — รอทั้งสามใบ'}
+      {waiting ? (
+        <T x={FX + 14} y={RY + 48} anchor="start" size={16} fill={MUTED}>
+          ยังไม่มีผล — รอทั้งสามใบ
         </T>
       ) : null}
 
-      {step === 'merge' || step === 'done' ? (
+      {step === 'folder' ? (
         <>
-          {[86, 230, 374].map((cx, index) => (
-            <SketchArrow
-              seedKey={`sd/s-to-r-${index}`}
-              x1={cx}
-              y1={SY + SH}
-              x2={cx === 86 ? 200 : cx === 374 ? 260 : 230}
-              y2={RY - 2}
-              stroke={resultsLit ? accent : MUTED}
-              strokeWidth={resultsLit ? 2 : 1.5}
-              head={6}
-            />
-          ))}
-          {bad ? null : (
-            <T x={FX + 14} y={284} anchor="start" size={16} mono fill={listLit ? success : INK}>
-              {THREE}
-            </T>
-          )}
-          {bad ? null : (
-            <T x={FX + 14} y={306} anchor="start" size={16} weight={orderLit ? 600 : undefined} fill={orderLit ? INK : listLit ? success : MUTED}>
-              {orderLit ? 'ลำดับที่ได้ไม่คงที่' : 'รวมผลของทั้งสามใบ'}
-            </T>
-          )}
-        </>
-      ) : null}
-
-      {bad ? (
-        <>
-          <T x={FX + 14} y={284} anchor="start" size={16} mono fill={MUTED}>
-            'ประมวลผล แมว'
+          <T x={FX + 14} y={RY + 48} anchor="start" size={16} fill={INK}>
+            ผลของทั้ง 3 ชิ้น
           </T>
-          <T x={FX + 168} y={284} anchor="start" size={16} weight={600} fill={danger}>
-            ✗ 2 ใบถูกปัดตก
-          </T>
-          <T x={FX + 14} y={306} anchor="start" size={16} fill={danger}>
-            รับได้ค่าเดียวต่อรอบ
+          <T x={FX + 14} y={RY + 76} anchor="start" size={16} fill={MUTED}>
+            เขียนลงช่องครั้งเดียว
           </T>
         </>
       ) : null}
 
+      {step === 'rounds' ? (
+        <>
+          <T x={FX + 14} y={RY + 48} anchor="start" size={16} mono fill={MUTED}>
+            &apos;ประมวลผล นก&apos;
+          </T>
+          <T x={FX + 14} y={RY + 76} anchor="start" size={16} fill={MUTED}>
+            รอบใหม่ทับรอบก่อน
+          </T>
+        </>
+      ) : null}
 
-    </svg>
-  );
-}
+      {step === 'merge' ? (
+        <>
+          <T x={FX + 14} y={RY + 48} anchor="start" size={16} mono fill={listLit ? success : INK}>
+            {THREE}
+          </T>
+          <T x={FX + 14} y={RY + 76} anchor="start" size={16} fill={orderLit ? INK : listLit ? success : MUTED}>
+            {orderLit ? 'ลำดับไม่คงที่' : listLit ? 'reducer ต่อทุกใบ' : 'รวมผลของทั้งสามใบ'}
+          </T>
+        </>
+      ) : null}
 
-/** Three or four steps stacked top to bottom: large enough to read on a phone. */
-export function DeskFlow({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 340;
-  const BOX = 44;
-  const GAP = 22;
-  const H = 16 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 8 + index * (BOX + GAP);
-        const lit = index === (highlight ?? 0);
-        return (
-          <g key={index}>
-            <SketchRect
-              seedKey={`df/${index}`}
-              x={26}
-              y={y}
-              w={W - 52}
-              h={BOX}
-              rounded
-              stroke={lit ? accent : INK}
-              strokeWidth={lit ? 2.6 : 1.6}
-            />
-            <T x={W / 2} y={y + BOX / 2} size={17} weight={600} fill={lit ? accent : INK}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`df/a/${index}`} x1={W / 2} y1={y + BOX + 3} x2={W / 2} y2={y + BOX + GAP - 3} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
+      {blank ? (
+        <>
+          <T x={FX + 14} y={RY + 48} anchor="start" size={16} mono fill={danger}>
+            &apos;ประมวลผล undefined&apos; × 3
+          </T>
+          <T x={FX + 14} y={RY + 76} anchor="start" size={16} fill={danger}>
+            ทั้งสามใบยังทำงานต่อ
+          </T>
+        </>
+      ) : null}
+
+      {noReducer ? (
+        <>
+          <T x={FX + 14} y={RY + 48} anchor="start" size={16} weight={600} fill={danger}>
+            ✗ รับได้ค่าเดียวต่อรอบ
+          </T>
+          <T x={FX + 14} y={RY + 76} anchor="start" size={16} fill={danger}>
+            ทั้งรอบพัง
+          </T>
+        </>
+      ) : null}
     </svg>
   );
 }

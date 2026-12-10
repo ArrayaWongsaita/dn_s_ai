@@ -9,22 +9,20 @@ import {
   Error,
   Example,
   Explain,
-  Flow,
   Output,
   Sources,
+  Steps,
   Summary,
   Topic,
 } from '../components';
-import { QCBoard, Stack as StepStack } from '../visuals/part-66';
-import { EvalGap, JudgeDesk, TrustBoard } from '../visuals/part-67';
+import { QCBoard } from '../visuals/part-66';
+import { Anchors, Calibration, EvalGap, JudgeDesk, Kitchens, OpinionCard } from '../visuals/part-67';
 import { listings, meta, outputs, topics } from './part-67.data';
 
 const JUDGE = 'judge: โมเดลอีกตัวให้คะแนน';
 const MISSING = 'judge ที่ขาดข้อมูล';
 const TRUST = 'เชื่อคะแนนได้แค่ไหน';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const PROBE_NOTICE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
-const SCORE_NOTICE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) — คะแนนอาจขยับ ±1</>;
+const SCORE_NOTICE = <>ผลจริงจากโค้ดทดลอง — คะแนนอาจขยับ ±1</>;
 
 export default function Part67() {
   return (
@@ -34,28 +32,28 @@ export default function Part67() {
         id="67-001"
         section="Opening"
         title={<>LLM-as-judge: ให้โมเดลตรวจคำตอบ</>}
-        body={<>จบ Part นี้ คุณเขียน judge ที่ให้คะแนนคำตอบปลายเปิดพร้อมเหตุผล และรู้ว่าเมื่อไรไม่ควรเชื่อคะแนนนั้น</>}
+        body={<>จบ Part นี้ คุณเขียน judge — โมเดลอีกตัวที่ให้คะแนน — พร้อมเหตุผล และรู้ว่าเมื่อไรไม่ควรเชื่อถือ</>}
       />
       <Explain
         id="67-002"
         section="Opening"
-        title={<>Part 66: เคสที่คำตอบมีค่าเดียว</>}
-        body={<>ใบตรวจก่อนเปิดร้านของ Part 66 — case = <C>name</C> / <C>run</C> / <C>assert</C>; ทั้ง 5 เคสมีค่าที่คาดไว้ค่าเดียว</>}
+        title={<>Part 66 ตรวจได้แค่คำตอบที่มีค่าเดียว</>}
+        body={<>ใบตรวจ 5 แถวของ Part 66 เทียบทุกแถวกับค่าที่คาดไว้ค่าเดียว — ถูกหรือผิดชัดเจน</>}
         visual={<QCBoard step="stamp" />}
       />
       <Explain
         id="67-003"
         section="Opening"
-        title={<>แต่คำตอบปลายเปิดไม่มีค่าเดียว</>}
-        body={<>คำถาม "อธิบาย embedding" มีคำตอบถูกได้หลายแบบ <C>assert</C> ต้องเลือกข้อความเดียว — คำตอบดี ๆ จึงถูกตัดสินว่าผิด</>}
-        visual={<EvalGap step="open" />}
+        title={<>แต่คำตอบปลายเปิดมีคำตอบถูกหลายแบบ</>}
+        body={<>สองคำตอบอาจพูดเรื่องเดียวกันด้วยคำต่างกัน แต่ <C>assert.equal</C> ไม่มีทางรู้ว่าทั้งคู่ถูก</>}
+        visual={<EvalGap />}
       />
       <Output
         id="67-004"
         section="Opening"
-        title={<>ผลจริง: คำตอบถูกสองใบไม่เท่ากัน</>}
-        body={<><C>assert.equal</C> ฟ้องตั้งแต่คู่แรก เพราะข้อความต่างกัน แม้ความหมายถูก</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo) — ตัด stack</>}
+        title={<>ผลจริง: assert.equal ฟ้องตั้งแต่คู่แรก</>}
+        body={<>ข้อความไม่เหมือนกันจึงไม่ผ่าน แม้ความหมายของทั้งสองคำตอบจะถูก</>}
+        notice={<>ผลจริงจากโค้ดทดลอง — ตัด stack</>}
         snippet="assertOpen"
       />
 
@@ -65,89 +63,87 @@ export default function Part67() {
         section={JUDGE}
         topic="judge"
         title={<>judge: โมเดลอีกตัวให้คะแนน</>}
-        body={<>ให้โมเดลอ่านคำตอบแล้วให้คะแนนตามเกณฑ์</>}
+        body={<>โมเดลที่สองอ่านคำถามกับคำตอบแล้วให้คะแนน</>}
         visual={<JudgeDesk step="flow" />}
       />
       <Explain
         id="67-006"
         section={JUDGE}
         phase="know"
-        title={<>คำตอบปลายเปิดต้องมีคนอ่าน</>}
-        body={<>เราให้โมเดลอีกตัวอ่านคำถามกับคำตอบ แล้วบอกว่าดีแค่ไหนพร้อมเหตุผล — วิธีนี้เรียกว่า <C>LLM-as-judge</C></>}
+        title={<>ให้โมเดลอีกตัวอ่านคำตอบ</>}
+        body={<>judge อ่านคำถามกับคำตอบ แล้วให้คะแนนพร้อมเหตุผล; วิธีนี้เรียกว่า LLM-as-judge</>}
         visual={<JudgeDesk step="flow" highlight="judge" />}
       />
-      <Code
+      <Steps
         id="67-007"
         section={JUDGE}
-        phase="know"
-        title={<>judge เขียนด้วย schema สองช่อง</>}
-        body={<>score 1–5, reason เป็นข้อความ; <C>judge = llm.withStructuredOutput(judgeSchema)</C> แบบเดียวกับ Part 11</>}
-        snippet="lesson"
-        lines={[[17, 22]]}
+        phase="parts"
+        title={<>สี่ชิ้นของ judge</>}
+        items={[
+          <>rubric — เกณฑ์ให้คะแนนแต่ละระดับ</>,
+          <>คำถาม + คำตอบ — สิ่งที่ judge อ่าน</>,
+          <>schema — รูปของ <C>score</C> กับ <C>reason</C></>,
+          <>เกณฑ์ผ่าน — <C>score &gt;= 4</C> อยู่ในโค้ดเรา</>,
+        ]}
       />
       <Explain
         id="67-008"
         section={JUDGE}
         phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของ judge</>}
-        body={<>rubric, คำถาม+คำตอบ, schema และเส้นผ่าน/ไม่ผ่าน</>}
-        visual={<StepStack steps={['1 rubric', '2 คำถาม+คำตอบ', '3 schema', '4 เส้นผ่าน']} />}
+        title={<>rubric บอกว่า 1 กับ 5 ต่างกันอย่างไร</>}
+        body={<>เช่น 5 = ถูกต้องครบ, 3 = ถูกบางส่วน, 1 = ผิด; judge ใช้เกณฑ์นี้ตัดสิน ไม่ใช่รสนิยม</>}
+        visual={<JudgeDesk step="rubric" highlight="rubric" />}
       />
       <Explain
         id="67-009"
         section={JUDGE}
         phase="parts"
-        title={<>ชิ้นที่ 1: rubric คือเกณฑ์ให้คะแนน</>}
-        body={<>บอกว่า 1 กับ 5 ต่างกันอย่างไร เช่น 5 = ถูกต้องครบ, 1 = ผิด — judge ใช้เกณฑ์นี้ตัดสิน</>}
-        visual={<JudgeDesk step="rubric" highlight="rubric" />}
+        title={<>judge ต้องเห็นทั้งคำถามและคำตอบ</>}
+        body={<>ถ้าส่งแต่คำตอบ judge ไม่รู้ว่า "5" ผิดหรือถูก — คำถามคือหลักฐานขั้นต่ำ</>}
+        visual={<JudgeDesk step="inputs" highlight="inputs" />}
       />
-      <Explain
+      <Code
         id="67-010"
         section={JUDGE}
         phase="parts"
-        title={<>ชิ้นที่ 2: ต้องเห็นทั้งคำถามและคำตอบ</>}
-        body={<>ถ้าส่งแต่คำตอบ judge ไม่รู้ว่า "5" ผิดหรือถูก — คำถามคือหลักฐานขั้นต่ำ</>}
-        visual={<JudgeDesk step="inputs" highlight="slip" />}
+        title={<>schema บังคับให้ตอบครบสองช่อง</>}
+        body={<><C>score</C> เป็นตัวเลข 1–5, <C>reason</C> เป็นข้อความ; <C>withStructuredOutput</C> คืน object ตามรูปนี้ทุกครั้ง</>}
+        snippet="lesson"
+        lines={[[17, 22]]}
+        highlight={[[22, 22]]}
       />
       <Explain
         id="67-011"
         section={JUDGE}
         phase="parts"
-        title={<>ชิ้นที่ 3: schema บังคับรูปคำตอบ</>}
-        body={<>ได้ score กับ reason ครบทุกครั้ง ไม่ต้องเดาว่าโมเดลจะเขียนอะไร</>}
-        visual={<JudgeDesk step="verdict" highlight="card" />}
-      />
-      <Explain
-        id="67-012"
-        section={JUDGE}
-        phase="parts"
-        title={<>ชิ้นที่ 4: เส้นผ่านเป็นของเรา</>}
-        body={<>judge ให้คะแนนมา แต่เราตัดสินว่า <C>score &gt;= 4</C> คือผ่าน — เกณฑ์อยู่ในโค้ด ไม่ใช่ในโมเดล</>}
+        title={<>เกณฑ์ผ่านเป็นของเรา ไม่ใช่ของ judge</>}
+        body={<>judge ให้ <C>score</C> มา; โค้ดเราตัดสินว่า <C>score &gt;= 4</C> คือผ่าน — เปลี่ยนเกณฑ์ได้โดยไม่ต้องแก้ judge</>}
         visual={<JudgeDesk step="gate" highlight="gate" />}
       />
       <Code
+        id="67-012"
+        section={JUDGE}
+        phase="example"
+        title={<>ประกอบข้อความเดียวส่งให้ judge</>}
+        body={<>ในเดโม ข้อความมีคำสั่งให้คะแนน 1–5, คำถาม และคำตอบ; ลูปหยิบ case ทีละใบ</>}
+        snippet="lesson"
+        lines={[[35, 46]]}
+        highlight={[[42, 43]]}
+      />
+      <Example
         id="67-013"
         section={JUDGE}
         phase="example"
-        title={<>สร้าง prompt ให้ judge</>}
-        body={<>ประกอบ rubric + คำถาม + คำตอบ เป็นข้อความเดียว แล้วส่งให้ judge อ่าน</>}
-        snippet="lesson"
-        lines={[[35, 46]]}
-      />
-      <Example
-        id="67-014"
-        section={JUDGE}
-        phase="example"
-        title={<>ตัดสินด้วย score + ผลจริง</>}
-        body={<>ถ้า <C>score &gt;= 4</C> พิมพ์ PASS พร้อม reason — ผลจริงผ่านทั้งสองเคส</>}
-        notice={<>ผลรันจริงของ lesson; คะแนนอาจขยับถ้ารันใหม่</>}
+        title={<>ผลจริง: ผ่านทั้งสองเคส</>}
+        body={<>judge ให้ <C>score=5</C> ทั้งคู่ เพราะคำตอบถูกและชัดเจน; reason อธิบายว่าทำไม</>}
+        notice={<>ผลรันจริงของ lesson; score อาจขยับถ้ารันใหม่</>}
         snippet="lesson"
         lines={[[48, 51]]}
       />
 
       {/* ---------------- Topic 2: missing inputs ---------------- */}
       <Topic
-        id="67-015"
+        id="67-014"
         section={MISSING}
         topic="missing"
         title={<>judge ที่ขาดข้อมูล</>}
@@ -155,168 +151,168 @@ export default function Part67() {
         visual={<JudgeDesk step="missing" />}
       />
       <Explain
-        id="67-016"
+        id="67-015"
         section={MISSING}
         phase="know"
         title={<>judge รู้เท่าที่เราใส่ใน prompt</>}
-        body={<>มันไม่เห็นคำถาม ไม่เห็นนโยบาย และไม่รู้เกณฑ์ — ถ้าขาดอะไร มันจะเดาแทน และเดาได้มั่นใจ</>}
-        visual={<JudgeDesk step="missing" highlight="slots" />}
+        body={<>มันไม่เห็นคำถาม ไม่เห็นนโยบาย และไม่รู้เกณฑ์; ถ้าขาดอะไร มันจะเดาแทน และมักเดาอย่างมั่นใจ</>}
+        visual={<JudgeDesk step="missing" highlight="judge" />}
       />
-      <Explain
+      <Steps
+        id="67-016"
+        section={MISSING}
+        phase="watchout"
+        title={<>สามอย่างที่ขาดแล้วคะแนนผิด</>}
+        items={[
+          <>rubric กว้าง: คะแนนแกว่งที่เกณฑ์ผ่าน</>,
+          <>ไม่มีคำถาม: คำตอบผิดก็ได้ 5</>,
+          <>ไม่มีหลักฐาน: ขัดกันก็ยังผ่าน</>,
+        ]}
+      />
+      <Error
         id="67-017"
         section={MISSING}
         phase="watchout"
-        title={<>ต่อไป: 3 อย่างที่ถ้าขาดแล้วคะแนนผิด</>}
-        body={<>rubric, คำถาม, หลักฐาน — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
-      />
-      <Error
-        id="67-018"
-        section={MISSING}
-        phase="watchout"
-        title={<>rubric กว้าง: คะแนนแกว่งที่เส้นผ่าน</>}
+        title={<>rubric กว้าง: คะแนนแกว่งที่เกณฑ์ผ่าน</>}
         symptom={<>คำตอบเดิมได้ 4 บ้าง 3 บ้าง</>}
-        cause={<>1–5 ไม่ได้บอกว่า 3 กับ 4 ต่างกันตรงไหน</>}
-        fix={<>เขียนความหมายของแต่ละระดับ</>}
+        cause={<>เลข 1–5 ไม่ได้บอกว่า 3 กับ 4 ต่างกันตรงไหน</>}
+        fix={<>เขียนความหมายของทุกระดับ เช่น 5, 3, 1</>}
         visual={<JudgeDesk step="vague" />}
       />
       <Output
-        id="67-019"
+        id="67-018"
         section={MISSING}
         phase="watchout"
-        title={<>ผลจริง: ผ่าน 2/5 กับ 0/5</>}
-        body={<>rubric กว้างให้ 4 4 3 3 3 (ผ่าน 2 รอบ); rubric มีระดับให้ 3 ทั้ง 5 รอบ (ไม่ผ่าน)</>}
+        title={<>ผลจริง: กว้างแกว่ง · มีระดับนิ่ง</>}
+        body={<>rubric กว้างได้ 4 4 3 3 3 (ผ่าน 2/5); rubric มีระดับได้ 3 ทุกครั้ง (ผ่าน 0/5)</>}
         notice={SCORE_NOTICE}
         snippet="probeA"
       />
       <Error
-        id="67-020"
+        id="67-019"
         section={MISSING}
         phase="watchout"
-        title={<>ไม่มีคำถาม: ตอบผิดก็ได้ 5</>}
-        symptom={<>"5" ได้ <C>score=5</C></>}
-        cause={<>judge ไม่รู้ว่าโจทย์คือ 2+2</>}
+        title={<>ไม่มีคำถาม: คำตอบผิดก็ได้&nbsp;5</>}
+        symptom={<>คำตอบ "5" ของโจทย์ 2+2 ได้ <C>score=5</C></>}
+        cause={<>judge ไม่รู้ว่าโจทย์คืออะไร จึงตัดสินแค่ว่าคำตอบเขียนดี</>}
         fix={<>ส่งคำถามไปพร้อมคำตอบทุกครั้ง</>}
         visual={<JudgeDesk step="missingQuestion" />}
       />
       <Output
-        id="67-021"
+        id="67-020"
         section={MISSING}
         phase="watchout"
         title={<>ผลจริง: ใส่คำถามแล้วตกทันที</>}
-        body={<>คำตอบ "5": มีคำถามได้ <C>score=1</C>, ไม่มีคำถามได้ <C>score=5</C> — คนละผล</>}
+        body={<>คำตอบ "5": มีคำถามได้ <C>score=1</C>, ไม่มีคำถามได้ <C>score=5</C> — ต่างกันที่คำถาม</>}
         notice={SCORE_NOTICE}
         snippet="probeC"
       />
       <Error
-        id="67-022"
+        id="67-021"
         section={MISSING}
         phase="watchout"
         title={<>ไม่มีหลักฐาน: ขัดกันก็ยังผ่าน</>}
-        symptom={<>ตอบ 30 วันกับ 7 วันได้ 5 ทั้งคู่</>}
-        cause={<>judge ไม่มีนโยบายร้านให้เทียบ</>}
-        fix={<>แนบข้อความอ้างอิง/นโยบายไปด้วย</>}
+        symptom={<>ตอบว่า 30 วันกับ 7 วัน ก็ได้ 5 ทั้งคู่</>}
+        cause={<>judge ไม่มีนโยบายร้านให้เทียบว่าอันไหนถูก</>}
+        fix={<>แนบข้อความอ้างอิงหรือนโยบายไปใน prompt</>}
         visual={<JudgeDesk step="missingEvidence" />}
       />
       <Output
-        id="67-023"
+        id="67-022"
         section={MISSING}
         phase="watchout"
         title={<>ผลจริง: มีนโยบายแล้วจับได้</>}
-        body={<>ไม่ให้นโยบาย: 30 = 5, 7 = 5; ให้ นโยบาย: 30 = 1, 7 = 5 — คะแนนอาจขยับ ±1</>}
-        notice={<>{PROBE_NOTICE} — ตัด reason</>}
+        body={<>ไม่ให้นโยบาย: 30 วัน = 5, 7 วัน = 5; ให้นโยบาย: 30 วัน = 1, 7 วัน = 5</>}
+        notice={<>ผลจริงจากโค้ดทดลอง — ตัด reason</>}
         snippet="probeB"
       />
 
       {/* ---------------- Topic 3: trust ---------------- */}
       <Topic
-        id="67-024"
+        id="67-023"
         section={TRUST}
         topic="trust"
         title={<>เชื่อคะแนนได้แค่ไหน</>}
-        body={<>คะแนนเป็นความเห็น ไม่ใช่ความจริง</>}
-        visual={<TrustBoard step="all" />}
+        body={<>คะแนนของ judge เป็นความเห็น ไม่ใช่ความจริง</>}
+        visual={<OpinionCard />}
       />
       <Explain
-        id="67-025"
+        id="67-024"
         section={TRUST}
         phase="know"
-        title={<>judge เก่งแค่ไหนก็ยังเป็นความเห็น</>}
-        body={<>นักชิมจริงได้ลิ้มรสจาน แต่ judge อ่านแค่ข้อความ — คำตอบที่เขียนดีแต่ผิดจึงผ่านได้; คะแนนจึงเป็นความเห็น ไม่ใช่ความจริง</>}
-        visual={<TrustBoard step="opinion" />}
+        title={<>judge เก่งแค่ไหนก็เห็นแค่ข้อความ</>}
+        body={<>นักชิมจริงได้ลิ้มรสจาน แต่ judge อ่านแค่ข้อความ — คำตอบที่เขียนดีแต่ผิดจึงผ่านได้</>}
+        visual={<OpinionCard lit="judge" />}
+      />
+      <Steps
+        id="67-025"
+        section={TRUST}
+        phase="parts"
+        title={<>สามอย่างที่ทำให้เชื่อคะแนนได้</>}
+        items={[
+          <>rubric มีระดับ: นิยาม 1, 3, 5</>,
+          <>judge คนละครัว: ไม่เข้าข้างตัวเอง</>,
+          <>calibrate: เทียบคะแนนกับคน</>,
+        ]}
       />
       <Explain
         id="67-026"
         section={TRUST}
         phase="parts"
-        title={<>ต่อไป: 3 อย่างที่ทำให้เชื่อได้</>}
-        body={<>rubric มีระดับ, judge คนละครัว และเทียบคะแนนกับคน — แล้วดู 2 ข้อควรระวัง</>}
-        visual={<StepStack steps={['1 rubric มีระดับ', '2 judge คนละครัว', '3 เทียบคะแนน']} />}
+        title={<>rubric ที่มีระดับทำให้คะแนนนิ่ง</>}
+        body={<>เขียนว่า 1, 3, 5 หมายถึงอะไร; สเกลสั้นแต่ทุกระดับชัด มักดีกว่าสเกลกว้างที่ระดับกลางไม่นิยาม</>}
+        visual={<Anchors />}
       />
       <Explain
         id="67-027"
         section={TRUST}
         phase="parts"
-        title={<>อย่างที่ 1: rubric ที่มีระดับ</>}
-        body={<>เขียนว่า 1, 3, 5 หมายถึงอะไร; สเกลสั้น ๆ ที่ทุกระดับนิยามชัด มักดีกว่าสเกลกว้าง</>}
-        visual={<TrustBoard step="anchors" />}
+        title={<>ใช้ judge คนละครัวกับผู้ตอบ</>}
+        body={<>โมเดลมักให้คะแนนคำตอบของตัวเองสูงกว่า เรียกว่า <C>self-enhancement</C> — ถ้าเลือกได้ใช้ตระกูลอื่น</>}
+        visual={<Kitchens />}
       />
       <Explain
         id="67-028"
         section={TRUST}
         phase="parts"
-        title={<>อย่างที่ 2: judge คนละครัว</>}
-        body={<>ถ้าใช้โมเดลตระกูลเดียวกับผู้ตอบ มันอาจเข้าข้างคำตอบของตัวเอง (<C>self-enhancement</C>) — ใช้ตระกูลอื่นถ้าเลือกได้</>}
-        visual={<TrustBoard step="separate" />}
+        title={<>calibrate: เทียบ judge กับคนบนตัวอย่าง</>}
+        body={<>ให้คนให้คะแนนชุดตัวอย่าง เทียบกับ judge; เก็บข้อที่ต่างเป็น <C>few-shot</C> แล้ววัดซ้ำบนชุดที่เหลือ</>}
+        visual={<Calibration step="known" />}
       />
-      <Explain
+      <Error
         id="67-029"
         section={TRUST}
-        phase="parts"
-        title={<>อย่างที่ 3: calibrate กับคน</>}
-        body={<>เทียบคะแนน judge กับคนบนตัวอย่างหนึ่งชุด; เก็บข้อที่คนแก้เป็น <C>few-shot</C> แล้ววัดว่าตรงกันกี่เปอร์เซ็นต์บนชุดที่เหลือ</>}
-        visual={<TrustBoard step="calibrate" />}
-      />
-      <Explain
-        id="67-030"
-        section={TRUST}
         phase="watchout"
-        title={<>ระวัง: judge ครัวเดียวกับคนตอบ</>}
-        body={<>งานวิจัยพบว่า judge มักให้คะแนนคำตอบแบบของตัวเองสูงกว่า — ถ้าเป็นไปได้ใช้โมเดลต่างตระกูลกับผู้ตอบ</>}
-        visual={<TrustBoard step="self" />}
-      />
-      <Explain
-        id="67-031"
-        section={TRUST}
-        phase="watchout"
-        title={<>ระวัง: ไม่ calibrate = ผ่านผิดทั้งปี</>}
-        body={<>judge ที่ไม่เคยเทียบกับคนอาจให้คะแนนซ้ำได้แต่ยังผิด — <C>false pass</C> = ผ่านทั้งที่คนไม่ผ่าน; สุ่มตัวอย่างเทียบคน</>}
-        visual={<TrustBoard step="uncalibrated" />}
+        title={<>ไม่ calibrate: ผ่านผิดทั้งปี</>}
+        symptom={<>คะแนนนิ่ง แต่คนตรวจไม่ผ่าน</>}
+        cause={<>ไม่เคยเทียบกับคน จึงไม่รู้ว่า judge ผ่านผิด (<C>false pass</C>)</>}
+        fix={<>สุ่มตัวอย่างเทียบคน และนับ <C>false pass</C></>}
+        visual={<Calibration step="unknown" />}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="67-032"
+        id="67-030"
         section="Closing"
         title={<>judge กับคน ใช้ต่างกัน</>}
         left={<><B>judge</B>: เร็ว ประหยัด กวาดทุกเคส</>}
         right={<><B>คน</B>: ช้า แพง แต่เป็นความจริง</>}
-        takeaway={<>ให้ judge กวาดก่อน แล้วให้คนตรวจตัวอย่าง/เคสสำคัญ</>}
+        takeaway={<>ให้ judge กวาดก่อน แล้วให้คนตรวจตัวอย่างและเคสสำคัญ</>}
       />
       <Summary
-        id="67-033"
+        id="67-031"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
           <>เขียน judge: <C>score</C> + <C>reason</C></>,
           <>ส่ง rubric, คำถาม, หลักฐาน</>,
-          <>ตั้งเส้นผ่าน <C>&gt;= 4</C></>,
-          <>judge คนละครัว + calibrate</>,
+          <>ตั้งเกณฑ์ผ่าน <C>&gt;= 4</C></>,
+          <>judge คนละครัว, calibrate</>,
           <>ต่อไป Part 68: guardrails</>,
         ]}
       />
       <Sources
-        id="67-034"
+        id="67-032"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

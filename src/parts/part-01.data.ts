@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "first-api-call",
   "title": "เรียก LLM ครั้งแรกด้วย axios",
   "language": "th",
-  "slideCount": 41
+  "slideCount": 40
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'env', section: 'เตรียมเครื่อง: .env', title: 'เตรียมเครื่อง: .env', components: ['API_KEY', 'BASE_URL', 'LLM_MODEL', 'env'] },
-    { id: 'request', section: 'ส่งใบสั่ง: request', title: 'ส่งใบสั่ง: request', components: ['url', 'model', 'messages', 'Authorization', 'await'] },
-    { id: 'response', section: 'แกะจาน: response', title: 'แกะจาน: response', components: ['data', 'choices[0]', 'message.content'] },
+    { id: 'env', section: 'เตรียมค่า: .env', title: 'เตรียมค่า: .env', components: ['API_KEY', 'BASE_URL', 'LLM_MODEL', 'env'] },
+    { id: 'request', section: 'request: ส่งใบสั่ง', title: 'request: ส่งใบสั่ง', components: ['url', 'model', 'messages', 'Authorization', 'await'] },
+    { id: 'response', section: 'response: แกะจาน', title: 'response: แกะจาน', components: ['data', 'choices[0]', 'message.content'] },
   ],
 };
 

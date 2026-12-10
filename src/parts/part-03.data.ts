@@ -6,13 +6,13 @@ export const meta: PartMeta = {
   "slug": "json-output",
   "title": "ให้ LLM ตอบเป็น JSON",
   "language": "th",
-  "slideCount": 39
+  "slideCount": 42
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'schema', section: 'schema: แบบถาดด้วย zod', title: 'schema: แบบถาดด้วย zod', components: ['ชนิดช่อง', 'กฎเพิ่ม', 'z.infer', 'z.toJSONSchema'] },
-    { id: 'jsonmode', section: 'JSON mode แล้วตรวจด้วย zod', title: 'JSON mode แล้วตรวจด้วย zod', components: ['response_format', 'JSON.parse', 'safeParse', 'prettifyError'] },
+    { id: 'schema', section: 'schema: แบบถาดของคำตอบ', title: 'schema: แบบถาดของคำตอบ', components: ['ชนิดช่อง', 'กฎเพิ่ม', 'z.infer', 'z.toJSONSchema'] },
+    { id: 'jsonmode', section: 'JSON mode: ขอ JSON แล้วตรวจ', title: 'JSON mode: ขอ JSON แล้วตรวจ', components: ['response_format', 'JSON.parse', 'safeParse', 'prettifyError'] },
     { id: 'strict', section: 'json_schema strict: ส่งแม่พิมพ์ไปด้วย', title: 'json_schema strict: ส่งแม่พิมพ์ไปด้วย', components: ['json_schema', 'required + additionalProperties', 'parse'] },
   ],
 };

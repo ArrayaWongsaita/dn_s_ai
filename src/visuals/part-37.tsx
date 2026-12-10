@@ -1,6 +1,8 @@
-// Part 37's drawing: the straight kitchen floor plan of Part 34/35 grows a fork.
-// One order folder (state) reaches a junction sign (router) that reads the folder and
-// points at one station (node); the pathMap is the table that turns a path name into a station name.
+// Part 37's drawings: a fork in the kitchen floor plan of Part 34–35.
+// `Fork` is the graph: the order folder (state), the junction sign (router), two stations
+// and the two END doors. `SourcePick` shows the two places the fork can sit.
+// `PathMap` is the table that turns a path name into a station name, and the two ways
+// a name can fail to find a station.
 import type { ReactNode } from 'react';
 import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
@@ -16,256 +18,217 @@ function T(props: { x: number; y: number; children: ReactNode; size?: number; fi
   );
 }
 
-export type ForkStep = 'line' | 'fork' | 'trace5' | 'ask' | 'names' | 'writeX' | 'badName' | 'missingRow';
-export type ForkMark = 'router' | 'table' | 'landing';
+export type ForkStep = 'line' | 'fork' | 'trace5' | 'trace20' | 'router' | 'returnX';
+export type ForkMark = 'junction' | 'router';
 
-// The graph band: the doors, the sign, and two stations.
-const START_X = 10;
-const START_Y = 84;
-const END_X = 422;
-const ROUTER = { x: 78, y: 76, w: 112, h: 88 };
-const ST_X = 250;
-const ST_W = 150;
-const ST_H = 76;
-const BIG_Y = 32;
-const SMALL_Y = 144;
-
-export function Fork({ step, highlight }: { step: ForkStep; highlight?: ForkMark }) {
+/** The graph band: START, the junction/router, the two stations, END, and the state folder below. */
+export function Fork({ step, mark }: { step: ForkStep; mark?: ForkMark }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const ok = roleColour('success');
 
-  const withRouter = step === 'ask' || step === 'names' || step === 'writeX' || step === 'badName' || step === 'missingRow';
-  const withTable = step === 'names' || step === 'missingRow';
-  const badRouter = step === 'writeX';
-  const badName = step === 'badName' || step === 'missingRow';
-  const trace = step === 'trace5';
-  const tableLit = highlight === 'table';
-  const routerLit = highlight === 'router';
-
-  const folderW = withTable ? 180 : 392;
-  const bigName = badName ? 'large' : 'big';
-
-  const station = (y: number, name: string, opts: { lit?: boolean; dead?: boolean; missing?: boolean } = {}) => {
-    const { lit, dead, missing } = opts;
-    const stroke = missing ? danger : lit ? accent : dead ? MUTED : INK;
+  if (step === 'line') {
     return (
-      <>
-        <SketchRect
-          seedKey={`fk/st/${name}/${y}`}
-          x={ST_X}
-          y={y}
-          w={ST_W}
-          h={ST_H}
-          rounded
-          stroke={stroke}
-          strokeWidth={lit || missing ? 2.6 : 1.8}
-          fill={lit ? accent : undefined}
-          dashed={missing || dead}
-        />
-        <T x={ST_X + ST_W / 2} y={y + 26} size={18} weight={700} fill={missing ? danger : dead ? MUTED : INK}>{name}</T>
-        <T x={ST_X + ST_W / 2} y={y + 54} size={17} fill={missing ? danger : MUTED}>{dead ? 'ไม่วิ่ง' : 'สถานี'}</T>
-      </>
-    );
-  };
+      <svg className="rs-figure" viewBox="0 0 460 370" role="img" aria-label="กราฟเส้นตรงจาก Part 34–35: START ผ่านสถานี increment และ addNote ไป END แฟ้ม state มี count กับ note" fontFamily="var(--rs-font)">
+        <SketchRect seedKey="fk/line/start" x={12} y={56} w={44} h={52} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={34} y={38} size={17} weight={600}>START</T>
+        <SketchArrow seedKey="fk/line/a1" x1={56} y1={82} x2={84} y2={82} stroke={INK} strokeWidth={1.8} />
+        <SketchRect seedKey="fk/line/inc" x={86} y={50} w={136} h={64} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={154} y={70} size={18} weight={700}>increment</T>
+        <T x={154} y={94} size={16} fill={MUTED}>สถานี</T>
+        <SketchArrow seedKey="fk/line/a2" x1={222} y1={82} x2={244} y2={82} stroke={INK} strokeWidth={1.8} />
+        <SketchRect seedKey="fk/line/note" x={246} y={50} w={112} h={64} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={302} y={70} size={18} weight={700}>addNote</T>
+        <T x={302} y={94} size={16} fill={MUTED}>สถานี</T>
+        <SketchArrow seedKey="fk/line/a3" x1={358} y1={82} x2={408} y2={82} stroke={INK} strokeWidth={1.8} />
+        <SketchRect seedKey="fk/line/end" x={410} y={56} w={38} h={52} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={429} y={38} size={17} weight={600}>END</T>
+        <T x={230} y={196} size={16} fill={MUTED}>ลูกศรตายตัวทุกครั้ง</T>
 
-  const folderRow = (y: number, label: string, value: string, opts: { lit?: boolean; bad?: boolean; muted?: boolean } = {}) => (
+        <SketchRect seedKey="fk/line/tab" x={36} y={248} w={110} h={18} rounded stroke={INK} strokeWidth={1.5} />
+        <SketchRect seedKey="fk/line/folder" x={36} y={266} w={388} h={92} rounded stroke={INK} strokeWidth={1.8} />
+        <T x={50} y={284} anchor="start" size={17} weight={700}>แฟ้มออเดอร์</T>
+        <SketchLine seedKey="fk/line/rule" x1={48} y1={298} x2={412} y2={298} stroke={MUTED} strokeWidth={1} />
+        <T x={50} y={318} anchor="start" size={16} mono fill={MUTED}>count:</T>
+        <T x={152} y={318} anchor="start" size={17} mono>1</T>
+        <T x={50} y={344} anchor="start" size={16} mono fill={MUTED}>note:</T>
+        <T x={152} y={344} anchor="start" size={16} mono>&apos;นับได้ 1 ครั้ง&apos;</T>
+      </svg>
+    );
+  }
+
+  const isRouter = step === 'router' || step === 'trace20' || step === 'returnX';
+  const trace5 = step === 'trace5';
+  const trace20 = step === 'trace20';
+  const badReturn = step === 'returnX';
+  const signLit = mark === 'router' && step === 'router';
+  const junctionLit = mark === 'junction' && step === 'fork';
+  const signStroke = badReturn ? danger : signLit || junctionLit ? accent : INK;
+  const signFill = badReturn ? undefined : signLit || junctionLit ? accent : undefined;
+
+  const roadBig = trace20 ? accent : trace5 || badReturn ? MUTED : INK;
+  const roadSmall = trace5 ? accent : trace20 || badReturn ? MUTED : INK;
+  const bigStroke = trace5 ? MUTED : trace20 ? accent : badReturn ? MUTED : INK;
+  const smallStroke = trace20 ? MUTED : trace5 ? accent : badReturn ? MUTED : INK;
+  const bigFill = trace20 ? accent : undefined;
+  const smallFill = trace5 ? accent : undefined;
+
+  const station = (x: number, y: number, name: string, stroke: string, fill: string | undefined, dead: boolean) => (
     <>
-      <T x={58} y={y} anchor="start" size={17} mono fill={opts.bad ? danger : opts.lit ? accent : MUTED}>{label}</T>
-      <T x={134} y={y} anchor="start" size={17} mono weight={opts.lit ? 600 : undefined} fill={opts.bad ? danger : opts.lit ? accent : opts.muted ? MUTED : INK}>{value}</T>
+      <SketchRect seedKey={`fk/st/${name}/${y}`} x={x} y={y} w={120} h={64} rounded stroke={stroke} strokeWidth={trace5 || trace20 ? 2.4 : 1.8} fill={fill} dashed={dead} />
+      <T x={x + 60} y={y + 22} size={18} weight={700} fill={dead ? MUTED : INK}>{name}</T>
+      <T x={x + 60} y={y + 48} size={16} fill={MUTED}>{dead ? 'ไม่วิ่ง' : 'สถานี'}</T>
     </>
   );
 
   return (
-    <svg className="rs-figure" viewBox="0 0 480 400" role="img" aria-label="แฟ้มออเดอร์เดินจากประตู START มาถึงป้ายทางแยก ป้ายอ่านแฟ้มแล้วชี้ไปสถานีเดียว แล้วไปประตู END" fontFamily="var(--rs-font)">
-      {/* doors */}
-      <SketchRect seedKey="fk/start" x={START_X} y={START_Y} w={48} h={56} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={START_X + 24} y={68} size={17} weight={700}>START</T>
-      <SketchRect seedKey="fk/end" x={END_X} y={START_Y} w={48} h={56} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={END_X + 24} y={68} size={17} weight={700}>END</T>
-
-      {/* ---------------- the straight line of Part 34/35 ---------------- */}
-      {step === 'line' ? (
+    <svg className="rs-figure" viewBox="0 0 460 370" role="img" aria-label="กราฟทางแยก: START ผ่านป้ายทางแยก router ที่อ่านแฟ้ม state แล้วไปสถานี big หรือ small แล้วจบที่ END" fontFamily="var(--rs-font)">
+      <SketchRect seedKey="fk/start" x={12} y={56} w={44} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={34} y={38} size={17} weight={600}>START</T>
+      <SketchArrow seedKey="fk/a0" x1={56} y1={82} x2={94} y2={82} stroke={badReturn ? danger : INK} strokeWidth={1.8} dashed={badReturn} />
+      <SketchRect seedKey="fk/sign" x={96} y={44} w={130} h={84} rounded stroke={signStroke} strokeWidth={signLit || junctionLit || badReturn ? 2.6 : 1.8} fill={signFill} />
+      {badReturn ? (
         <>
-          <SketchArrow seedKey="fk/line/a1" x1={58} y1={112} x2={82} y2={112} stroke={INK} strokeWidth={1.8} />
-          <SketchRect seedKey="fk/line/s1" x={86} y={76} w={130} h={72} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={151} y={102} size={18} weight={700}>increment</T>
-          <T x={151} y={130} size={17} fill={MUTED}>สถานี</T>
-          <SketchArrow seedKey="fk/line/a2" x1={216} y1={112} x2={236} y2={112} stroke={INK} strokeWidth={1.8} />
-          <SketchRect seedKey="fk/line/s2" x={240} y={76} w={130} h={72} rounded stroke={INK} strokeWidth={1.8} />
-          <T x={305} y={102} size={18} weight={700}>addNote</T>
-          <T x={305} y={130} size={17} fill={MUTED}>สถานี</T>
-          <SketchArrow seedKey="fk/line/a3" x1={370} y1={112} x2={418} y2={112} stroke={INK} strokeWidth={1.8} />
-          <T x={240} y={186} size={17} fill={MUTED}>ลูกศรตายตัว ทุกครั้ง</T>
+          <T x={161} y={68} size={17} weight={700} fill={danger}>router</T>
+          <T x={161} y={96} size={16} mono fill={danger}>{'{ label }'}</T>
         </>
-      ) : null}
-
-      {/* ---------------- the fork: the sign, or the plain split ---------------- */}
-      {step !== 'line' ? (
+      ) : isRouter ? (
         <>
-          {withRouter ? (
-            <>
-              <SketchArrow seedKey="fk/ask/a0" x1={58} y1={112} x2={74} y2={112} stroke={badRouter ? danger : INK} strokeWidth={1.8} />
-              <SketchRect
-                seedKey="fk/router"
-                x={ROUTER.x}
-                y={ROUTER.y}
-                w={ROUTER.w}
-                h={ROUTER.h}
-                rounded
-                stroke={badRouter ? danger : routerLit ? accent : INK}
-                strokeWidth={badRouter || routerLit ? 2.6 : 1.8}
-                fill={routerLit ? accent : undefined}
-              />
-              {badRouter ? (
-                <>
-                  <T x={134} y={102} size={17} weight={700} fill={danger}>router</T>
-                  <T x={134} y={138} size={17} mono fill={danger}>{'{ label }'}</T>
-                </>
-              ) : (
-                <>
-                  <T x={134} y={102} size={17} weight={700}>router</T>
-                  <T x={134} y={138} size={17} fill={MUTED}>ป้ายทางแยก</T>
-                </>
-              )}
-              <SketchArrow seedKey="fk/router/read" x1={134} y1={168} x2={134} y2={256} stroke={MUTED} strokeWidth={1.5} dashed />
-              <T x={124} y={214} anchor="end" size={17} fill={MUTED}>อ่านแฟ้ม</T>
-            </>
-          ) : (
-            <>
-              <SketchArrow seedKey="fk/fork/a0" x1={58} y1={112} x2={126} y2={112} stroke={INK} strokeWidth={1.8} />
-              <SketchEllipseDot x={134} y={112} stroke={INK} />
-              {step === 'fork' ? <T x={134} y={54} size={17} weight={600}>ทางแยก</T> : null}
-            </>
-          )}
-
-          {/* the two roads */}
-          <SketchArrow
-            seedKey="fk/road/big"
-            x1={withRouter ? 190 : 140}
-            y1={withRouter ? 96 : 106}
-            x2={badName ? 240 : 246}
-            y2={74}
-            stroke={badName ? danger : INK}
-            strokeWidth={badName ? 2 : 1.8}
-            dashed={badName || badRouter}
-          />
-          <SketchArrow
-            seedKey="fk/road/small"
-            x1={withRouter ? 190 : 140}
-            y1={withRouter ? 134 : 118}
-            x2={246}
-            y2={178}
-            stroke={INK}
-            strokeWidth={1.8}
-            dashed={badRouter}
-          />
-
-          {station(BIG_Y, bigName, { missing: badName, dead: trace })}
-          {station(SMALL_Y, 'small', { lit: trace })}
-
-          <SketchArrow seedKey="fk/road/e-big" x1={ST_X + ST_W} y1={BIG_Y + 38} x2={END_X - 4} y2={100} stroke={badName ? MUTED : INK} strokeWidth={1.8} dashed={badName} />
-          <SketchArrow seedKey="fk/road/e-small" x1={ST_X + ST_W} y1={SMALL_Y + 38} x2={END_X - 4} y2={140} stroke={INK} strokeWidth={1.8} />
-        </>
-      ) : null}
-
-      {/* the trace: the road to big does not run */}
-      {trace ? (
-        <>
-          <SketchArrow seedKey="fk/trace/write" x1={ST_X + ST_W / 2} y1={SMALL_Y + ST_H + 2} x2={ST_X + ST_W / 2} y2={254} stroke={accent} strokeWidth={2} />
-          <T x={ST_X + ST_W / 2 + 10} y={236} anchor="start" size={17} fill={accent}>เขียน label</T>
-        </>
-      ) : null}
-
-      {/* path names on the roads */}
-
-
-      {/* a path name that no station carries */}
-      {badName ? <T x={230} y={50} anchor="middle" size={20} weight={700} fill={danger}>✗</T> : null}
-
-      {/* the router answered with a state update: no name, so nothing is picked up */}
-      {badRouter ? <T x={216} y={112} size={28} weight={700} fill={danger}>✗</T> : null}
-
-      {/* ---------------- the order folder, and the table ---------------- */}
-      <SketchRect seedKey="fk/tab" x={44} y={242} w={withTable ? 96 : 118} h={20} rounded stroke={INK} strokeWidth={1.5} />
-      <SketchRect seedKey="fk/folder" x={44} y={262} w={folderW} h={110} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={58} y={276} anchor="start" size={17} weight={700}>แฟ้มออเดอร์</T>
-      <SketchLine seedKey="fk/rule" x1={56} y1={302} x2={44 + folderW - 12} y2={302} stroke={MUTED} strokeWidth={1} />
-
-      {step === 'line' ? (
-        <>
-          {folderRow(322, 'count:', '1', { lit: true })}
-          {folderRow(348, 'note:', "'นับได้ 1 ครั้ง'")}
+          <T x={161} y={68} size={17} weight={700}>router</T>
+          <T x={161} y={96} size={16} fill={MUTED}>ป้ายทางแยก</T>
         </>
       ) : (
         <>
-          {folderRow(322, 'value:', '5')}
-          {folderRow(348, 'label:', trace ? "'ไม่เกิน 10'" : "''", { lit: trace, bad: step === 'badName', muted: !trace && step !== 'badName' })}
+          <T x={161} y={68} size={17} weight={700}>ทางแยก</T>
+          <T x={161} y={96} size={16} fill={MUTED}>จุดเลือกทาง</T>
         </>
       )}
-      {withTable ? (
-        <>
-          <SketchRect
-            seedKey="fk/table"
-            x={236}
-            y={262}
-            w={200}
-            h={110}
-            rounded
-            stroke={badRouter ? danger : tableLit ? accent : INK}
-            strokeWidth={badRouter || tableLit ? 2.6 : 1.8}
-            fill={tableLit ? accent : undefined}
-          />
-          <T x={250} y={282} anchor="start" size={17} weight={700} fill={badRouter ? danger : INK}>pathMap</T>
-          {step === 'missingRow' ? (
-            <T x={250} y={316} anchor="start" size={17} mono fill={danger}>big → ?</T>
-          ) : (
-            <T x={250} y={316} anchor="start" size={17} mono>big → {bigName}</T>
-          )}
-          <T x={250} y={344} anchor="start" size={17} mono>small → small</T>
-        </>
-      ) : null}
 
-      {/* both names land on a station */}
-      {highlight === 'landing' ? (
-        <>
-          <T x={ST_X + ST_W - 14} y={BIG_Y + 14} size={19} weight={700} fill={ok}>✓</T>
-          <T x={ST_X + ST_W - 14} y={SMALL_Y + 14} size={19} weight={700} fill={ok}>✓</T>
-        </>
+      <SketchArrow seedKey="fk/road/big" x1={226} y1={68} x2={264} y2={48} stroke={roadBig} strokeWidth={trace20 ? 2.6 : 1.8} dashed={trace5 || badReturn} />
+      <SketchArrow seedKey="fk/road/small" x1={226} y1={106} x2={264} y2={180} stroke={roadSmall} strokeWidth={trace5 ? 2.6 : 1.8} dashed={trace20 || badReturn} />
+      {station(268, 16, 'big', bigStroke, bigFill, trace5)}
+      {station(268, 148, 'small', smallStroke, smallFill, trace20)}
+
+      <SketchArrow seedKey="fk/road/end-big" x1={388} y1={48} x2={408} y2={98} stroke={trace20 ? accent : trace5 || badReturn ? MUTED : INK} strokeWidth={trace20 ? 2.4 : 1.8} dashed={trace5 || badReturn} />
+      <SketchArrow seedKey="fk/road/end-small" x1={388} y1={180} x2={408} y2={126} stroke={trace5 ? accent : trace20 || badReturn ? MUTED : INK} strokeWidth={trace5 ? 2.4 : 1.8} dashed={trace20 || badReturn} />
+      <SketchRect seedKey="fk/end" x={410} y={86} w={38} h={52} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={429} y={70} size={17} weight={600}>END</T>
+
+      {badReturn ? <T x={244} y={82} size={24} weight={700} fill={danger}>✗</T> : null}
+
+      <SketchArrow seedKey="fk/read" x1={161} y1={130} x2={161} y2={262} stroke={signLit ? accent : MUTED} strokeWidth={signLit ? 2 : 1.5} dashed />
+      <T x={172} y={200} anchor="start" size={16} fill={signLit ? accent : MUTED}>อ่าน state</T>
+
+      <SketchRect seedKey="fk/tab" x={36} y={248} w={110} h={18} rounded stroke={INK} strokeWidth={1.5} />
+      <SketchRect seedKey="fk/folder" x={36} y={266} w={388} h={92} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={50} y={284} anchor="start" size={17} weight={700}>แฟ้มออเดอร์</T>
+      <SketchLine seedKey="fk/rule" x1={48} y1={298} x2={412} y2={298} stroke={MUTED} strokeWidth={1} />
+      <T x={50} y={318} anchor="start" size={16} mono fill={MUTED}>value:</T>
+      <T x={152} y={318} anchor="start" size={17} mono weight={trace20 ? 600 : undefined} fill={trace20 ? accent : INK}>{trace20 ? '20' : '5'}</T>
+      <T x={50} y={344} anchor="start" size={16} mono fill={MUTED}>label:</T>
+      <T x={152} y={344} anchor="start" size={16} mono fill={trace5 || trace20 ? accent : MUTED}>
+        {trace5 ? "\u0027ไม่เกิน 10\u0027" : trace20 ? "\u0027มากกว่า 10\u0027" : "''"}
+      </T>
+
+      {trace5 || trace20 ? (
+        <T x={374} y={trace5 ? 164 : 32} size={20} weight={700} fill={accent}>✓</T>
       ) : null}
     </svg>
   );
 }
 
-/** The tiny plus that marks the split before the sign is named. */
-function SketchEllipseDot({ x, y, stroke }: { x: number; y: number; stroke: string }) {
-  return (
+/** The same fork, in both places it can sit: after START, or after a station. */
+export function SourcePick() {
+  const accent = roleColour('accent');
+  const row = (y: number, feeder: string, note: string, lit: boolean, mono = false) => (
     <>
-      <SketchLine seedKey={`fk/dot/${x}/${y}/a`} x1={x - 6} y1={y} x2={x + 6} y2={y} stroke={stroke} strokeWidth={1.6} />
-      <SketchLine seedKey={`fk/dot/${x}/${y}/b`} x1={x} y1={y - 6} x2={x} y2={y + 6} stroke={stroke} strokeWidth={1.6} />
+      <SketchRect seedKey={`sp/b/${y}`} x={12} y={y} w={100} h={48} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.4 : 1.8} fill={lit ? accent : undefined} />
+      <T x={62} y={y + 24} size={17} weight={600} mono={mono}>{feeder}</T>
+      <SketchArrow seedKey={`sp/a1/${y}`} x1={114} y1={y + 24} x2={136} y2={y + 24} stroke={INK} strokeWidth={1.8} />
+      <SketchRect seedKey={`sp/r/${y}`} x={140} y={y} w={100} h={48} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={190} y={y + 24} size={17} weight={700}>router</T>
+      <SketchArrow seedKey={`sp/a2/${y}`} x1={242} y1={y + 24} x2={268} y2={y + 24} stroke={MUTED} strokeWidth={1.8} dashed />
+      <T x={278} y={y + 24} anchor="start" size={18} fill={MUTED}>…</T>
+      <T x={12} y={y + 76} anchor="start" size={16} fill={MUTED}>{note}</T>
     </>
+  );
+  return (
+    <svg className="rs-figure" viewBox="0 0 400 240" role="img" aria-label="ป้ายทางแยกวางหลังประตู START หรือหลังสถานีหนึ่งก็ได้" fontFamily="var(--rs-font)">
+      <T x={12} y={12} anchor="start" size={16} fill={MUTED}>source</T>
+      {row(26, 'START', 'ถามตั้งแต่เปิดกราฟ (บทนี้)', true)}
+      {row(128, '"a"', 'ถามหลังสถานี a รันจบ', false, true)}
+    </svg>
   );
 }
 
-/** Part 37's second drawing: the same sign, in both places it can sit. */
-export function SourcePick() {
+export type PathMapStep = 'table' | 'landing' | 'silent' | 'missingRow';
+export type PathMapMark = 'table' | 'landing';
+
+/** The table between the router's answer and the station it lands on. */
+export function PathMap({ step, mark }: { step: PathMapStep; mark?: PathMapMark }) {
   const accent = roleColour('accent');
-  const row = (y: number, feeder: string, note: string, lit: boolean) => (
-    <>
-      <SketchRect seedKey={`sp/b/${y}`} x={12} y={y} w={112} h={50} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.4 : 1.8} fill={lit ? accent : undefined} />
-      <T x={68} y={y + 25} size={17} weight={600}>{feeder}</T>
-      <SketchArrow seedKey={`sp/a1/${y}`} x1={128} y1={y + 25} x2={152} y2={y + 25} stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey={`sp/r/${y}`} x={156} y={y} w={112} h={50} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={212} y={y + 25} size={18} weight={700}>router</T>
-      <SketchArrow seedKey={`sp/a2/${y}`} x1={272} y1={y + 25} x2={302} y2={y + 25} stroke={MUTED} strokeWidth={1.8} dashed />
-      <T x={310} y={y + 25} anchor="start" size={18} fill={MUTED}>…</T>
-      <T x={12} y={y + 72} anchor="start" size={17} fill={MUTED}>{note}</T>
-    </>
-  );
+  const danger = roleColour('danger');
+  const ok = roleColour('success');
+  const table = step !== 'silent';
+  const silent = step === 'silent';
+  const missing = step === 'missingRow';
+  const tableLit = mark === 'table' && step === 'table';
+  const landing = step === 'landing';
+  const answer = silent ? '"big"' : '"big" / "small"';
+
   return (
-    <svg className="rs-figure" viewBox="0 0 400 210" role="img" aria-label="ป้ายทางแยกวางหลังประตู START หรือหลังสถานีหนึ่งก็ได้" fontFamily="var(--rs-font)">
-      {row(6, 'START', 'ถามตั้งแต่เปิดกราฟ (บทนี้)', true)}
-      {row(110, 'สถานี a', 'ถามหลังสถานี a รันจบ', false)}
+    <svg className="rs-figure" viewBox="0 0 460 380" role="img" aria-label="router คืนชื่อทาง ตาราง pathMap แปลงชื่อทางเป็นชื่อสถานี แล้วไปถึงสถานี big และ small" fontFamily="var(--rs-font)">
+      <SketchRect seedKey="pm/router" x={150} y={12} w={160} h={54} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={230} y={28} size={17} weight={700}>router</T>
+      <T x={230} y={54} size={16} mono fill={silent ? danger : MUTED}>{answer}</T>
+
+      {table ? (
+        <>
+          <SketchArrow seedKey="pm/down" x1={230} y1={66} x2={230} y2={82} stroke={INK} strokeWidth={1.8} />
+          <SketchRect seedKey="pm/table" x={30} y={86} w={400} h={130} rounded stroke={tableLit ? accent : INK} strokeWidth={tableLit ? 2.6 : 1.8} fill={tableLit ? accent : undefined} />
+          <T x={44} y={106} anchor="start" size={17} weight={700}>pathMap</T>
+          <SketchLine seedKey="pm/rule" x1={42} y1={118} x2={418} y2={118} stroke={MUTED} strokeWidth={1} />
+          <T x={44} y={136} anchor="start" size={16} fill={MUTED}>ชื่อทาง</T>
+          <T x={286} y={136} anchor="start" size={16} fill={MUTED}>ชื่อสถานี</T>
+          <T x={52} y={162} anchor="start" size={17} mono>big</T>
+          <T x={170} y={162} size={17} fill={MUTED}>→</T>
+          <T x={292} y={162} anchor="start" size={17} mono>big</T>
+          <T x={52} y={194} anchor="start" size={17} mono>small</T>
+          <T x={170} y={194} size={17} fill={MUTED}>→</T>
+          <T x={292} y={194} anchor="start" size={17} mono>small</T>
+          <SketchArrow seedKey="pm/land/big" x1={94} y1={216} x2={94} y2={266} stroke={landing ? accent : INK} strokeWidth={landing ? 2.4 : 1.8} />
+          <SketchArrow seedKey="pm/land/small" x1={230} y1={216} x2={230} y2={266} stroke={landing ? accent : INK} strokeWidth={landing ? 2.4 : 1.8} />
+        </>
+      ) : (
+        <>
+          <SketchArrow seedKey="pm/bad/line" x1={196} y1={66} x2={104} y2={264} stroke={danger} strokeWidth={2} />
+          <T x={156} y={156} anchor="start" size={16} mono fill={danger}>"big"</T>
+          <T x={110} y={246} size={22} weight={700} fill={danger}>✗</T>
+        </>
+      )}
+
+      <SketchRect seedKey="pm/st/big" x={34} y={270} w={120} h={62} rounded stroke={silent ? danger : INK} strokeWidth={silent ? 2.4 : 1.8} dashed={silent} />
+      <T x={94} y={292} size={18} weight={700} fill={silent ? danger : INK}>{silent ? 'large' : 'big'}</T>
+      <T x={94} y={318} size={16} fill={silent ? danger : MUTED}>{silent ? 'ชื่อไม่ตรง' : 'สถานี'}</T>
+
+      <SketchRect seedKey="pm/st/small" x={170} y={270} w={120} h={62} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={230} y={292} size={18} weight={700}>small</T>
+      <T x={230} y={318} size={16} fill={MUTED}>สถานี</T>
+
+      {missing ? (
+        <>
+          <SketchRect seedKey="pm/st/large" x={306} y={270} w={120} h={62} rounded stroke={danger} strokeWidth={2.2} dashed />
+          <T x={366} y={292} size={18} weight={700} fill={danger}>large</T>
+          <T x={366} y={318} size={16} fill={danger}>ไปไม่ถึง</T>
+          <T x={366} y={250} size={22} weight={700} fill={danger}>✗</T>
+        </>
+      ) : null}
+
+      {landing ? (
+        <>
+          <T x={142} y={282} size={20} weight={700} fill={ok}>✓</T>
+          <T x={278} y={282} size={20} weight={700} fill={ok}>✓</T>
+        </>
+      ) : null}
     </svg>
   );
 }

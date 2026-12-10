@@ -6,12 +6,12 @@ export const meta: PartMeta = {
   "slug": "expense-delete-approval",
   "title": "อนุมัติก่อนลบรายการ",
   "language": "th",
-  "slideCount": 33
+  "slideCount": 29
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'gate', section: 'ประตูที่ล็อกไว้ที่ delete_expense', title: 'ประตูที่ล็อกไว้ที่ delete_expense', components: ['interruptOn', 'allowedDecisions', 'description'] },
+    { id: 'gate', section: 'ประตูที่ล็อกไว้ที่ delete_expense', title: 'ประตูที่ล็อกไว้ที่ delete_expense', components: ['humanInTheLoopMiddleware', 'interruptOn', 'allowedDecisions', 'description'] },
     { id: 'pause', section: 'หยุดก่อนลบ: อ่าน __interrupt__', title: 'หยุดก่อนลบ: อ่าน __interrupt__', components: ['__interrupt__', 'guard'] },
     { id: 'resume', section: 'อนุมัติแล้วลบจริง: resume + เก็บกวาด', title: 'อนุมัติแล้วลบจริง: resume + เก็บกวาด', components: ['Command({ resume })', 'reject', 'deleteMany'] },
   ],

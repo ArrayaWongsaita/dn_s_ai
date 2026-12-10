@@ -6,14 +6,14 @@ export const meta: PartMeta = {
   "slug": "rag-keyword",
   "title": "ค้นเอกสารด้วยคำ แล้วให้ AI ตอบ",
   "language": "th",
-  "slideCount": 43
+  "slideCount": 37
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'score', section: 'ค้นด้วยคำ: keyword score', title: 'ค้นด้วยคำ: keyword score', tagline: 'ให้คะแนนการ์ดแต่ละใบว่าตรงกับคำถามแค่ไหน', components: ['normalize', 'bigram', 'Set + นับคู่', 'score'] },
+    { id: 'score', section: 'ค้นด้วยคำ: ให้คะแนนการ์ด', title: 'ค้นด้วยคำ: ให้คะแนนการ์ด', tagline: 'ให้คะแนนการ์ดแต่ละใบว่าตรงกับคำถามแค่ไหน', components: ['normalize', 'bigram', 'Set + นับคู่', 'score'] },
     { id: 'topk', section: 'หยิบ k ใบที่คะแนนสูงสุด', title: 'หยิบ k ใบที่คะแนนสูงสุด', tagline: 'เรียงจากมากไปน้อย แล้วตัดแค่ k ใบ', components: ['map → sort → slice', 'context [1] [2]'] },
-    { id: 'answer', section: 'ตอบจาก context ที่หยิบมา', title: 'ตอบจาก context ที่หยิบมา', tagline: 'แนบใบที่หยิบได้ + กฎ แล้วให้ครัวตอบ', components: ['กฎใช้ข้อมูลนี้', 'กฎไม่พบ', 'context', 'คำถาม'] },
+    { id: 'answer', section: 'ตอบจาก context ที่หยิบมา', title: 'ตอบจาก context ที่หยิบมา', tagline: 'แนบการ์ดที่ค้นได้ + กฎ แล้วให้ครัวตอบ', components: ['กฎใช้ข้อมูลนี้', 'กฎไม่พบ', 'context', 'คำถาม'] },
   ],
 };
 

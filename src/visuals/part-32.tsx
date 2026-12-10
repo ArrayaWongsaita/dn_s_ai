@@ -1,7 +1,7 @@
-// Part 32's drawing: the Part 26 approval desk (counter, slip, inspector, drawer)
-// moved next to a real CLI terminal that asks y/n in the middle of a turn.
+// Part 32's drawings: the CLI as the person at the HITL counter (the turn stops and waits),
+// the slips with the decisions that must line up under them, and the loop that keeps asking.
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
@@ -17,438 +17,393 @@ function T(props: {
   mono?: boolean;
 }) {
   const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
+  // 480 wide shrinks to about 360 px on a phone; 17 is the smallest label that stays readable there.
   return (
     <text
       x={x}
       y={y}
       textAnchor={anchor}
       dominantBaseline="central"
-      fontSize={size}
+      fontSize={Math.max(17, size)}
       fill={fill}
       fontWeight={weight}
-      fontFamily={mono ? 'var(--rs-mono, monospace)' : 'var(--rs-font)'}
+      fontFamily={mono ? 'var(--rs-mono, monospace)' : undefined}
     >
       {children}
     </text>
   );
 }
 
-export type ResumeStep =
-  | 'scripted'
-  | 'turn'
-  | 'paused'
-  | 'recall'
-  | 'order'
-  | 'approveReject'
-  | 'approve'
-  | 'reject'
-  | 'loop'
-  | 'loop2'
-  | 'early'
-  | 'truthy'
-  | 'count'
-  | 'singleif';
-
-const TERMINAL = { x: 6, y: 6, w: 220, h: 318 };
-const COUNTER = { x: 250, y: 6, w: 224, h: 132 };
-const INSPECTOR = { x: 250, y: 148, w: 224, h: 62 };
-const DRAWER = { x: 250, y: 218, w: 224, h: 106 };
-
-function terminalLines(step: ResumeStep): { text: string; fill?: string; mono?: boolean }[] {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  switch (step) {
-    case 'scripted':
-      return [
-        { text: 'Part 31:', mono: true },
-        { text: 'decisions: [', mono: true },
-        { text: '  { type: "approve" }', mono: true, fill: accent },
-        { text: ']', mono: true },
-        { text: '(เขียนตาย ไม่ถาม)', fill: MUTED },
-      ];
-    case 'turn':
-      return [
-        { text: 'คุณ: ลบ id 9' },
-        { text: '__interrupt__', mono: true, fill: accent },
-        { text: '(ยังไม่ตอบ)', fill: MUTED },
-      ];
-    case 'paused':
-      return [
-        { text: '__interrupt__', mono: true, fill: accent },
-        { text: 'actionRequests: 1', mono: true },
-        { text: '(ยังไม่มี AI:)', fill: MUTED },
-      ];
-    case 'recall':
-      return [
-        { text: '__interrupt__', mono: true, fill: accent },
-        { text: 'actionRequests', mono: true },
-        { text: 'reviewConfigs', mono: true },
-        { text: 'Command({ resume })', mono: true },
-      ];
-    case 'order':
-      return [
-        { text: 'decisions:', mono: true },
-        { text: '[ 1, 2 ]', mono: true, fill: accent },
-        { text: '(ตามใบ 1, 2)', fill: MUTED },
-      ];
-    case 'approveReject':
-      return [
-        { text: 'approve ✓', mono: true, fill: roleColour('success') },
-        { text: 'reject ✗', mono: true, fill: danger },
-        { text: '+ message', fill: MUTED },
-      ];
-    case 'approve':
-      return [
-        { text: '{ type:', mono: true },
-        { text: '  "approve" }', mono: true, fill: roleColour('success') },
-        { text: 'รันตาม args เดิม', fill: MUTED },
-      ];
-    case 'reject':
-      return [
-        { text: '{ type:', mono: true },
-        { text: '  "reject",', mono: true, fill: danger },
-        { text: '  message: "…" }', mono: true },
-      ];
-    case 'loop':
-      return [
-        { text: 'while (', mono: true },
-        { text: '  __interrupt__', mono: true, fill: accent },
-        { text: ') resume', mono: true },
-      ];
-    case 'loop2':
-      return [
-        { text: 'while (…)', mono: true },
-        { text: 'resume', mono: true },
-        { text: 'ถามใบใหม่', fill: accent },
-      ];
-    case 'early':
-      return [
-        { text: 'AI: ', mono: true, fill: danger },
-        { text: '🔐 ขออนุมัติ', mono: true },
-        { text: 'y/n: _', mono: true },
-      ];
-    case 'truthy':
-      return [
-        { text: 'answer = "n"', mono: true },
-        { text: 'answer ? approve', mono: true },
-        { text: '→ อนุมัติ', mono: true, fill: danger },
-      ];
-    case 'count':
-      return [
-        { text: 'decisions: 1', mono: true },
-        { text: 'actionRequests: 2', mono: true },
-        { text: '→ Error', mono: true, fill: danger },
-      ];
-    case 'singleif':
-      return [
-        { text: 'if (__interrupt__)', mono: true },
-        { text: 'resume ครั้งเดียว', mono: true },
-        { text: 'AI: ', mono: true, fill: danger },
-      ];
-  }
+function Svg({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <svg className="rs-figure" viewBox="0 0 480 340" role="img" aria-label={label} fontFamily="var(--rs-font)">
+      {children}
+    </svg>
+  );
 }
 
-function Slip({
-  x,
-  y,
-  w,
-  label,
-  second,
-  tone = 'ink',
-  dashed = false,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  label: string;
-  second?: string;
-  tone?: 'ink' | 'accent' | 'danger' | 'success' | 'muted';
-  dashed?: boolean;
-}) {
-  const colour =
-    tone === 'accent'
-      ? roleColour('accent')
-      : tone === 'danger'
-        ? roleColour('danger')
-        : tone === 'success'
-          ? roleColour('success')
-          : tone === 'muted'
-            ? MUTED
-            : INK;
+/* ------------------------------------------------------------------ *
+ * ResumeDesk: who asks whom in one turn
+ * ------------------------------------------------------------------ */
+
+export type ResumeStep = 'scripted' | 'turn' | 'paused' | 'early';
+
+const TERM = { x: 12, y: 12, w: 456, h: 104 };
+const COUNTER = { x: 12, y: 168, w: 248, h: 158 };
+const DRAWER = { x: 272, y: 168, w: 196, h: 158 };
+
+type Line = { text: string; tone?: 'ink' | 'accent' | 'muted' | 'danger'; mono?: boolean; weight?: number };
+
+function terminalLines(step: ResumeStep): Line[] {
+  if (step === 'scripted') {
+    return [
+      { text: 'คุณ: ลบรายการ id 9' },
+      { text: 'decisions: [{ type: "approve" }]', tone: 'accent', mono: true },
+    ];
+  }
+  if (step === 'paused') {
+    return [
+      { text: 'คุณ: ลบรายการ id 9' },
+      { text: 'ยังไม่มีคำตอบ', tone: 'muted' },
+    ];
+  }
+  if (step === 'early') {
+    return [
+      { text: 'คุณ: ลบรายการ id 9' },
+      { text: 'AI:', tone: 'danger', weight: 700 },
+    ];
+  }
+  return [
+    { text: 'คุณ: ลบรายการ id 9' },
+    { text: 'อนุมัติ? (y/n): _', tone: 'accent', weight: 700 },
+  ];
+}
+
+export function ResumeDesk({ step }: { step: ResumeStep }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const success = roleColour('success');
+  const scripted = step === 'scripted';
+  const paused = step === 'paused';
+  const lines = terminalLines(step);
+  const tone = (line: Line) => (line.tone === 'accent' ? accent : line.tone === 'muted' ? MUTED : line.tone === 'danger' ? danger : INK);
+
   return (
-    <g>
-      <SketchRect
-        seedKey={`rd/slip/${x}/${y}/${w}/${label}`}
-        x={x}
-        y={y}
-        w={w}
-        h={54}
-        rounded
-        stroke={colour}
-        strokeWidth={tone === 'ink' ? 1.6 : 2.4}
-        fill={tone === 'ink' ? undefined : colour}
-        fillOpacity={tone === 'ink' ? undefined : 0.14}
-        dashed={dashed}
-      />
-      <T x={x + w / 2} y={y + 17} size={17} weight={700} fill={tone === 'danger' ? colour : INK}>
-        {label}
+    <Svg label="เทอร์มินัลของ CLI ด้านบน เคาน์เตอร์ HITL ที่ถือใบเบิก delete_expense ด้านล่างซ้าย และลิ้นชักที่เก็บ thread ด้านล่างขวา">
+      {/* ---------------- the terminal: the person at the counter ---------------- */}
+      <SketchRect seedKey="rd/term" x={TERM.x} y={TERM.y} w={TERM.w} h={TERM.h} rounded stroke={INK} strokeWidth={1.8} />
+      <SketchLine seedKey="rd/term-bar" x1={TERM.x} y1={TERM.y + 30} x2={TERM.x + TERM.w} y2={TERM.y + 30} stroke={MUTED} strokeWidth={1.2} />
+      <T x={TERM.x + 16} y={TERM.y + 15} anchor="start" weight={700}>
+        CLI
       </T>
-      {second ? (
-        <T x={x + w / 2} y={y + 38} size={17} mono fill={tone === 'muted' ? MUTED : INK}>
+      {lines.map((line, index) => (
+        <T key={`${step}-${index}`} x={TERM.x + 18} y={62 + index * 26} anchor="start" fill={tone(line)} mono={line.mono} weight={line.weight}>
+          {line.text}
+        </T>
+      ))}
+
+      {/* ---------------- arrows: the question down, the Command back up ---------------- */}
+      <SketchArrow
+        seedKey={`rd/ask/${step}`}
+        x1={148}
+        y1={120}
+        x2={148}
+        y2={162}
+        stroke={step === 'turn' ? accent : MUTED}
+        strokeWidth={2}
+        dashed={step !== 'turn'}
+      />
+      <SketchArrow
+        seedKey={`rd/back/${step}`}
+        x1={344}
+        y1={162}
+        x2={344}
+        y2={120}
+        stroke={scripted ? success : MUTED}
+        strokeWidth={2}
+        dashed={!scripted}
+      />
+      {scripted ? (
+        <T x={160} y={141} anchor="start" fill={danger}>
+          ไม่ถาม
+        </T>
+      ) : null}
+      {step === 'turn' ? (
+        <T x={160} y={141} anchor="start" fill={accent}>
+          ถาม
+        </T>
+      ) : null}
+      {scripted || step === 'turn' ? (
+        <T x={332} y={141} anchor="end" fill={scripted ? success : MUTED} mono={scripted}>
+          Command
+        </T>
+      ) : null}
+
+      {/* ---------------- the counter and the slip it holds ---------------- */}
+      <SketchRect seedKey="rd/counter" x={COUNTER.x} y={COUNTER.y} w={COUNTER.w} h={COUNTER.h} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={COUNTER.x + COUNTER.w / 2} y={COUNTER.y + 22} weight={700}>
+        เคาน์เตอร์ HITL
+      </T>
+      <SketchRect
+        seedKey="rd/slip"
+        x={COUNTER.x + 14}
+        y={COUNTER.y + 34}
+        w={COUNTER.w - 28}
+        h={96}
+        rounded
+        stroke={scripted ? MUTED : accent}
+        strokeWidth={scripted ? 1.6 : 2.2}
+        dashed={scripted || paused}
+      />
+      <T x={COUNTER.x + COUNTER.w / 2} y={COUNTER.y + 62} weight={700} fill={scripted ? MUTED : INK}>
+        delete_expense
+      </T>
+      <T x={COUNTER.x + COUNTER.w / 2} y={COUNTER.y + 94} mono fill={scripted ? MUTED : INK}>
+        {'args { id: 9 }'}
+      </T>
+
+      {/* ---------------- the drawer: the thread that holds the paused state ---------------- */}
+      <SketchRect
+        seedKey="rd/drawer"
+        x={DRAWER.x}
+        y={DRAWER.y}
+        w={DRAWER.w}
+        h={DRAWER.h}
+        rounded
+        stroke={paused ? accent : MUTED}
+        strokeWidth={paused ? 2.4 : 1.5}
+        dashed={!paused}
+        fill={paused ? accent : undefined}
+        fillOpacity={paused ? 0.1 : undefined}
+      />
+      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 22} weight={700} fill={paused ? accent : INK}>
+        ลิ้นชัก
+      </T>
+      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 52} mono fill={MUTED}>
+        thread_id
+      </T>
+      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 78} mono fill={MUTED}>
+        expense-cli-hitl
+      </T>
+      {paused ? (
+        <>
+          <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 108} mono fill={accent} weight={700}>
+            __interrupt__
+          </T>
+          <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 136} mono fill={MUTED}>
+            actionRequests: 1
+          </T>
+        </>
+      ) : (
+        <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 108} fill={MUTED}>
+          state ที่หยุด
+        </T>
+      )}
+    </Svg>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * SlipOrder: two slips, one answer each, decisions in the same order
+ * ------------------------------------------------------------------ */
+
+const COL_A = { x: 52, w: 180 };
+const COL_B = { x: 268, w: 180 };
+const SLIP_Y = { y: 14, h: 86 };
+const CHIP_Y = { y: 118, h: 38 };
+const DEC_Y = { y: 204, h: 70 };
+
+export function SlipOrder({ step, highlight }: { step: 'pair' | 'answers' | 'mismatch'; highlight?: 'slips' }) {
+  const accent = roleColour('accent');
+  const primary = roleColour('primary');
+  const success = roleColour('success');
+  const danger = roleColour('danger');
+  const answered = step !== 'pair';
+  const filled = step !== 'pair';
+  const lit = highlight === 'slips';
+
+  const slip = (x: number, n: number, id: number) => (
+    <g key={`slip-${n}`}>
+      <SketchRect
+        seedKey={`so/slip/${n}`}
+        x={x}
+        y={SLIP_Y.y}
+        w={COL_A.w}
+        h={SLIP_Y.h}
+        rounded
+        stroke={lit ? accent : INK}
+        strokeWidth={lit ? 2.6 : 1.8}
+        fill={lit ? accent : undefined}
+        fillOpacity={lit ? 0.1 : undefined}
+      />
+      <T x={x + COL_A.w / 2} y={SLIP_Y.y + 46} weight={700}>
+        delete_expense
+      </T>
+      <T x={x + COL_A.w / 2} y={SLIP_Y.y + 74} mono>
+        {`args { id: ${id} }`}
+      </T>
+      <SketchRect seedKey={`so/num/${n}`} x={x + 8} y={SLIP_Y.y + 8} w={24} h={24} rounded stroke={INK} strokeWidth={1.6} />
+      <T x={x + 20} y={SLIP_Y.y + 20} weight={700}>
+        {n}
+      </T>
+    </g>
+  );
+
+  const chip = (x: number, answer: string) => (
+    <g key={`chip-${answer}`}>
+      <SketchRect
+        seedKey={`so/chip/${answer}`}
+        x={x}
+        y={CHIP_Y.y}
+        w={COL_A.w}
+        h={CHIP_Y.h}
+        rounded
+        stroke={answered ? primary : MUTED}
+        strokeWidth={answered ? 2 : 1.5}
+        dashed={!answered}
+      />
+      <T x={x + COL_A.w / 2} y={CHIP_Y.y + CHIP_Y.h / 2} fill={answered ? primary : MUTED} weight={answered ? 700 : undefined}>
+        {answered ? `ตอบ ${answer}` : 'รอคำตอบ'}
+      </T>
+    </g>
+  );
+
+  const decision = (x: number, n: number, first: string, second: string, colour: string, missing = false) => (
+    <g key={`dec-${n}`}>
+      <SketchRect
+        seedKey={`so/dec/${n}`}
+        x={x}
+        y={DEC_Y.y}
+        w={COL_A.w}
+        h={DEC_Y.h}
+        rounded
+        stroke={missing ? danger : filled ? colour : MUTED}
+        strokeWidth={missing ? 2.4 : filled ? 2.2 : 1.5}
+        dashed={missing || !filled}
+        fill={filled ? colour : undefined}
+        fillOpacity={filled ? 0.12 : undefined}
+      />
+      <T x={x + COL_A.w / 2} y={DEC_Y.y + 25} weight={700} fill={missing ? danger : filled ? colour : MUTED} mono={!filled}>
+        {missing ? 'ขาด' : filled ? first : `decisions[${n}]`}
+      </T>
+      {filled && !missing ? (
+        <T x={x + COL_A.w / 2} y={DEC_Y.y + 52} fill={MUTED}>
           {second}
         </T>
       ) : null}
     </g>
   );
-}
-
-export function ResumeDesk({ step, highlight }: { step: ResumeStep; highlight?: 'new' | 'pair' }) {
-  const accent = roleColour('accent');
-  const danger = roleColour('danger');
-  const success = roleColour('success');
-  const muted = MUTED;
-  const lines = terminalLines(step);
-
-  const counterTitle =
-    step === 'order' || step === 'count'
-      ? '2 ใบ'
-      : step === 'loop2' || step === 'singleif'
-        ? 'ใบที่ 2'
-        : step === 'recall'
-          ? '__interrupt__'
-          : step === 'paused'
-            ? '__interrupt__'
-            : 'เคาน์เตอร์ HITL';
-  const counterColour =
-    step === 'early' || step === 'truthy' || step === 'count' || step === 'singleif'
-      ? danger
-      : step === 'approve' || step === 'loop2'
-        ? accent
-        : INK;
-
-  const inspectorTitle =
-    step === 'scripted'
-      ? 'ไม่ได้ถาม'
-      : step === 'approve'
-        ? 'ประทับ ✓'
-        : step === 'reject'
-          ? 'ประทับ ✗'
-          : step === 'truthy'
-            ? 'n → ✓?'
-            : step === 'count'
-              ? 'ตอบไม่ครบ'
-              : step === 'early' || step === 'singleif'
-                ? 'ยังรอ'
-                : 'ผู้ตรวจ';
-  const inspectorColour =
-    step === 'truthy' || step === 'count' || step === 'early' || step === 'singleif'
-      ? danger
-      : step === 'approve'
-        ? success
-        : step === 'reject'
-          ? danger
-          : INK;
 
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 480 330"
-      role="img"
-      aria-label="เทอร์มินัล CLI ถาม y/n อยู่ข้างเคาน์เตอร์ HITL ที่มีใบเบิก ผู้ตรวจ และลิ้นชัก state"
-      fontFamily="var(--rs-font)"
-    >
-      {/* ---------------- terminal: the CLI and the person answering ---------------- */}
-      <SketchRect seedKey="rd/terminal" x={TERMINAL.x} y={TERMINAL.y} w={TERMINAL.w} h={TERMINAL.h} rounded stroke={INK} strokeWidth={1.8} />
-      <SketchRect seedKey="rd/terminal-bar" x={TERMINAL.x} y={TERMINAL.y} w={TERMINAL.w} h={28} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={TERMINAL.x + 16} y={TERMINAL.y + 15} size={17} weight={700} anchor="start">
-        CLI
+    <Svg label="ใบเบิก delete_expense สองใบเรียงเป็นใบที่ 1 และ 2 มีคำตอบของแต่ละใบอยู่ใต้ใบ แล้วมี decisions อยู่ใต้อีกชั้น">
+      {slip(COL_A.x, 1, 22)}
+      {slip(COL_B.x, 2, 21)}
+      {chip(COL_A.x, 'n')}
+      {chip(COL_B.x, 'y')}
+      <T x={250} y={182} fill={MUTED}>
+        decisions
       </T>
-      <T x={TERMINAL.x + TERMINAL.w - 14} y={TERMINAL.y + 15} size={17} fill={muted} anchor="end">
-        ผู้ใช้ / ผู้ตรวจ
-      </T>
-      {lines.map((line, index) => (
-        <T
-          key={`${step}-${index}`}
-          x={TERMINAL.x + 14}
-          y={TERMINAL.y + 48 + index * 28}
-          size={17}
-          mono={line.mono}
-          fill={line.fill ?? INK}
-          anchor="start"
-        >
-          {line.text}
+      {decision(COL_A.x, 0, 'reject', 'ไม่รัน + message', danger, step === 'mismatch')}
+      {decision(COL_B.x, 1, 'approve', 'รัน tool ตาม args', success)}
+      {step === 'mismatch' ? (
+        <T x={250} y={310} mono fill={danger} weight={700}>
+          decisions: 1 requests: 2
         </T>
-      ))}
-      {step === 'early' ? (
-        <SketchRect seedKey="rd/early-mark" x={TERMINAL.x + 10} y={TERMINAL.y + 36} w={TERMINAL.w - 20} h={26} rounded stroke={danger} strokeWidth={2.2} fill={danger} fillOpacity={0.12} />
-      ) : null}
-      <line x1={TERMINAL.x + 14} x2={TERMINAL.x + TERMINAL.w - 14} y1={TERMINAL.y + 258} y2={TERMINAL.y + 258} stroke={MUTED} strokeWidth={1.2} strokeDasharray="4 4" />
-      <T x={TERMINAL.x + 14} y={TERMINAL.y + 278} size={17} fill={MUTED} anchor="start">
-        ผลจริง: AI หลังตอบครบ
-      </T>
-
-      {/* ---------------- counter + slip ---------------- */}
-      <SketchRect
-        seedKey={`rd/counter/${step}`}
-        x={COUNTER.x}
-        y={COUNTER.y}
-        w={COUNTER.w}
-        h={COUNTER.h}
-        rounded
-        stroke={counterColour}
-        strokeWidth={counterColour === INK ? 1.8 : 2.6}
-      />
-      <T x={COUNTER.x + COUNTER.w / 2} y={COUNTER.y + 18} size={17} weight={700} fill={counterColour === INK ? INK : counterColour}>
-        {counterTitle}
-      </T>
-      <T x={COUNTER.x + COUNTER.w / 2} y={COUNTER.y + 38} size={17} fill={muted}>
-        {step === 'recall'
-          ? 'actionRequests'
-          : step === 'order' || step === 'count'
-            ? '1 ใบ ต่อ 1 คำตอบ'
-            : step === 'loop2' || step === 'singleif'
-              ? 'ใบใหม่หลัง resume'
-              : step === 'paused'
-                ? 'ใบเบิกที่รอ'
-                : 'ครัวเขียนใบเบิก'}
-      </T>
-
-      {step === 'order' || step === 'count' || step === 'loop2' || step === 'singleif' ? (
-        <>
-          <Slip
-            x={COUNTER.x + 12}
-            y={COUNTER.y + 54}
-            w={97}
-            label="1 delete"
-            second="id 22"
-            tone={highlight === 'new' ? 'muted' : highlight === 'pair' ? 'accent' : 'ink'}
-            dashed={highlight === 'new'}
-          />
-          <Slip
-            x={COUNTER.x + 115}
-            y={COUNTER.y + 54}
-            w={97}
-            label="2 delete"
-            second="id 21"
-            tone={step === 'loop2' || step === 'singleif' ? 'accent' : 'ink'}
-            dashed={step === 'singleif'}
-          />
-        </>
-      ) : step === 'approveReject' ? (
-        <>
-          <Slip x={COUNTER.x + 12} y={COUNTER.y + 54} w={97} label="✓ อนุมัติ" second="id 22" tone="success" />
-          <Slip x={COUNTER.x + 113} y={COUNTER.y + 54} w={97} label="✗ ปฏิเสธ" second="id 21" tone="danger" />
-        </>
       ) : (
-        <Slip
-          x={COUNTER.x + 12}
-          y={COUNTER.y + 54}
-          w={COUNTER.w - 24}
-          label={
-            step === 'approve'
-              ? '✓ อนุมัติ'
-              : step === 'reject'
-                ? '✗ ปฏิเสธ'
-                : step === 'truthy'
-                  ? 'ตอบ n'
-                  : 'delete_expense'
-          }
-          second={step === 'reject' ? 'message: "…"' : 'args { id: 9 }'}
-          tone={
-            step === 'approve'
-              ? 'success'
-              : step === 'reject' || step === 'truthy' || step === 'early'
-                ? 'danger'
-                : step === 'paused' || step === 'recall' || step === 'loop'
-                  ? 'accent'
-                  : 'ink'
-          }
-        />
-      )}
-
-      {/* the mis-stamped slip: n but a green check */}
-      {step === 'truthy' ? (
-        <T x={COUNTER.x + COUNTER.w - 16} y={COUNTER.y + 78} size={17} fill={success} weight={700} anchor="end">
-          ✓
+        <T x={250} y={310} fill={MUTED}>
+          1 ใบ = 1 คำตอบ
         </T>
-      ) : null}
+      )}
+    </Svg>
+  );
+}
 
-      {/* answer chips: two for a pair, one filled + one missing for the count bug */}
-      {step === 'order' || step === 'count' ? (
+const L_IN = { x: 48, y: 10, w: 220, h: 46 };
+const L_Q = { x: 48, y: 84, w: 220, h: 46 };
+const L_A = { x: 48, y: 158, w: 220, h: 46 };
+const L_C = { x: 48, y: 232, w: 220, h: 46 };
+const L_X = { x: 330, y: 84, w: 138, h: 46 };
+const L_N = { x: 330, y: 176, w: 138, h: 70 };
+
+export function TurnLoop({ step }: { step: 'loop' | 'again' | 'if' }) {
+  const accent = roleColour('accent');
+  const success = roleColour('success');
+  const danger = roleColour('danger');
+  const again = step === 'again';
+  const broken = step === 'if';
+
+  return (
+    <Svg label="วงของหนึ่งเทิร์น: agent.invoke ลงมาถามว่ามี __interrupt__ ไหม ถ้ามีก็ถามทีละใบแล้วส่ง Command กลับขึ้นไป ถ้าไม่มีก็ออกไปพิมพ์ AI">
+      {/* the loop-back line, drawn first so the boxes sit on top */}
+      <SketchLine seedKey="tl/back-h" x1={L_C.x} y1={255} x2={24} y2={255} stroke={broken ? danger : accent} strokeWidth={2} dashed={broken} />
+      <SketchLine seedKey="tl/back-v" x1={24} y1={255} x2={24} y2={33} stroke={broken ? danger : accent} strokeWidth={2} dashed={broken} />
+      <SketchArrow seedKey="tl/back-top" x1={24} y1={33} x2={44} y2={33} stroke={broken ? danger : accent} strokeWidth={2} dashed={broken} />
+      {broken ? (
         <>
-          <circle cx={COUNTER.x + 54} cy={COUNTER.y + 121} r={9} fill={highlight === 'pair' ? accent : INK} />
-          <T x={COUNTER.x + 54} y={COUNTER.y + 121} size={17} fill="#fff" weight={700}>
-            1
-          </T>
-          {step === 'count' ? (
-            <>
-              <circle cx={COUNTER.x + 170} cy={COUNTER.y + 121} r={9} fill="none" stroke={danger} strokeWidth={2} strokeDasharray="4 3" />
-              <T x={COUNTER.x + 170} y={COUNTER.y + 121} size={17} fill={danger} weight={700}>
-                ?
-              </T>
-            </>
-          ) : (
-            <>
-              <circle cx={COUNTER.x + 170} cy={COUNTER.y + 121} r={9} fill={highlight === 'pair' ? accent : INK} />
-              <T x={COUNTER.x + 170} y={COUNTER.y + 121} size={17} fill="#fff" weight={700}>
-                2
-              </T>
-            </>
-          )}
+          <SketchLine seedKey="tl/x1" x1={15} y1={140} x2={33} y2={158} stroke={danger} strokeWidth={2.6} />
+          <SketchLine seedKey="tl/x2" x1={33} y1={140} x2={15} y2={158} stroke={danger} strokeWidth={2.6} />
         </>
       ) : null}
 
-      {/* ---------------- inspector ---------------- */}
+      <SketchRect seedKey="tl/invoke" x={L_IN.x} y={L_IN.y} w={L_IN.w} h={L_IN.h} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={L_IN.x + L_IN.w / 2} y={L_IN.y + L_IN.h / 2} mono>
+        agent.invoke
+      </T>
+
+      <SketchRect seedKey="tl/q" x={L_Q.x} y={L_Q.y} w={L_Q.w} h={L_Q.h} rounded stroke={accent} strokeWidth={2.2} fill={accent} fillOpacity={0.1} />
+      <T x={L_Q.x + L_Q.w / 2} y={L_Q.y + L_Q.h / 2} mono fill={accent} weight={700}>
+        __interrupt__ ?
+      </T>
+
+      <SketchRect seedKey="tl/ask" x={L_A.x} y={L_A.y} w={L_A.w} h={L_A.h} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={L_A.x + L_A.w / 2} y={L_A.y + L_A.h / 2}>
+        ถามทีละใบ
+      </T>
+
+      <SketchRect seedKey="tl/command" x={L_C.x} y={L_C.y} w={L_C.w} h={L_C.h} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={L_C.x + L_C.w / 2} y={L_C.y + L_C.h / 2} mono>
+        Command({'{'} resume {'}'})
+      </T>
+
       <SketchRect
-        seedKey="rd/inspector"
-        x={INSPECTOR.x}
-        y={INSPECTOR.y}
-        w={INSPECTOR.w}
-        h={INSPECTOR.h}
+        seedKey="tl/print"
+        x={L_X.x}
+        y={L_X.y}
+        w={L_X.w}
+        h={L_X.h}
         rounded
-        stroke={inspectorColour}
-        strokeWidth={inspectorColour === INK ? 1.5 : 2.4}
-        fill={inspectorColour === INK ? undefined : inspectorColour}
-        fillOpacity={inspectorColour === INK ? undefined : 0.12}
+        stroke={broken ? danger : success}
+        strokeWidth={broken ? 1.6 : 2.2}
+        dashed={broken}
+        fill={broken ? undefined : success}
+        fillOpacity={broken ? undefined : 0.1}
       />
-      <T x={INSPECTOR.x + INSPECTOR.w / 2} y={INSPECTOR.y + 20} size={17} weight={700} fill={inspectorColour === INK ? INK : inspectorColour}>
-        {inspectorTitle}
-      </T>
-      <T x={INSPECTOR.x + INSPECTOR.w / 2} y={INSPECTOR.y + 42} size={17} fill={muted}>
-        {step === 'approveReject'
-          ? 'approve / reject'
-          : step === 'order'
-            ? '1 → 2 ตามลำดับ'
-            : step === 'count'
-              ? 'ขาดใบที่ 2'
-              : step === 'loop'
-                ? 'ยังมีใบ → ถามอีก'
-                : step === 'early' || step === 'singleif'
-                  ? 'AI ยังว่าง'
-                  : 'y / n'}
+      <T x={L_X.x + L_X.w / 2} y={L_X.y + L_X.h / 2} fill={broken ? danger : success} weight={700}>
+        {broken ? 'AI:' : 'พิมพ์ AI'}
       </T>
 
-      {/* ---------------- drawer ---------------- */}
-      <SketchRect seedKey="rd/drawer" x={DRAWER.x} y={DRAWER.y} w={DRAWER.w} h={DRAWER.h} rounded dashed stroke={muted} strokeWidth={1.5} />
-      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 20} size={17} weight={700}>
-        ลิ้นชัก
+      <SketchArrow seedKey="tl/a1" x1={158} y1={56} x2={158} y2={80} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="tl/a2" x1={158} y1={130} x2={158} y2={154} stroke={INK} strokeWidth={1.8} />
+      <SketchArrow seedKey="tl/a3" x1={268} y1={107} x2={326} y2={107} stroke={success} strokeWidth={1.8} />
+      <T x={172} y={68} anchor="start" fill={MUTED}>
+        มี
       </T>
-      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 42} size={17} mono fill={muted}>
-        thread_id
-      </T>
-      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 62} size={17} mono fill={muted}>
-        expense-cli-hitl
-      </T>
-      <T x={DRAWER.x + DRAWER.w / 2} y={DRAWER.y + 84} size={17} fill={step === 'scripted' ? muted : accent}>
-        {step === 'recall' ? 'Command กลับโต๊ะเดิม' : 'state ที่หยุด + คำตอบ'}
+      <T x={297} y={122} fill={MUTED}>
+        ไม่มี
       </T>
 
-      {/* ---------------- arrows: question out, Command back ---------------- */}
-      <SketchArrow seedKey="rd/a-question" x1={TERMINAL.x + TERMINAL.w + 2} y1={COUNTER.y + 56} x2={COUNTER.x - 2} y2={COUNTER.y + 56} stroke={accent} strokeWidth={2} />
-      <SketchArrow seedKey="rd/a-command" x1={COUNTER.x - 2} y1={COUNTER.y + 112} x2={TERMINAL.x + TERMINAL.w + 2} y2={COUNTER.y + 112} stroke={success} strokeWidth={2} />
-
-      {/* ---------------- pending / loop marks ---------------- */}
-
-    </svg>
+      {again ? (
+        <>
+          <SketchRect seedKey="tl/new" x={L_N.x} y={L_N.y} w={L_N.w} h={L_N.h} rounded stroke={accent} strokeWidth={2.4} fill={accent} fillOpacity={0.12} />
+          <T x={L_N.x + L_N.w / 2} y={L_N.y + 24} fill={accent} weight={700}>
+            ใบใหม่
+          </T>
+          <T x={L_N.x + L_N.w / 2} y={L_N.y + 52} mono>
+            id 23
+          </T>
+          <SketchArrow seedKey="tl/a4" x1={326} y1={205} x2={272} y2={188} stroke={accent} strokeWidth={1.8} />
+        </>
+      ) : null}
+    </Svg>
   );
 }

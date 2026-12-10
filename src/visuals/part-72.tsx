@@ -1,8 +1,8 @@
-// Part 72's drawings: the two rounds of ranking (first stage, window, reranker, cut), the slip that
-// goes to the reranker and the order that comes back, and the score scale that is not a percentage.
-// Every id, score and order is one the lesson and the probes really printed (2026-12-04).
+// Part 72's drawings: the two rounds of ranking (one window, the reranker, the two cards that go on),
+// the one slip that goes to the reranker with the order that comes back, and the score that belongs to
+// one question. Every id, score and order is one the lesson or the probes really printed (2026-12-04).
 import type { ReactNode } from 'react';
-import { SketchArrow, SketchEllipse, SketchLine, SketchRect, roleColour } from '../components';
+import { SketchArrow, SketchLine, SketchRect, roleColour } from '../components';
 
 const INK = '#2b2b2b';
 const MUTED = '#646464';
@@ -17,7 +17,7 @@ function T(props: {
   weight?: number;
   mono?: boolean;
 }) {
-  const { x, y, children, size = 16, fill = INK, anchor = 'middle', weight, mono } = props;
+  const { x, y, children, size = 17, fill = INK, anchor = 'middle', weight, mono } = props;
   return (
     <text
       x={x}
@@ -34,309 +34,321 @@ function T(props: {
   );
 }
 
-/** Steps stacked top to bottom (four boxes across are too small on a phone), each joined to the next. */
-export function Stack({ steps, highlight }: { steps: string[]; highlight?: number }) {
-  const W = 380;
-  const BOX = 42;
-  const GAP = 22;
-  const H = 12 + steps.length * BOX + (steps.length - 1) * GAP;
-  const accent = roleColour('accent');
-  return (
-    <svg className="rs-figure" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={steps.join(' → ')} fontFamily="var(--rs-font)">
-      {steps.map((step, index) => {
-        const y = 6 + index * (BOX + GAP);
-        const lit = highlight === index;
-        return (
-          <g key={step}>
-            <SketchRect seedKey={`p72s/${index}`} x={32} y={y} w={W - 64} h={BOX} rounded stroke={lit ? accent : INK} strokeWidth={lit ? 2.8 : 1.6} fill={lit ? accent : undefined} />
-            <T x={W / 2} y={y + BOX / 2} weight={lit ? 600 : undefined}>
-              {step}
-            </T>
-            {index < steps.length - 1 ? (
-              <SketchArrow seedKey={`p72s/a/${index}`} x1={W / 2} y1={y + BOX + 2} x2={W / 2} y2={y + BOX + GAP - 2} stroke={INK} strokeWidth={1.8} />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
+export type PassStep = 'round1' | 'rerank' | 'narrow' | 'cut' | 'undo';
+/** What the slide is about: the card the keyword search buried at 3, the window, or the reranker itself. */
+export type PassMark = 'third' | 'window' | 'referee';
 
-export type DeskStep = 'stage1' | 'stage2' | 'window' | 'cut' | 'undo';
-export type DeskMark = 'stage1' | 'retriever' | 'window' | 'reranker' | 'bracket' | 'wrong-top1';
+/** The first-stage order the keyword search printed for "หยุดพักผ่อนได้กี่วัน", and the order the reranker gave back. */
+const KEYWORD_ROWS = ['1. [7] 0.526', '2. [5] 0.421', '3. [1] 0.316'];
+const RERANK_ROWS = ['1. [1]', '2. [7]', '3. …'];
+const NARROW_ROWS = ['1. [7]', '2. [5]'];
 
-const CARD_ROWS = ['[7] 0.526', '[5] 0.421', '[1] 0.316', '[2] 0.263'];
-const RANK_ROWS = ['[1]', '[7]', '[2]'];
-
-/**
- * The topic's picture: the corpus and the first-stage search with its scores, then the reranker and
- * the order it hands back, then the two cards that go to the model. `step` adds one band at a time.
- */
-export function RerankDesk({ step, highlight, clock }: { step: DeskStep; highlight?: DeskMark; clock?: string }) {
+/** One round: a box for the thing that does the work, the spread it reads, and the order it hands back. */
+function Band({
+  top,
+  header,
+  label,
+  note,
+  rows,
+  tone,
+  lit,
+  litShelf = false,
+  faint = false,
+  narrow = false,
+  buried = false,
+  shelf = 294,
+}: {
+  top: number;
+  header: string;
+  label: string;
+  note: string;
+  rows: string[];
+  tone: string;
+  lit?: boolean;
+  litShelf?: boolean;
+  faint?: boolean;
+  narrow?: boolean;
+  buried?: boolean;
+  shelf?: number;
+}) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const secondary = roleColour('secondary');
-  const showSecond = step === 'stage2' || step === 'cut' || step === 'undo';
-  const narrow = step === 'window';
-  const undo = step === 'undo';
-  const lit = (mark: DeskMark) => highlight === mark;
-  const rows = narrow ? CARD_ROWS.slice(0, 2) : CARD_ROWS;
-  const shownRank = step === 'cut' ? RANK_ROWS.slice(0, 2) : undo ? CARD_ROWS.slice(0, 2) : RANK_ROWS;
-
+  const warning = roleColour('warning');
+  const edge = lit ? accent : tone;
   return (
-    <svg
-      className="rs-figure"
-      viewBox="0 0 470 340"
-      role="img"
-      aria-label="คลังการ์ด 7 ใบ → ตัวค้นรอบแรกได้การ์ดพร้อมคะแนน → reranker อ่านคำถามกับการ์ดแล้วเรียงใหม่ → ตัด 2 ใบแรกให้ครัวตอบ"
-      fontFamily="var(--rs-font)"
-    >
-      {/* the question */}
-      <SketchRect seedKey="rd/q" x={12} y={8} w={286} h={30} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={24} y={23} anchor="start" mono>
-        คำถาม: หยุดพักผ่อนได้กี่วัน
+    <g>
+      <T x={12} y={top - 15} anchor="start" size={18} weight={600} fill={faint ? MUTED : lit ? accent : tone}>
+        {header}
       </T>
-
-      {/* band 1: first stage */}
       <SketchRect
-        seedKey="rd/b1"
+        seedKey={`tp/box/${label}`}
         x={12}
-        y={52}
-        w={446}
-        h={154}
+        y={top}
+        w={112}
+        h={62}
         rounded
-        stroke={lit('stage1') ? accent : INK}
-        strokeWidth={lit('stage1') ? 2.8 : 1.6}
+        stroke={faint ? MUTED : edge}
+        strokeWidth={lit ? 2.8 : 1.6}
+        fill={lit ? accent : undefined}
+        dashed={faint}
       />
-      <T x={26} y={70} anchor="start" weight={600} fill={lit('stage1') ? accent : INK}>
-        รอบแรก: จัดอันดับหยาบ
+      <T x={68} y={top + 18} size={18} weight={600} fill={faint ? MUTED : INK}>
+        {label}
       </T>
-
-      <SketchRect seedKey="rd/corpus" x={26} y={92} w={74} h={58} rounded stroke={INK} strokeWidth={1.4} />
-      <T x={63} y={110}>คลัง</T>
-      <T x={63} y={134}>7 ใบ</T>
-
-      <SketchArrow seedKey="rd/a1" x1={102} y1={121} x2={116} y2={121} stroke={INK} strokeWidth={1.6} />
+      <T x={68} y={top + 48} size={16} fill={MUTED}>
+        {note}
+      </T>
+      <SketchArrow seedKey={`tp/a/${label}`} x1={128} y1={top + 31} x2={150} y2={top + 31} stroke={faint ? MUTED : INK} strokeWidth={1.8} />
       <SketchRect
-        seedKey="rd/first"
-        x={118}
-        y={92}
-        w={96}
-        h={58}
+        seedKey={`tp/shelf/${label}`}
+        x={154}
+        y={top}
+        w={shelf}
+        h={96}
         rounded
-        stroke={lit('retriever') || lit('stage1') ? accent : INK}
-        strokeWidth={lit('retriever') ? 2.8 : 1.6}
-        fill={lit('retriever') ? accent : undefined}
+        stroke={faint ? MUTED : litShelf ? accent : tone === danger ? danger : INK}
+        strokeWidth={litShelf ? 2.6 : 1.4}
+        dashed={faint}
       />
-      <T x={166} y={112} weight={600}>ตัวค้น</T>
-      <T x={166} y={136}>keyword</T>
-
-      <SketchArrow seedKey="rd/a2" x1={216} y1={121} x2={230} y2={121} stroke={INK} strokeWidth={1.6} />
-      <T x={236} y={78} anchor="start" fill={lit('window') ? accent : MUTED} weight={lit('window') ? 600 : undefined}>
-        หน้าต่าง k = {narrow ? 2 : 5}
-      </T>
       {rows.map((row, index) => {
-        const bad = lit('wrong-top1') && index === 0;
+        const third = buried && index === 2;
+        const y = top + 20 + index * 28;
         return (
           <g key={row}>
-            <SketchRect
-              seedKey={`rd/card/${index}`}
-              x={236}
-              y={90 + index * 26}
-              w={122}
-              h={22}
-              rounded
-              stroke={bad ? danger : lit('window') ? accent : INK}
-              strokeWidth={lit('window') || bad ? 2.2 : 1.3}
-              fill={bad ? danger : undefined}
-            />
-            <T x={246} y={101 + index * 26} anchor="start" mono>
+            {third ? (
+              <SketchRect seedKey="tp/buried" x={160} y={y - 13} w={142} h={26} rounded stroke={warning} strokeWidth={2.2} fill={warning} />
+            ) : null}
+            <T
+              x={170}
+              y={y}
+              anchor="start"
+              mono
+              fill={faint ? MUTED : third ? INK : tone === danger ? danger : INK}
+              weight={third ? 600 : undefined}
+            >
               {row}
             </T>
           </g>
         );
       })}
-      {lit('wrong-top1') ? (
-        <T x={372} y={101} anchor="start" fill={danger} weight={700}>✗</T>
-      ) : null}
+      {narrow ? <SketchRect seedKey="tp/window" x={160} y={top + 6} w={282} h={54} rounded stroke={accent} strokeWidth={2.6} dashed /> : null}
       {narrow ? (
-        <g>
-          <SketchRect seedKey="rd/out-card" x={236} y={142} w={186} h={22} rounded stroke={danger} strokeWidth={2.2} dashed />
-          <T x={246} y={153} anchor="start" mono fill={danger}>[1] 0.316</T>
-          <T x={414} y={153} anchor="end" fill={danger} weight={700}>✗</T>
-        </g>
+        <T x={326} y={top + 76} anchor="start" size={16} fill={danger} weight={600}>
+          ไม่ถูกส่ง
+        </T>
+      ) : null}
+    </g>
+  );
+}
+
+/**
+ * The topic's picture, one band per round: the question, the first stage's order with its scores, the
+ * reranker's order and — with `cut` — the two cards that go to the kitchen.
+ */
+export function TwoPass({ step, mark }: { step: PassStep; mark?: PassMark }) {
+  const accent = roleColour('accent');
+  const danger = roleColour('danger');
+  const narrow = step === 'narrow';
+  const undo = step === 'undo';
+  const cut = step === 'cut';
+  const second = step !== 'round1';
+  const keywordHeader = narrow ? 'รอบแรก · k = 2' : 'รอบแรก · ไม่เห็นคำถาม';
+  const secondHeader = undo
+    ? 'รอบสอง · แล้ว sort ด้วย score เดิม'
+    : cut
+      ? 'รอบสอง · อ่านคู่แล้วเรียงใหม่'
+      : narrow
+        ? 'รอบสอง · เห็นแค่ 2 ใบ'
+        : 'รอบสอง · อ่านคำถามคู่กับการ์ด';
+  const secondRows = undo ? KEYWORD_ROWS : narrow ? NARROW_ROWS : RERANK_ROWS;
+  return (
+    <svg
+      className="rs-figure"
+      viewBox="0 0 460 310"
+      role="img"
+      aria-label="คำถามหนึ่งข้อ: รอบแรกตัวค้น keyword ให้การ์ด 7, 5, 1 พร้อมคะแนน; รอบสอง reranker อ่านคำถามคู่กับการ์ดแล้วให้ลำดับใหม่ 1, 7; ตัด 2 ใบแรกไปให้ครัวตอบ"
+      fontFamily="var(--rs-font)"
+    >
+      <SketchRect seedKey="tp/q" x={12} y={12} w={330} h={34} rounded stroke={INK} strokeWidth={1.4} />
+      <T x={26} y={29} anchor="start" mono size={16}>
+        ถาม: หยุดพักผ่อนได้กี่วัน
+      </T>
+
+      <Band
+        top={76}
+        header={keywordHeader}
+        label="ตัวค้น"
+        note="keyword"
+        rows={KEYWORD_ROWS}
+        tone={narrow ? danger : INK}
+        litShelf={mark === 'window'}
+        narrow={narrow}
+        buried={mark === 'third'}
+      />
+
+      {second ? (
+        <Band
+          top={200}
+          header={secondHeader}
+          label="reranker"
+          note="อ่านคู่"
+          rows={secondRows}
+          tone={undo ? danger : INK}
+          lit={mark === 'referee'}
+          shelf={cut ? 186 : 294}
+        />
       ) : (
-        <T x={368} y={179} anchor="start" fill={MUTED}>…</T>
+        <Band top={200} header="รอบสอง" label="reranker" note="อ่านคู่" rows={[]} tone={INK} faint />
       )}
 
-      {/* band 2: the reranker */}
-      {showSecond ? (
+      {cut ? (
         <g>
-          <SketchRect seedKey="rd/b2" x={12} y={212} w={446} h={120} rounded stroke={lit('reranker') ? accent : INK} strokeWidth={lit('reranker') ? 2.8 : 1.6} />
-          <T x={26} y={230} anchor="start" weight={600} fill={lit('reranker') ? accent : INK}>
-            รอบสอง: reranker อ่านคู่แล้วเรียงใหม่
+          <SketchRect seedKey="tp/cut" x={160} y={206} w={170} h={56} rounded stroke={accent} strokeWidth={2.4} dashed />
+          <SketchArrow seedKey="tp/a/cut" x1={344} y1={237} x2={362} y2={237} stroke={accent} strokeWidth={2.4} />
+          <SketchRect seedKey="tp/kitchen" x={368} y={206} w={80} h={62} rounded stroke={accent} strokeWidth={2} fill={accent} />
+          <T x={408} y={224} size={18} weight={600}>
+            ครัว
           </T>
-          <SketchRect
-            seedKey="rd/rerank"
-            x={26}
-            y={246}
-            w={170}
-            h={62}
-            rounded
-            stroke={lit('reranker') ? accent : INK}
-            strokeWidth={lit('reranker') ? 2.8 : 1.6}
-            fill={lit('reranker') ? accent : undefined}
-          />
-          <T x={111} y={266} weight={600}>reranker</T>
-          <T x={111} y={290} fill={MUTED}>อ่านคำถาม+การ์ด</T>
-
-          <SketchArrow seedKey="rd/a3" x1={198} y1={277} x2={212} y2={277} stroke={INK} strokeWidth={1.6} />
-          {step === 'cut' ? (
-            <SketchRect seedKey="rd/cut" x={216} y={250} w={114} h={58} rounded stroke={accent} strokeWidth={2.6} dashed />
-          ) : null}
-          {shownRank.map((row, index) => (
-            <T key={row} x={222} y={266 + index * 22} anchor="start" mono fill={undo ? danger : secondary}>
-              {`${index + 1}. ${row}`}
-            </T>
-          ))}
-          {undo ? (
-            <T x={222} y={318} anchor="start" fill={danger} weight={700}>คะแนนเดิม sort ทับ</T>
-          ) : step === 'cut' ? null : (
-            <T x={296} y={310} anchor="start" fill={MUTED}>…</T>
-          )}
-          {clock !== undefined && !undo ? (
-            <g>
-              <SketchEllipse seedKey="rd/clock" cx={392} cy={272} w={52} h={52} stroke={INK} strokeWidth={1.6} />
-              <SketchLine seedKey="rd/h1" x1={392} y1={272} x2={392} y2={254} stroke={INK} strokeWidth={2} />
-              <SketchLine seedKey="rd/h2" x1={392} y1={272} x2={404} y2={280} stroke={INK} strokeWidth={2} />
-              <T x={392} y={312} weight={700}>{clock}</T>
-            </g>
-          ) : null}
-          {step === 'cut' ? (
-            <g>
-              <SketchArrow seedKey="rd/a4" x1={332} y1={277} x2={338} y2={277} stroke={accent} strokeWidth={2.2} />
-              <SketchRect
-                seedKey="rd/kitchen"
-                x={340}
-                y={246}
-                w={96}
-                h={62}
-                rounded
-                stroke={lit('bracket') ? accent : INK}
-                strokeWidth={lit('bracket') ? 2.8 : 1.6}
-                fill={lit('bracket') ? accent : undefined}
-              />
-              <T x={388} y={266} weight={600}>ครัว</T>
-              <T x={388} y={290}>ตอบลูกค้า</T>
-            </g>
-          ) : null}
+          <T x={408} y={254} size={16} fill={MUTED}>
+            ตอบ
+          </T>
         </g>
       ) : null}
     </svg>
   );
 }
 
-export type MessageStep = 'in' | 'out';
+export type SlipStep = 'in' | 'out';
 
-/** The one slip that goes to the reranker: the question and every card with its id, and the order that comes back. */
-export function RerankMessage({ step, highlight, wrong = false }: { step: MessageStep; highlight?: 'ids' | 'id1'; wrong?: boolean }) {
+const SLIP_ROWS = [
+  { id: '7', text: 'พนักงานที่ทำงานครบ 1 ปี…' },
+  { id: '5', text: 'พนักงานสามารถทำงาน…' },
+  { id: '1', text: 'พนักงานใหม่มีสิทธิ…' },
+  { id: '2', text: 'การลาป่วยต้องแจ้ง…' },
+];
+
+/** The one slip that goes to the reranker, and the order of ids that comes back. */
+export function Slip({ step, highlight, wrong = false }: { step: SlipStep; highlight?: 'ids'; wrong?: boolean }) {
   const accent = roleColour('accent');
   const danger = roleColour('danger');
-  const rows = [
-    { id: '7', text: 'พนักงานที่ทำงานครบปี…' },
-    { id: '5', text: 'ทำงานจากบ้านได้ 2 วัน…' },
-    { id: '1', text: 'พนักงานใหม่ ลาพักร้อน…' },
-    { id: '2', text: 'การลาป่วยต้องแจ้ง…' },
-  ];
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 470 300"
+      viewBox="0 0 460 300"
       role="img"
-      aria-label="ใบที่ส่งไป: คำถามหนึ่งบรรทัด กับการ์ดทุกใบที่ขึ้นต้นด้วย id ของมัน แล้วได้กลับมาเป็นลำดับของ id"
+      aria-label="ใบที่ส่งไป reranker: คำถามหนึ่งบรรทัด กับการ์ดทุกใบที่ขึ้นต้นด้วย id ของมัน; ที่ได้กลับมาคือ ranking ซึ่งเป็นลำดับของ id"
       fontFamily="var(--rs-font)"
     >
-      <SketchRect seedKey="rm/slip" x={12} y={12} w={286} h={276} rounded stroke={INK} strokeWidth={1.8} />
-      <T x={26} y={36} anchor="start" mono weight={700}>
+      <T x={12} y={16} anchor="start" size={18} weight={600}>
         ใบที่ส่งไป
       </T>
-      <T x={26} y={74} anchor="start">คำถาม: หยุดพักผ่อนได้กี่วัน</T>
-      {rows.map((row, index) => {
-        const first = highlight === 'id1' && index === 2;
-        return (
-          <g key={row.id}>
-            <T
-              x={26}
-              y={118 + index * 36}
-              anchor="start"
-              mono
-              fill={wrong ? danger : first || highlight === 'ids' ? accent : INK}
-              weight={first || wrong ? 700 : undefined}
-            >
-              {wrong ? `${index + 1})` : `[${row.id}]`}
-            </T>
-            <T x={64} y={118 + index * 36} anchor="start">
-              {row.text}
-            </T>
-          </g>
-        );
-      })}
+      <SketchRect seedKey="sl/slip" x={12} y={30} w={290} h={252} rounded stroke={INK} strokeWidth={1.8} />
+      <T x={26} y={58} anchor="start">
+        คำถาม: หยุดพักผ่อนได้กี่วัน
+      </T>
+      {SLIP_ROWS.map((row, index) => (
+        <g key={row.id}>
+          <T
+            x={26}
+            y={98 + index * 32}
+            anchor="start"
+            mono
+            fill={wrong ? danger : highlight === 'ids' ? accent : INK}
+            weight={highlight === 'ids' || wrong ? 600 : undefined}
+          >
+            {wrong ? `${index + 1})` : `[${row.id}]`}
+          </T>
+          <T x={78} y={98 + index * 32} anchor="start" size={16}>
+            {row.text}
+          </T>
+        </g>
+      ))}
+      <T x={26} y={230} anchor="start" fill={MUTED}>
+        …
+      </T>
       {wrong ? (
-        <T x={26} y={252} anchor="start" fill={danger} weight={700}>เลข 1..5 ไม่ใช่ id ของการ์ด</T>
-      ) : (
-        <T x={26} y={264} anchor="start" fill={MUTED}>…</T>
-      )}
+        <T x={26} y={258} anchor="start" size={16} fill={danger} weight={600}>
+          เลขลำดับ ไม่ใช่ id
+        </T>
+      ) : null}
 
       {step === 'out' ? (
         <g>
-          <SketchArrow seedKey="rm/a" x1={300} y1={150} x2={318} y2={150} stroke={accent} strokeWidth={2.4} />
-          <SketchRect seedKey="rm/out" x={322} y={96} w={136} h={124} rounded stroke={accent} strokeWidth={2.4} />
-          <T x={390} y={120} mono weight={700}>ranking</T>
-          {['1', '7', '2', '5'].map((id, index) => (
-            <T key={id} x={390} y={148 + index * 20} mono>
-              {`[${id}]`}
+          <SketchArrow seedKey="sl/a" x1={310} y1={150} x2={330} y2={150} stroke={accent} strokeWidth={2.4} />
+          <SketchRect seedKey="sl/out" x={334} y={100} w={114} h={120} rounded stroke={accent} strokeWidth={2.4} />
+          <T x={391} y={124} mono size={16} weight={600}>
+            ranking
+          </T>
+          {['[1]', '[7]', '…'].map((id, index) => (
+            <T key={id} x={391} y={156 + index * 26} mono fill={accent}>
+              {id}
             </T>
           ))}
-          <T x={390} y={240} fill={MUTED}>ลำดับของ id</T>
         </g>
       ) : null}
     </svg>
   );
 }
 
-/** Two questions, one card: the same score is not comparable across questions, so a fixed cut-off fails. */
-export function ScoreScale() {
-  const danger = roleColour('danger');
+/**
+ * One card, two questions: what a rerank model returns is a score for this question, so a cut-off fixed
+ * once drops a card that is the answer to the other question.
+ */
+export function ScoreGate() {
   const accent = roleColour('accent');
-  const sx = 118;
-  const sw = 320;
-  const gate = sx + 0.8 * sw;
-  const mark = (value: number) => sx + value * sw;
+  const danger = roleColour('danger');
+  const x0 = 112;
+  const span = 320;
+  const gate = x0 + 0.78 * span;
   return (
     <svg
       className="rs-figure"
-      viewBox="0 0 470 236"
+      viewBox="0 0 460 240"
       role="img"
-      aria-label="แถบคะแนน 0 ถึง 1 สองแถว: การ์ดเดียวกันได้คะแนนสูงกับคำถาม A และต่ำกับคำถาม B เส้นเกณฑ์คงที่ถูกขีดฆ่า"
+      aria-label="การ์ดใบเดียวกันได้คะแนนสูงกับคำถาม A และต่ำกับคำถาม B; เส้นเกณฑ์คงที่เส้นเดียวจึงตัดการ์ดที่ดีของคำถาม B ทิ้ง"
       fontFamily="var(--rs-font)"
     >
-      <T x={12} y={62} anchor="start">คำถาม A</T>
-      <SketchRect seedKey="ss/a" x={sx} y={50} w={sw} h={22} rounded stroke={INK} strokeWidth={1.4} fill={accent} />
-      <circle cx={mark(0.9)} cy={61} r={10} fill={accent} stroke={INK} strokeWidth={1.4} />
-      <T x={mark(0.9)} y={30} fill={accent} weight={700}>การ์ด</T>
+      <T x={12} y={18} anchor="start" size={18} weight={600}>
+        การ์ดใบเดียวกัน สองคำถาม
+      </T>
 
-      <T x={12} y={132} anchor="start">คำถาม B</T>
-      <SketchRect seedKey="ss/b" x={sx} y={120} w={sw} h={22} rounded stroke={INK} strokeWidth={1.4} fill={accent} />
-      <circle cx={mark(0.28)} cy={131} r={10} fill={accent} stroke={INK} strokeWidth={1.4} />
-      <T x={mark(0.28)} y={100} fill={accent} weight={700}>การ์ด</T>
+      <T x={12} y={76} anchor="start">
+        คำถาม A
+      </T>
+      <SketchLine seedKey="sg/a" x1={x0} y1={76} x2={x0 + span} y2={76} stroke={INK} strokeWidth={1.6} />
+      <circle cx={x0 + 0.88 * span} cy={76} r={8} fill={accent} stroke={INK} strokeWidth={1.2} />
+      <T x={x0 + 0.88 * span} y={50} size={16} fill={accent} weight={600}>
+        การ์ด
+      </T>
+      <T x={x0} y={100} size={16} fill={MUTED}>
+        0
+      </T>
+      <T x={x0 + span} y={100} size={16} fill={MUTED}>
+        1
+      </T>
 
-      <SketchLine seedKey="ss/gate" x1={gate} y1={38} x2={gate} y2={158} stroke={danger} strokeWidth={1.6} dashed />
-      <T x={gate - 10} y={26} anchor="end" fill={danger} weight={600}>เกณฑ์ 0.8</T>
-      <T x={gate} y={176} size={22} fill={danger} weight={700}>✗</T>
+      <T x={12} y={152} anchor="start">
+        คำถาม B
+      </T>
+      <SketchLine seedKey="sg/b" x1={x0} y1={152} x2={x0 + span} y2={152} stroke={INK} strokeWidth={1.6} />
+      <circle cx={x0 + 0.26 * span} cy={152} r={8} fill={accent} stroke={INK} strokeWidth={1.2} />
+      <T x={x0 + 0.26 * span} y={126} size={16} fill={accent} weight={600}>
+        การ์ด
+      </T>
+      <T x={x0} y={176} size={16} fill={MUTED}>
+        0
+      </T>
+      <T x={x0 + span} y={176} size={16} fill={MUTED}>
+        1
+      </T>
 
-      <T x={sx} y={200} anchor="start" size={16} fill={MUTED}>0</T>
-      <T x={sx + sw} y={200} anchor="end" size={16} fill={MUTED}>1</T>
-      <T x={235} y={226} size={16} fill={MUTED}>การ์ดเดียวกัน คนละคำถาม</T>
+      <SketchLine seedKey="sg/gate" x1={gate} y1={34} x2={gate} y2={186} stroke={danger} strokeWidth={1.8} dashed />
+      <T x={gate} y={26} size={16} fill={danger} weight={600}>
+        เกณฑ์
+      </T>
+      <T x={x0 + 0.26 * span} y={210} size={16} fill={danger} weight={600}>
+        ตกเกณฑ์
+      </T>
     </svg>
   );
 }

@@ -6,7 +6,7 @@ export const meta: PartMeta = {
   "slug": "http-api",
   "title": "HTTP API: เปิดร้านแชตของเราเอง",
   "language": "th",
-  "slideCount": 48
+  "slideCount": 45
 };
 
 export const topics: Topics = {
@@ -21,19 +21,19 @@ export const topics: Topics = {
       id: "sse",
       section: "ส่งคำตอบแบบ SSE",
       title: "ส่งคำตอบแบบ SSE",
-      components: ["headers", "frame", "loop", "DONE + end"],
+      components: ["headers", "event", "loop", "DONE + end"],
     },
     {
       id: "door",
       section: "ด่านหน้าประตู: ใครเข้าได้",
       title: "ด่านหน้าประตู: ใครเข้าได้",
-      components: ["body limit", "กุญแจ (token)", "rate limit", "next"],
+      components: ["body limit", "token", "rate limit", "next/return"],
     },
     {
       id: "cut",
       section: "ตัดสายเมื่อไม่มีใครรอ",
       title: "ตัดสายเมื่อไม่มีใครรอ",
-      components: ["AbortController", "timeout", "client close", "error frame + finally"],
+      components: ["AbortController", "timeout", "close", "error + finally"],
     },
   ],
 };

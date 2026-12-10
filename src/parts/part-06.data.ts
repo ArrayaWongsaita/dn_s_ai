@@ -6,12 +6,12 @@ export const meta: PartMeta = {
   "slug": "streaming",
   "title": "คำตอบไหลมาทีละท่อน",
   "language": "th",
-  "slideCount": 51
+  "slideCount": 44
 };
 
 export const topics: Topics = {
   topics: [
-    { id: 'stream', section: 'stream: true — เสิร์ฟทีละคำ', title: 'stream: true — เสิร์ฟทีละคำ', components: ['stream: true', 'stream_options'] },
+    { id: 'stream', section: 'stream: true — เสิร์ฟทีละคำ', title: 'stream: true — เสิร์ฟทีละคำ', components: ['stream: true', 'stream_options.include_usage'] },
     { id: 'wire', section: 'อ่านสาย SSE: ทีละบรรทัด', title: 'อ่านสาย SSE: ทีละบรรทัด', components: ['responseType', 'readline', 'data: + JSON.parse'] },
     { id: 'delta', section: 'delta.content — ท่อนที่เพิ่ม', title: 'delta.content — ท่อนที่เพิ่ม', components: ['delta.content', 'answer += delta'] },
     { id: 'abort', section: 'AbortController: หยุดกลางทาง', title: 'AbortController: หยุดกลางทาง', components: ['AbortController', 'signal', 'abort()'] },

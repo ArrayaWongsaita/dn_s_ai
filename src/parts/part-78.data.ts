@@ -18,7 +18,7 @@ export const meta: PartMeta = {
   slug: 'agent-state-schema',
   title: 'custom state: ให้ agent จำข้อมูลผู้ใช้',
   language: 'th',
-  slideCount: 37,
+  slideCount: 31,
 };
 
 export const topics: Topics = {
@@ -27,7 +27,7 @@ export const topics: Topics = {
       id: 'schema',
       section: 'ประกาศช่องของเรา: stateSchema',
       title: 'ประกาศช่องของเรา: stateSchema',
-      components: ['ช่อง + ชนิด + .default()', 'ตรวจชนิดแต่ไม่บังคับมี', 'ประกาศที่ createAgent', 'invoke เขียนค่า'],
+      components: ['ช่อง + ชนิด + .default()', 'ประกาศที่ createAgent', 'invoke เขียนค่า', 'ผิดชนิดหยุด'],
     },
     {
       id: 'read',

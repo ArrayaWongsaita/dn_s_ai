@@ -1,28 +1,12 @@
-import {
-  A,
-  Anatomy,
-  B,
-  C,
-  Code,
-  Compare,
-  Cover,
-  Deck,
-  Error,
-  Explain,
-  Output,
-  Sources,
-  Summary,
-  Topic,
-} from '../components';
-import { QCBoard, Stack } from '../visuals/part-66';
+import { A, C, Code, Compare, Cover, Deck, Error, Explain, Output, Sources, Summary, Topic } from '../components';
+import { CaseRow, Loop, Sheet, Sign } from '../visuals/part-66';
 import { listings, meta, outputs, topics } from './part-66.data';
 
 const HARNESS = 'eval harness: ชุดตรวจที่รันซ้ำได้';
 const CASE = 'case: หนึ่งแถวของใบตรวจ';
 const RUNNER = 'runner: วิ่งทุก case แล้วสรุป';
 const EXIT = 'exit code: ป้ายผลที่เครื่องอ่าน';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
-const PROBE_NOTICE = 'ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)';
+const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part66() {
   return (
@@ -31,303 +15,239 @@ export default function Part66() {
       <Cover
         id="66-001"
         section="Opening"
-        title={<>eval harness: ชุดเทสต์ที่รันซ้ำได้</>}
-        body={<>จบ Part นี้ คุณเขียนชุดตรวจของตัวเองได้ รันซ้ำทุกครั้งที่แก้โค้ด และรู้ทันทีว่าอะไรพัง</>}
+        title={<>eval harness: ชุดตรวจที่รันซ้ำได้</>}
+        body={<>จบ Part นี้ คุณเขียนชุดตรวจของโค้ดตัวเองได้ รันซ้ำทุกครั้งที่แก้ และรู้ทันทีว่าแถวไหนพัง</>}
       />
       <Explain
         id="66-002"
         section="Opening"
         title={<>วันนี้เราตรวจด้วยมือ ทีละครั้ง</>}
-        body={<>แก้ calculate หรือ schema แล้วต้องจำเองว่าจะรันอะไรซ้ำ ลืมอย่างหนึ่ง = ของพังเงียบ ๆ</>}
-        visual={<QCBoard step="manual" />}
+        body={<>แก้ calculate หรือ schema แล้วเราต้องจำเองว่าจะลองอะไรซ้ำ ลืมข้อไหนก็ไม่รู้ว่ามันพัง</>}
+        visual={<Sheet step="forgot" />}
       />
 
-      {/* ---------------- Topic 1: eval harness ---------------- */}
-      <Topic id="66-003" section={HARNESS} title={<>eval harness: ชุดตรวจที่รันซ้ำได้</>} body={<>ใบตรวจที่รันซ้ำได้ทุกครั้ง</>} visual={<QCBoard step="board" />} />
-      <Explain
+      {/* ---------------- Topic 1: the harness ---------------- */}
+      <Topic id="66-003" section={HARNESS} topic="harness" title={<>eval harness: ชุดตรวจที่รันซ้ำได้</>} body={<>ใบตรวจที่เขียนเป็นโค้ด แล้วให้เครื่องรันทุกครั้ง</>} visual={<Sheet step="named" />} />
+      <Code
         id="66-004"
         section={HARNESS}
         phase="know"
-        title={<>ใบตรวจที่รันซ้ำได้</>}
-        body={<>eval harness = ชุดกรณีตรวจในโค้ด; แต่ละกรณีมีชื่อกับวิธีตรวจ เช่น 2+3 ต้องได้ 5 — รันซ้ำทุกครั้งที่แก้เพื่อจับ regression (ของเดิมพัง)</>}
-        visual={<QCBoard step="board" highlight="rows" />}
+        title={<>ชุดตรวจหยิบของเดิมมาใช้</>}
+        body={<><C>assert</C> มาจาก <C>node:assert/strict</C> ที่มาพร้อม Node; อีกสองบรรทัดคือ <C>calculate</C> กับ <C>expenseInputSchema</C> ที่เราเขียนไว้แล้ว</>}
+        snippet="lesson"
+        lines={[[1, 3]]}
       />
       <Explain
         id="66-005"
         section={HARNESS}
         phase="know"
-        title={<>5 กรณีตรวจ 2 เรื่อง</>}
-        body={<>calculate (Part 4/12) 3 กรณี: บวก หาร หารด้วย 0; expenseInputSchema.safeParse (Part 33) 2 กรณี: ปฏิเสธยอดลบ รับยอดถูก</>}
-        visual={<QCBoard step="five" />}
+        title={<>5 แถว ตรวจ 2 เรื่อง</>}
+        body={<><C>calculate</C> 3 แถว: บวก หาร หารด้วย 0; <C>expenseInputSchema</C> 2 แถว: ปฏิเสธยอดลบ รับยอด 120 — ไม่มีการเรียกโมเดล</>}
+        visual={<Sheet step="grouped" />}
       />
       <Output
         id="66-006"
         section={HARNESS}
         phase="example"
         title={<>รันจริง: ผ่านทั้ง 5</>}
-        body={<>ไม่มีคำตอบจากโมเดล ไม่มีเน็ต — ผลเท่าเดิมทุกครั้ง</>}
-        notice={<>บรรทัด exit มาจาก shell; โปรแกรมพิมพ์ถึง 5/5 passed</>}
+        body={<>ไม่มีคำตอบจากโมเดล ไม่มีเน็ต — รันกี่ครั้งผลก็เท่าเดิม</>}
+        notice={<>exit=0 ไม่ได้พิมพ์โดยโปรแกรม — เครื่องที่รันคำสั่งเป็นคนเติม</>}
         snippet="lesson"
       />
 
       {/* ---------------- Topic 2: case ---------------- */}
-      <Topic id="66-007" section={CASE} title={<>case: หนึ่งแถวของใบตรวจ</>} body={<>ชื่อ + วิธีตรวจ + ค่าที่ถูก</>} visual={<QCBoard step="one" />} />
-      <Explain
+      <Topic id="66-007" section={CASE} topic="case" title={<>case: หนึ่งแถวของใบตรวจ</>} body={<>ชื่อ + วิธีตรวจ ของแถวเดียว</>} visual={<CaseRow />} />
+      <Code
         id="66-008"
         section={CASE}
         phase="know"
-        title={<>หนึ่ง case = ชื่อ + ฟังก์ชันตรวจ</>}
-        body={<>name ไว้บอกในผล; run เก็บวิธีตรวจและไม่รับ argument — เรียกเมื่อไรก็ตรวจเรื่องเดิม</>}
-        visual={<QCBoard step="one" />}
+        title={<>หนึ่ง case มีสองช่อง</>}
+        body={<><C>name</C> เป็นข้อความ, <C>run</C> เป็นฟังก์ชันไม่รับ argument — เรียกเมื่อไรก็ตรวจเรื่องเดิม</>}
+        snippet="lesson"
+        lines={[[15, 18]]}
       />
       <Explain
         id="66-009"
         section={CASE}
-        phase="know"
-        title={<>assert คือเกณฑ์ที่ตัดสิน</>}
-        body={<>assert.equal(ของจริง, ที่คาด) ผ่านแล้วเงียบ ผิดแล้ว throw AssertionError (error บอกค่าจริง/ที่คาด); runner พิมพ์ PASS เอง</>}
-        visual={<QCBoard step="stamp" />}
+        phase="parts"
+        title={<>ช่อง name ไปอยู่ในบรรทัดผล</>}
+        body={<>ตั้งชื่อให้อ่านแล้วรู้ว่าตรวจอะไร เช่น 2 + 3 = 5; ชื่อนี้พิมพ์ออกมาข้าง PASS หรือ FAIL</>}
+        visual={<CaseRow lit="name" />}
       />
       <Explain
         id="66-010"
         section={CASE}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ case</>}
-        body={<>ชื่อ, วิธีตรวจ และคำสั่ง assert ที่พาค่าที่คาดมาด้วย</>}
-        visual={<Stack steps={['1 name', '2 run', '3 assert + expected']} />}
+        title={<>ช่อง run คือโค้ดที่ตรวจ</>}
+        body={<>ข้างในเรียก <C>calculate</C> จริง แล้วให้ <C>assert</C> ตัดสิน; ไม่ต้องคืนค่า — ผ่านคือไม่ throw</>}
+        visual={<CaseRow lit="run" />}
       />
-      <Explain
+      <Code
         id="66-011"
         section={CASE}
         phase="parts"
-        title={<>ชิ้นที่ 1: name</>}
-        body={<>ตั้งชื่อให้อ่านแล้วรู้ว่าตรวจอะไร เช่น '2 + 3 = 5' — ชื่อนี้ไปอยู่ในบรรทัด PASS/FAIL</>}
-        visual={<QCBoard step="one" highlight="name" />}
+        title={<>assert ตัดสินว่าตรงหรือไม่</>}
+        body={<>ตรงแล้วเงียบ ไม่ตรงแล้ว throw <C>AssertionError</C> ที่บอกทั้งสองค่า; เทียบแบบเข้ม 1 กับ '1' จึงไม่ผ่าน</>}
+        snippet="lesson"
+        lines={[[25, 25]]}
       />
-      <Explain
+      <Output
         id="66-012"
         section={CASE}
         phase="parts"
-        title={<>ชิ้นที่ 2: run</>}
-        body={<>ฟังก์ชันไม่มี argument ข้างในเรียก calculate หรือ safeParse จริง แล้วให้ assert ตัดสิน; ไม่ต้องคืนค่า</>}
-        visual={<QCBoard step="one" highlight="run" />}
-      />
-      <Explain
-        id="66-013"
-        section={CASE}
-        phase="parts"
-        title={<>ชิ้นที่ 3: assert.equal + ค่าที่คาด</>}
-        body={<>เทียบค่าจริงกับค่าที่คาดแบบ strict — 1 กับ '1' จึงไม่ผ่าน; safeParse ใช้ result.success</>}
-        visual={<QCBoard step="stamp" highlight="equal" />}
-      />
-      <Output
-        id="66-014"
-        section={CASE}
-        phase="parts"
-        title={<>object ใช้ deepEqual ไม่ใช่ equal</>}
-        body={<>equal เทียบว่าเป็นก้อนเดียวกัน; deepEqual เทียบทีละช่อง</>}
-        notice={<>{PROBE_NOTICE}</>}
+        title={<>object ต้องใช้ deepEqual</>}
+        body={<><C>equal</C> ถามว่าเป็นก้อนเดียวกันไหม; <C>deepEqual</C> ถามว่าข้างในเท่ากันทุกช่องไหม</>}
+        notice={PROBE}
         snippet="objectEqual"
       />
       <Code
-        id="66-015"
+        id="66-013"
         section={CASE}
         phase="example"
-        title={<>case เขียนจริงใน lesson</>}
-        body={<><C>EvalCase = {'{ name, run }'}</C>; case แรก — calculate คืนสองแบบ (หาร 0 คืน error ไม่ throw) จึงเช็ก <C>'result' in result</C></>}
+        title={<>case แรกเขียนจริงแบบนี้</>}
+        body={<>calculate คืนสองแบบ: ถูกคืน <C>{'{ result }'}</C>, หารด้วย 0 คืน <C>{'{ error }'}</C> — จึงเช็ก <C>'result' in result</C> ก่อนอ่านค่า</>}
         snippet="lesson"
         lines={[[20, 27]]}
         highlight={[[24, 24]]}
       />
 
       {/* ---------------- Topic 3: runner ---------------- */}
-      <Topic id="66-016" section={RUNNER} title={<>runner: วิ่งทุก case แล้วสรุป</>} body={<>ลูปเดียวที่พาเดินทุกแถว</>} visual={<QCBoard step="runner" />} />
+      <Topic id="66-014" section={RUNNER} topic="runner" title={<>runner: วิ่งทุก case แล้วสรุป</>} body={<>ลูปเดียวที่พาเดินทุกแถว</>} visual={<Loop step="plain" />} />
       <Explain
-        id="66-017"
+        id="66-015"
         section={RUNNER}
         phase="know"
-        title={<>ลูปวิ่งต่อ แม้แถวหนึ่งพัง</>}
-        body={<>for...of ไล่ทุก case; run() ที่ throw ถูก catch ไว้ แถวถัดไปจึงยังได้ตรวจ</>}
-        visual={<QCBoard step="fail" />}
+        title={<>ลูปเดียวเดินทุกแถว</>}
+        body={<><C>for...of</C> หยิบ case ทีละใบ เรียก <C>run()</C> แล้วพิมพ์ PASS — ไม่ต้องเขียนห้าครั้ง</>}
+        visual={<Loop step="walk" />}
       />
-      <Explain
+      <Code
+        id="66-016"
+        section={RUNNER}
+        phase="parts"
+        title={<>try เปิดก่อน run() แล้วนับ</>}
+        body={<>ผ่านแล้ว <C>passed += 1</C> และพิมพ์ PASS; <C>try</C> ต้องครอบ <C>run()</C> เพื่อให้ catch ข้างล่างจับ error ของใบนี้</>}
+        snippet="lesson"
+        lines={[[67, 71]]}
+      />
+      <Code
+        id="66-017"
+        section={RUNNER}
+        phase="parts"
+        title={<>catch เก็บ error ของใบนั้นไว้</>}
+        body={<>พิมพ์ FAIL กับข้อความของ error แล้วลูปไปใบถัดไป — error จึงไม่ทะลุออกนอกลูป</>}
+        snippet="lesson"
+        lines={[[72, 74]]}
+      />
+      <Code
         id="66-018"
         section={RUNNER}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของ runner</>}
-        body={<>ลูป, try/catch และตัวนับ PASS/FAIL</>}
-        visual={<Stack steps={['1 for...of', '2 try/catch', '3 passed + summary']} />}
+        title={<>เริ่มนับก่อนลูป แล้วสรุปท้ายไฟล์</>}
+        body={<><C>let passed = 0</C> เริ่มก่อนลูป; บรรทัดสุดท้ายพิมพ์ <C>passed/cases.length</C> — เช่น 4/5 passed</>}
+        snippet="lesson"
+        lines={[[65, 65], [79, 79]]}
       />
-      <Anatomy
+      <Output
         id="66-019"
         section={RUNNER}
-        phase="parts"
-        title={<>ชิ้นที่ 1: for...of ไล่ทุก case</>}
-        pieces={[
-          { text: 'for (const ' },
-          { text: 'testCase', n: 1 },
-          { text: ' of ' },
-          { text: 'cases', n: 2 },
-          { text: ') {' },
-        ]}
-        items={[<>ตัวแปรทีละใบ</>, <>อาร์เรย์ทั้งหมด</>]}
-      />
-      <Code
-        id="66-020"
-        section={RUNNER}
-        phase="parts"
-        title={<>ชิ้นที่ 2: try/catch ต่อ case</>}
-        body={<>ครอบ run(), การนับ และการพิมพ์ PASS — error ของแถวนี้จึงไม่หลุดออกไป</>}
-        snippet="lesson"
-        lines={[[68, 76]]}
-        highlight={[[69, 69]]}
-      />
-      <Explain
-        id="66-021"
-        section={RUNNER}
-        phase="parts"
-        title={<>ชิ้นที่ 3: นับแล้วสรุป</>}
-        body={<>passed += 1 หลัง run() ผ่าน; FAIL พิมพ์ชื่อกับข้อความ error; สุดท้าย passed/cases.length</>}
-        visual={<QCBoard step="score" />}
-      />
-      <Explain
-        id="66-022"
-        section={RUNNER}
         phase="example"
-        title={<>ต่อไป: ประกอบ runner แล้วรัน</>}
-        body={<>ลูป + try/catch + ตัวนับ ต่อกันเป็นไฟล์เดียว แล้วดูผลจริง</>}
-        visual={<Stack steps={['for', 'try/catch', 'PASS/FAIL', '4/5']} />}
-      />
-      <Code
-        id="66-023"
-        section={RUNNER}
-        phase="example"
-        title={<>runner ทั้งก้อน</>}
-        body={<>อ่านบนลงล่าง; บรรทัดสรุปอยู่ถัดจากลูป</>}
-        snippet="lesson"
-        lines={[[65, 77]]}
-      />
-      <Output
-        id="66-024"
-        section={RUNNER}
-        phase="example"
-        title={<>รันจริง: 4/5 ยังไปต่อ</>}
-        body={<>case แรกพัง แต่ case 2–5 ยังถูกตรวจ</>}
-        notice={<>{PROBE_NOTICE} — ทดลองเปลี่ยนค่าที่คาดเป็น 6</>}
+        title={<>รันจริง: 4/5 แล้วไปต่อ</>}
+        body={<>case แรกพัง แต่ case 2–5 ยังถูกตรวจ — เพราะ catch อยู่ในลูป</>}
+        notice={<>ผลจริงจากโค้ดทดลอง — เปลี่ยนค่าที่คาดใน case แรก</>}
         snippet="exitOne"
       />
-      <Explain
-        id="66-025"
-        section={RUNNER}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่ทำให้ผลหาย</>}
-        body={<>อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Stack steps={WATCH} />}
-      />
       <Error
-        id="66-026"
+        id="66-020"
         section={RUNNER}
         phase="watchout"
-        title={<>ไม่มี try/catch: ลูปตายที่ case แรก</>}
-        symptom={<>ไม่มี PASS/FAIL ต่อ และไม่มีสรุป</>}
+        title={<>ไม่มี try/catch: ลูปตายที่ใบแรก</>}
+        symptom={<>ไม่มี PASS/FAIL ต่อจากใบแรก และไม่มีบรรทัดสรุป</>}
         cause={<>AssertionError หลุดออกจากลูป</>}
-        fix={<>ครอบ run() ด้วย try/catch ต่อ case</>}
-        visual={<QCBoard step="stopped" />}
+        fix={<>ครอบ <C>run()</C> ด้วย <C>try/catch</C> ต่อ case</>}
+        visual={<Loop step="stopped" />}
       />
       <Output
-        id="66-027"
+        id="66-021"
         section={RUNNER}
         phase="watchout"
-        title={<>ของจริง: stack ยาวแล้วจบ</>}
-        body={<>ทดลองเอา try/catch ออก: ไม่มีบรรทัด 4/5 — หยุดที่ AssertionError ตัวแรก</>}
-        notice={<>{PROBE_NOTICE} — ตัด stack ด้วย …</>}
+        title={<>ผลจริง: stack จบที่ AssertionError</>}
+        body={<>เอา try/catch ออกแล้ว ไม่มีบรรทัด 4/5 — โปรแกรมหยุดที่ error ตัวแรก</>}
+        notice={<>ผลจริงจากโค้ดทดลอง — ตัด stack ด้วย …</>}
         snippet="noCatch"
       />
 
       {/* ---------------- Topic 4: exit code ---------------- */}
-      <Topic id="66-028" section={EXIT} title={<>exit code: ป้ายผลที่เครื่องอ่าน</>} body={<>ข้อความให้คน ป้ายให้ shell</>} visual={<QCBoard step="exit" />} />
+      <Topic id="66-022" section={EXIT} topic="exit" title={<>exit code: ป้ายผลที่เครื่องอ่าน</>} body={<>ข้อความให้คน ป้ายให้ shell</>} visual={<Sign step="text" />} />
       <Explain
-        id="66-029"
+        id="66-023"
         section={EXIT}
         phase="know"
-        title={<>PASS/FAIL กับ exit code คนละผู้ฟัง</>}
-        body={<>ข้อความบนจอให้คนอ่าน; exit code เป็นตัวเลขที่ shell/CI (เครื่องรันคำสั่งอัตโนมัติ) อ่านแล้วตัดสินว่าผ่าน</>}
-        visual={<QCBoard step="exit" highlight="sign" />}
+        title={<>PASS/FAIL กับ exit code คนละคนอ่าน</>}
+        body={<>ข้อความบนจอให้เราอ่าน; exit code เป็นเลขที่ shell อ่าน — shell คือโปรแกรมที่รันคำสั่งใน terminal</>}
+        visual={<Sign step="one" />}
+      />
+      <Code
+        id="66-024"
+        section={EXIT}
+        phase="parts"
+        title={<>ตั้ง process.exitCode = 1 ใน catch</>}
+        body={<><C>process</C> คือโปรแกรมที่กำลังรัน, <C>exitCode</C> คือช่องเก็บผลของมัน — ไม่ตั้งเลยก็จบด้วย 0</>}
+        snippet="lesson"
+        lines={[[73, 76]]}
+        highlight={[[75, 75]]}
       />
       <Explain
-        id="66-030"
+        id="66-025"
         section={EXIT}
         phase="parts"
-        title={<>ต่อไป: 2 ชิ้นของ exit code</>}
-        body={<>ช่องเก็บรหัส และทางที่ทำให้จบก่อนเวลา</>}
-        visual={<Stack steps={['1 process.exitCode', '2 process.exit']} />}
+        title={<>ทำไมไม่ใช้ process.exit(1)</>}
+        body={<><C>process.exit</C> จบทันที ข้อความที่ยังพิมพ์ไม่หมดอาจหายไป — ตั้ง <C>exitCode</C> แล้วให้โปรแกรมจบเอง</>}
+        visual={<Sign step="cut" />}
       />
-      <Anatomy
-        id="66-031"
-        section={EXIT}
-        phase="parts"
-        title={<>ชิ้นที่ 1: process.exitCode = 1</>}
-        body={<>ตั้งใน catch เมื่อมี case fail; ค่าเริ่มต้นยังไม่ตั้ง (จบปกติ = 0)</>}
-        pieces={[
-          { text: 'process', n: 1 },
-          { text: '.exitCode', n: 2 },
-          { text: ' = 1;', n: 3 },
-        ]}
-        items={[<>โปรเซส</>, <>ช่องเก็บรหัส</>, <>ค่า 1 = ล้มเหลว</>]}
-      />
-      <Explain
-        id="66-032"
-        section={EXIT}
-        phase="parts"
-        title={<>ชิ้นที่ 2: ทำไมไม่ process.exit(1)</>}
-        body={<>มันบังคับจบทันที อาจตัดข้อความสรุปที่ยังพิมพ์ไม่หมด — ตั้ง exitCode แล้วให้จบเอง</>}
-        visual={<QCBoard step="exit" />}
-      />
-      <Compare
-        id="66-033"
+      <Output
+        id="66-026"
         section={EXIT}
         phase="example"
-        title={<>ผลเดียวกัน ป้ายต่างกัน</>}
-        left={<><B>มี process.exitCode = 1</B></>}
-        right={<><B>ลืมตั้ง</B></>}
-        leftBlocks={[outputs.exitOneShort]}
-        rightBlocks={[outputs.exitZeroShort]}
-        takeaway={<>{PROBE_NOTICE}; ตัด stack; shell เห็น 1 กับ 0</>}
+        title={<>ลืมตั้ง: ผลเหมือนเดิม แต่ป้ายเป็น 0</>}
+        body={<>ผลของรอบเดียวกัน ต่างกันแค่บรรทัดสุดท้าย — exit=0</>}
+        notice={<>ผลจริงจากโค้ดทดลอง — ตัดตรง …</>}
+        snippet="exitZeroShort"
       />
       <Error
-        id="66-034"
+        id="66-027"
         section={EXIT}
         phase="watchout"
-        title={<>ลืมตั้ง exitCode: FAIL แต่ exit 0</>}
-        symptom={<>จอขึ้น FAIL และ 4/5 แต่ shell ได้ 0</>}
-        cause={<>catch ไม่ได้แตะ process.exitCode</>}
-        fix={<>ตั้ง process.exitCode = 1 ใน catch</>}
-        visual={<QCBoard step="green" highlight="sign" />}
+        title={<>ลืมตั้ง exitCode: FAIL แต่ได้ 0</>}
+        symptom={<>จอขึ้น FAIL และ 4/5 passed แต่ shell ได้ 0</>}
+        cause={<>catch ไม่ได้แตะ <C>process.exitCode</C></>}
+        fix={<>ตั้ง <C>process.exitCode = 1</C> ใน catch</>}
+        visual={<Sign step="green" />}
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="66-035"
+        id="66-028"
         section="Closing"
-        title={<>assert vs LLM ตรวจ</>}
-        left={<><B>คำตอบตายตัว</B> — assert.equal / deepEqual</>}
-        right={<><B>คำตอบปลายเปิด</B> — LLM ตรวจ (Part 67)</>}
-        takeaway={<>Part นี้ตรวจเฉพาะคำตอบที่รู้ล่วงหน้า</>}
+        title={<>assert ตรวจได้แค่คำตอบที่รู้ล่วงหน้า</>}
+        left={<>คำตอบตายตัว: <C>equal</C> / <C>deepEqual</C></>}
+        right={<>คำตอบปลายเปิด: ให้โมเดลตรวจ (Part 67)</>}
+        takeaway={<>Part นี้ตรวจเฉพาะเรื่องที่รู้คำตอบอยู่แล้ว</>}
       />
       <Summary
-        id="66-036"
+        id="66-029"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>เขียน eval harness รันซ้ำได้</>,
+          <>เขียน eval harness เอง</>,
           <>case = <C>name</C> + <C>run</C> + <C>assert</C></>,
-          <><C>equal</C> / <C>deepEqual</C> ตามชนิด</>,
-          <><C>try/catch</C> + <C>exitCode = 1</C></>,
-          <>ต่อไป Part 67: LLM ตรวจ</>,
+          <><C>equal</C> / <C>deepEqual</C> ตามชนิดค่า</>,
+          <><C>try/catch</C> ต่อ case, <C>exitCode = 1</C></>,
+          <>ต่อไป Part 67: โมเดลตรวจคำตอบ</>,
         ]}
       />
       <Sources
-        id="66-037"
+        id="66-030"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[

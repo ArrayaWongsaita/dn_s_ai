@@ -1,11 +1,11 @@
-import { A, B, C, Compare, Cover, Deck, Error, Example, Explain, Flow, Output, Sources, Summary, Topic } from '../components';
-import { NamespaceSlots, PruneCabinet, RetentionDesk, Stack, StrategySwitch, ThreadBoard } from '../visuals/part-76';
+import { A, Anatomy, B, C, Compare, Cover, Deck, Error, Example, Explain, Focus, Output, Sources, Summary, Topic } from '../components';
+import { Channels, Drawer, Nightly, PruneList } from '../visuals/part-76';
 import { listings, meta, outputs, topics } from './part-76.data';
 
 const GROW = 'ทำไมต้องเก็บกวาด';
 const KEEP = 'prune keep_latest: เก็บใบล่าสุด';
 const DELETE = 'prune delete + งานประจำ';
-const WATCH = ['อาการ', 'สาเหตุ', 'วิธีแก้'];
+const PROBE = <>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>;
 
 export default function Part76() {
   return (
@@ -14,241 +14,248 @@ export default function Part76() {
       <Cover
         id="76-001"
         section="Opening"
-        title={<>checkpoint pruning: เก็บกวาดลิ้นชักเก่า</>}
-        body={<>จบ Part นี้ คุณเลือกได้ว่า thread ไหนเก็บแค่ใบล่าสุด ไหนลบทั้งช่อง และอะไรหายไปบ้าง</>}
+        title={<>checkpoint pruning: เก็บกวาดใบเก่าในลิ้นชัก</>}
+        body={<>จบ Part นี้คุณเลือกได้ว่า thread ไหนเก็บแค่ใบล่าสุด ไหนลบทั้ง thread และอะไรหายไปบ้าง</>}
       />
       <Explain
         id="76-002"
         section="Opening"
-        title={<>ลิ้นชักที่ Part 21/41 ใช้อยู่</>}
-        body={<><C>checkpointer</C> คือลิ้นชักที่เก็บ state ต่อ thread; <C>Postgres</C> คือตู้หลังร้าน; เปิด thread เดิมได้ทุกครั้ง แต่ทุกก้าวเขียนใบใหม่</>}
-        visual={<PruneCabinet mode="before" />}
+        title={<>หนึ่ง thread หนึ่งลิ้นชัก ในตู้ Postgres</>}
+        body={<><C>checkpointer</C> (Part 21) เขียน state ลง Postgres ทุกก้าว; หนึ่งก้าว = ใบใหม่หนึ่งใบในลิ้นชักของ thread</>}
+        visual={<Drawer state="one" />}
       />
 
       {/* ---------------- Topic 1: why prune ---------------- */}
-      <Topic id="76-003" section={GROW} topic="grow" title={<>ทำไมต้องเก็บกวาด</>} body={<>โตทุกก้าว — และไม่ได้มีแค่ตาราง checkpoints</>} visual={<PruneCabinet mode="grow" />} />
+      <Topic
+        id="76-003"
+        section={GROW}
+        topic="grow"
+        title={<>ทำไมต้องเก็บกวาด</>}
+        body={<>ใบเพิ่มทุกก้าว และไม่มีใครลบให้</>}
+        visual={<Drawer state="grow" />}
+      />
       <Explain
         id="76-004"
         section={GROW}
         phase="know"
-        title={<>Part 41: 1 invoke = 3 ใบ</>}
-        body={<>1 ใบรับ input, 1 ใบเริ่มวิ่ง, 1 ใบจบ; 3 invoke = 9 ใบ — ที่ยังไม่นับคือ <C>blobs</C> (ค่า state) และ <C>writes</C> (งานเขียน)</>}
-        visual={<PruneCabinet mode="grow" highlight="checkpoints" />}
+        title={<>หนึ่ง invoke เขียนสามใบ</>}
+        body={<>Part 41: ใบรับ input, ใบหลังสถานี, ใบปิดงาน; สาม invoke จึงได้ 9 ใบ</>}
+        visual={<Drawer state="grow" highlight="leaves" />}
       />
-      <Output
+      <Explain
         id="76-005"
         section={GROW}
+        phase="know"
+        title={<>อีกสองตารางโตตามไปด้วย</>}
+        body={<><C>checkpoint_blobs</C> เก็บค่าของ state ที่ใบนั้นใช้; <C>checkpoint_writes</C> เก็บงานเขียนของขั้น</>}
+        visual={<Drawer state="grow" highlight="tables" />}
+      />
+      <Focus
+        id="76-006"
+        section={GROW}
+        phase="know"
+        title={<>ถึงเวลาเก็บกวาดใบที่ไม่มีใครใช้</>}
+        body={<>ใบเก่าเปิดดูแค่ตอน replay, fork (Part 43) หรือไล่ history; thread ที่เลิกคุยแล้วก็ยังกินที่ในตู้</>}
+      />
+      <Output
+        id="76-007"
+        section={GROW}
         phase="example"
-        title={<>ของจริง: 9 checkpoints, 16 blobs, 7 writes</>}
-        body={<>Part 21 บอกว่ามี 4 ตาราง; การเก็บกวาดแตะ 3 ตารางนี้ ไม่ใช่แค่แถวใน checkpoints</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
+        title={<>ผลจริง: 9 / 16 / 7</>}
+        body={<>ใบ 9 ใบไม่ได้อยู่คนเดียว; สองตารางข้าง ๆ โตตามทุกก้าว</>}
+        notice={PROBE}
         snippet="counts"
       />
 
       {/* ---------------- Topic 2: keep_latest ---------------- */}
-      <Topic id="76-006" section={KEEP} topic="keep" title={<>prune keep_latest: เก็บใบล่าสุด</>} body={<>เหลือหัวเดียวต่อช่อง แต่ประวัติหาย</>} visual={<PruneCabinet mode="keep" />} />
-      <Explain
-        id="76-007"
-        section={KEEP}
-        phase="know"
-        title={<>prune = เก็บหัวแล้วโยนที่เก่า</>}
-        body={<>เก็บ checkpoint ล่าสุดของแต่ละช่อง ไว้ 1 ใบ พร้อม <C>pending writes</C> (งานค้าง) ถ้ามี และ <C>blobs</C> ที่มันใช้</>}
-        visual={<PruneCabinet mode="keep" highlight="head" />}
-      />
-      <Example
+      <Topic
         id="76-008"
         section={KEEP}
-        phase="know"
-        title={<>คำสั่งเดียว: 9 ใบเหลือ 1</>}
-        body={<>เรียกครั้งเดียว; thread นี้มีช่องเดียว จึงเหลือ 1 และ state ยังอ่านได้</>}
-        snippet="prune"
+        topic="keep"
+        title={<>prune keep_latest: เก็บใบล่าสุด</>}
+        body={<>เหลือใบล่าสุดใบเดียว ที่เหลือหาย</>}
+        visual={<Drawer state="keep" />}
       />
       <Explain
         id="76-009"
         section={KEEP}
-        phase="parts"
-        title={<>ต่อไป: 4 ชิ้นของ prune</>}
-        body={<>รายชื่อ thread, โหมด, ช่องย่อย และของที่เก็บ–ลบ</>}
-        visual={<Stack steps={['1 [threadId]', '2 strategy', '3 ช่องย่อย', '4 เก็บ/ลบ']} />}
+        phase="know"
+        title={<>prune เก็บใบล่าสุด ที่เหลือลบ</>}
+        body={<>เก็บใบล่าสุดของแต่ละช่อง (namespace) ไว้ 1 ใบ พร้อม blobs ที่ใบนั้นใช้; ใบที่เก่ากว่าถูกลบทั้งใบ</>}
+        visual={<Drawer state="keep" highlight="tables" />}
       />
-      <Example
+      <Anatomy
         id="76-010"
         section={KEEP}
         phase="parts"
-        title={<>ชิ้นที่ 1: รายชื่อ thread ต้องเป็น array</>}
-        body={<>แม้มี thread เดียวก็ส่ง <C>[threadId]</C>; ส่ง string ได้ <C>TypeError</C></>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo)</>}
-        snippet="pruneLine"
+        title={<>คำสั่งเดียว บอกสองอย่าง</>}
+        body={<>ทำ thread ไหน และโหมดอะไร — จบในบรรทัดเดียว</>}
+        pieces={[
+          { text: 'await ' },
+          { text: 'saver.prune(' },
+          { text: '[threadId]', n: 1 },
+          { text: ', { ' },
+          { text: 'strategy:' },
+          { text: ' "keep_latest"', n: 2 },
+          { text: ' });' },
+        ]}
+        items={[<><C>threadId</C> ในวงเล็บเหลี่ยม: รายชื่อ thread</>, <>โหมด: <C>keep_latest</C> หรือ <C>delete</C></>]}
       />
       <Explain
         id="76-011"
         section={KEEP}
         phase="parts"
-        title={<>ชิ้นที่ 2: strategy เลือกโหมด</>}
-        body={<><C>keep_latest</C> เก็บหัว (ค่าเริ่มต้น); <C>delete</C> ลบทั้ง thread — ไม่มีโหมดเก็บ N ใบ</>}
-        visual={<StrategySwitch />}
+        title={<>หนึ่งช่อง หนึ่งใบ</>}
+        body={<>thread หนึ่งมีได้หลายช่อง: กราฟแม่อยู่ช่อง root, กราฟลูกมีช่องของตัวเอง (Part 42)</>}
+        visual={<Channels />}
       />
-      <Explain
+      <Example
         id="76-012"
         section={KEEP}
-        phase="parts"
-        title={<>ชิ้นที่ 3: หนึ่ง namespace หนึ่งหัว</>}
-        body={<><C>checkpoint_ns</C> คือช่องย่อย; root คือกราฟแม่; กราฟลูก <C>checkpointer: true</C> มีช่องของตัวเอง — 1 ใบต่อช่อง</>}
-        visual={<NamespaceSlots />}
-      />
-      <Explain
-        id="76-013"
-        section={KEEP}
-        phase="parts"
-        title={<>ชิ้นที่ 4: เก็บหัว + blobs ลบที่เหลือ</>}
-        body={<>เก็บหัว + <C>blobs</C> ที่หัวใช้ + <C>pending writes</C> ของหัว (ถ้ามี); ที่เหลือถูกลบ: จริง 9→1, 16→3, 7→0</>}
-        visual={<PruneCabinet mode="keep" highlight="tables" />}
+        phase="example"
+        title={<>คำสั่งเดียว: 9 ใบเหลือ 1</>}
+        body={<>thread นี้มีช่องเดียว จึงเหลือ 1; ใบที่เหลือคือใบที่กราฟใช้ทำงานต่อ</>}
+        snippet="prune"
+        highlight={[[3, 3]]}
       />
       <Output
-        id="76-014"
+        id="76-013"
         section={KEEP}
         phase="example"
-        title={<>ของจริงทั้งช่วง: 9 → 1 แล้วคุยต่อได้</>}
-        body={<><C>checkpoint</C> เก็บ state เต็ม ณ จุดนั้น; หลัง prune count 3 และ invoke ถัดไปได้ count 4</>}
+        title={<>หลัง prune คุยต่อได้ปกติ</>}
+        body={<>ใบที่เก็บไว้ยังใช้งานได้: <C>getState</C> อ่าน state ล่าสุด และ invoke ถัดไปต่อจาก count เดิม</>}
         snippet="pruneFull"
       />
-      <Explain
+      <Error
+        id="76-014"
+        section={KEEP}
+        phase="watchout"
+        title={<>prune แล้วย้อนใบเก่าไม่ได้</>}
+        symptom={<>replay หรือ fork (Part 43) ต้องใช้ใบเก่า</>}
+        cause={<>prune เก็บแค่ใบล่าสุด ใบอื่นหายทั้งใบ</>}
+        fix={<>สำเนา thread หรือ DB ก่อน prune ถ้ายังต้องย้อน</>}
+        visual={<Drawer state="keep" highlight="history" />}
+      />
+      <Output
         id="76-015"
         section={KEEP}
         phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาด</>}
-        body={<>1 เรื่อง: ประวัติที่หายไป — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        title={<>ผลจริง: ประวัติเหลือใบเดียว</>}
+        body={<>ใบเก่าที่หายไปทำให้ <C>getState</C> และ replay ใช้ใบนั้นไม่ได้</>}
+        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
+        snippet="history"
       />
       <Error
         id="76-016"
         section={KEEP}
         phase="watchout"
-        title={<>prune แล้ว replay/fork ใบเก่าไม่ได้</>}
-        symptom={<>replay/fork แบบ Part 43 ต้องใช้ใบเก่า — prune ลบไปแล้ว</>}
-        cause={<>เก็บแค่หัวใบเดียว</>}
-        fix={<>สำเนา thread หรือ DB ก่อน prune</>}
-        visual={<PruneCabinet mode="keep" highlight="history" />}
+        title={<>ส่ง string แทน array</>}
+        symptom={<>เรียก <C>prune</C> แล้วได้ error ทันที</>}
+        cause={<>ส่ง <C>threadId</C> เดี่ยว ๆ ทั้งที่ฟังก์ชันรับเป็นรายการ</>}
+        fix={<>ห่อด้วย <C>[ ]</C> ทุกครั้ง แม้มี thread เดียว</>}
       />
       <Output
         id="76-017"
         section={KEEP}
         phase="watchout"
-        title={<>ผลจริง: ประวัติ 9 ใบเหลือ 1</>}
-        body={<>ใบเก่าที่ถูกลบทำให้ <C>getState</C> คืน <C>{'{}'}</C> และ replay พัง — ไม่ throw</>}
-        notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
-        snippet="history"
+        title={<>ผลจริง: error บอกสาเหตุตรง ๆ</>}
+        body={<>ข้อความบอกว่า <C>threadIds</C> ต้องเป็น array ไม่ใช่ string</>}
+        notice={PROBE}
+        snippet="pruneLine"
       />
 
-      {/* ---------------- Topic 3: delete + routine ---------------- */}
-      <Topic id="76-018" section={DELETE} topic="delete" title={<>prune delete: โยนทั้ง thread</>} body={<>ลบ checkpoint, writes และ blobs ของ thread ที่ระบุ</>} visual={<PruneCabinet mode="delete" />} />
+      {/* ---------------- Topic 3: delete + the routine ---------------- */}
+      <Topic
+        id="76-018"
+        section={DELETE}
+        topic="delete"
+        title={<>prune delete: ลบทั้ง thread</>}
+        body={<>โยนทุกใบ ไม่เก็บใบล่าสุด</>}
+        visual={<Drawer state="delete" />}
+      />
       <Explain
         id="76-019"
         section={DELETE}
         phase="know"
-        title={<>delete = ลบทุกอย่างของ thread</>}
-        body={<>ต่างจาก <C>keep_latest</C>: ไม่เก็บหัวไว้; ลบ 3 ตารางใน transaction เดียว</>}
-        visual={<PruneCabinet mode="delete" highlight="empty" />}
+        title={<>delete ลบทั้งสามตาราง</>}
+        body={<>ต่างจาก <C>keep_latest</C> ที่ยังเก็บใบล่าสุด; <C>delete</C> ลบ checkpoints, blobs และ writes ใน transaction เดียว</>}
       />
-      <Example
+      <Compare
         id="76-020"
         section={DELETE}
-        phase="know"
-        title={<>คำสั่งเดียว: 0 checkpoints</>}
-        body={<>เรียกแล้ว thread ว่าง</>}
-        snippet="deleteLine"
+        phase="parts"
+        title={<>deleteThread หรือ prune delete</>}
+        left={<><B>deleteThread(id)</B> ทีละ thread</>}
+        right={<><B>prune([...], delete)</B> หลาย thread ในคำสั่งเดียว</>}
+        takeaway={<>ผลเหมือนกัน: สามตารางหายทั้งชุด</>}
       />
       <Explain
         id="76-021"
         section={DELETE}
         phase="parts"
-        title={<>ต่อไป: 3 ชิ้นของงานประจำ</>}
-        body={<>เลือกโหมด, เลือก thread, ตั้งเวลา</>}
-        visual={<Stack steps={['1 delete/keep', '2 รายชื่อ thread', '3 ตั้งเวลา']} />}
+        title={<>prune แตะเฉพาะ thread ในรายชื่อ</>}
+        body={<>thread ที่ไม่อยู่ในรายชื่อไม่ถูกแตะ; รายชื่อมาจากตารางของแอป หรือ <C>SELECT DISTINCT thread_id</C></>}
+        visual={<PruneList />}
       />
-      <Compare
+      <Explain
         id="76-022"
         section={DELETE}
         phase="parts"
-        title={<>ชิ้นที่ 1: deleteThread หรือ prune delete</>}
-        left={<><B>deleteThread(id)</B>: ทีละ thread</>}
-        right={<><B>prune([...], delete)</B>: หลาย thread ในคำสั่งเดียว</>}
-        takeaway={<>ผลเหมือนกัน — ลบ 3 ตาราง</>}
-      />
-      <Explain
-        id="76-023"
-        section={DELETE}
-        phase="parts"
-        title={<>ชิ้นที่ 2: prune แตะเฉพาะ thread ในรายชื่อ</>}
-        body={<>A 6→1, B 6 ไม่ถูกแตะ; รายชื่อมาจากตารางแอปหรือ <C>SELECT DISTINCT thread_id FROM checkpoints</C></>}
-        visual={<ThreadBoard />}
-      />
-      <Explain
-        id="76-024"
-        section={DELETE}
-        phase="parts"
-        title={<>ชิ้นที่ 3: ไม่มีโหมดเก็บตามเวลา</>}
-        body={<>มีแค่ <C>keep_latest</C>/<C>delete</C>; ตั้งเวลา (cron) แล้วเลือกเอง: ยังใช้ → <C>keep_latest</C>, เงียบ &gt; N วัน → <C>delete</C></>}
-        visual={<RetentionDesk />}
+        title={<>ไม่มีโหมดเก็บตามเวลา</>}
+        body={<>มีแค่ <C>keep_latest</C> กับ <C>delete</C>; <C>cron</C> (ตัวตั้งเวลา) รันทุกคืน แล้วโค้ดเลือกให้แต่ละ thread</>}
+        visual={<Nightly />}
       />
       <Example
-        id="76-025"
+        id="76-023"
         section={DELETE}
         phase="example"
-        title={<>ของจริง: ลบทั้ง thread</>}
-        body={<>หลัง delete แล้วปิด client และ saver</>}
+        title={<>คำสั่งเดียว: 0 checkpoints</>}
+        body={<>หลังลบแล้วปิด client กับ saver ต่อท้าย</>}
         snippet="deleteFull"
-      />
-      <Explain
-        id="76-026"
-        section={DELETE}
-        phase="watchout"
-        title={<>ต่อไป: จุดที่มักพลาดตอนลบเอง</>}
-        body={<>1 เรื่อง: ลบตารางเดียว — อ่านแบบ อาการ → สาเหตุ → วิธีแก้</>}
-        visual={<Flow steps={WATCH} />}
+        highlight={[[2, 2]]}
       />
       <Error
-        id="76-027"
+        id="76-024"
         section={DELETE}
         phase="watchout"
         title={<>ลบเองด้วย SQL: เหลือขยะ</>}
-        symptom={<>checkpoints 0 แต่ blobs 16, writes 7 ยังอยู่</>}
-        cause={<>ลบตารางเดียว</>}
-        fix={<>ใช้ prune หรือ deleteThread</>}
-        visual={<PruneCabinet mode="manual" highlight="leftover" />}
+        symptom={<>checkpoints ว่าง แต่ blobs กับ writes ยังอยู่</>}
+        cause={<>ลบตารางเดียว ไม่ได้ลบอีกสองตาราง</>}
+        fix={<>ใช้ <C>prune</C> หรือ <C>deleteThread</C> ให้จบในคำสั่งเดียว</>}
+        visual={<Drawer state="manual" highlight="leftover" />}
       />
       <Output
-        id="76-028"
+        id="76-025"
         section={DELETE}
         phase="watchout"
-        title={<>ผลจริงหลัง DELETE FROM checkpoints</>}
-        body={<><C>getState</C> ได้ <C>{'{}'}</C>; invoke เริ่ม count 1 ใหม่ และ blobs เพิ่มเป็น 21</>}
+        title={<>ผลจริงหลังลบด้วย SQL</>}
+        body={<>thread เริ่มใหม่จาก count 1 และ blobs โตขึ้นอีก — ขยะเก่ายังกินที่</>}
         notice={<>ผลจริงจากโค้ดทดลอง (ไม่อยู่ใน repo); ตัดบางบรรทัด (…)</>}
         snippet="manualSql"
       />
 
       {/* ---------------- Closing ---------------- */}
       <Compare
-        id="76-029"
+        id="76-026"
         section="Closing"
         title={<>keep_latest หรือ delete</>}
-        left={<><B>keep_latest</B>: คุยต่อได้ ย้อนไม่ได้</>}
-        right={<><B>delete</B>: คืนพื้นที่ กู้ไม่ได้</>}
-        takeaway={<>เลือกตามนโยบาย + ตั้งเวลา prune</>}
+        left={<><B>keep_latest</B> เก็บใบล่าสุด: คุยต่อได้ ย้อนไม่ได้</>}
+        right={<><B>delete</B> ลบทั้ง thread: คืนที่ กู้ไม่ได้</>}
+        takeaway={<>เลือกตามนโยบาย แล้วตั้งเวลาให้รันเอง</>}
       />
       <Summary
-        id="76-030"
+        id="76-027"
         section="Closing"
         title={<>ตอนนี้คุณทำได้แล้ว</>}
         items={[
-          <>อ่าน 3 ตาราง: <C>checkpoints</C>, <C>blobs</C>, <C>writes</C></>,
-          <>เรียก <C>prune keep_latest</C>; ประวัติหาย</>,
-          <>ลบทั้ง thread ด้วย <C>delete</C></>,
-          <>ตั้งเวลา prune; ต่อไป Part 77: HTTP API</>,
+          <>อ่านสามตาราง: <C>checkpoints</C>, blobs, writes</>,
+          <><C>keep_latest</C>: เก็บใบล่าสุด ประวัติหาย</>,
+          <><C>delete</C>/<C>deleteThread</C>: ลบทั้ง thread</>,
+          <>ตั้งเวลา prune; ต่อไป Part 77</>,
         ]}
       />
       <Sources
-        id="76-031"
+        id="76-028"
         section="Closing"
         title={<>แหล่งอ้างอิง</>}
         items={[
